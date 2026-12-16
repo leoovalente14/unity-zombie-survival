@@ -7,6 +7,7 @@ using ZombieSurvival.Combat;
 using ZombieSurvival.Noise;
 using ZombieSurvival.Player;
 using ZombieSurvival.Vitals;
+using ZombieSurvival.World;
 
 namespace ZombieSurvival.Zombies
 {
@@ -145,7 +146,8 @@ namespace ZombieSurvival.Zombies
             if (!_agent.enabled || !_agent.isOnNavMesh)
                 return;
 
-            _agent.speed = d.Running ? definition.chaseSpeed : definition.walkSpeed;
+            float chase = definition.chaseSpeed * DayNightLogic.NightBlend(definition.nightChaseSpeedMultiplier, DayNightCycle.CurrentNightFactor);
+            _agent.speed = d.Running ? chase : definition.walkSpeed;
 
             if (d.HasDestination)
             {
@@ -185,6 +187,8 @@ namespace ZombieSurvival.Zombies
             bool alerted = _state.Value == ZombieState.Perseguindo || _state.Value == ZombieState.Atacando;
             PlayerVitals best = null;
             float bestDist = float.MaxValue;
+            // À noite o zumbi enxerga menos longe (o escuro esconde o jogador).
+            float sightRange = definition.sightRange * DayNightLogic.NightBlend(definition.nightSightMultiplier, DayNightCycle.CurrentNightFactor);
 
             foreach (PlayerVitals player in PlayerVitals.ServerPlayers)
             {
@@ -197,7 +201,7 @@ namespace ZombieSurvival.Zombies
                 Vector3 toPlayer = chest - eye;
                 float dist = toPlayer.magnitude;
 
-                float range = definition.sightRange * (crouching ? definition.crouchSightMultiplier : 1f);
+                float range = sightRange * (crouching ? definition.crouchSightMultiplier : 1f);
                 if (alerted)
                     range = definition.sightRange * 1.5f; // perseguindo, não perde tão fácil
                 if (dist > range || dist >= bestDist)

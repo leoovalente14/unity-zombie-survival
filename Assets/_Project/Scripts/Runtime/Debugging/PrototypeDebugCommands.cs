@@ -4,6 +4,7 @@ using UnityEngine.InputSystem;
 using ZombieSurvival.Items;
 using ZombieSurvival.Noise;
 using ZombieSurvival.Persistence;
+using ZombieSurvival.World;
 using ZombieSurvival.Zombies;
 
 namespace ZombieSurvival.Debugging
@@ -12,6 +13,7 @@ namespace ZombieSurvival.Debugging
     /// Atalhos de teste dos sistemas 3 a 8 (só o jogador local aperta; o servidor executa).
     /// F6 kit de itens | F7 próxima mochila | F8 item pesado | F9 esvaziar inventário
     /// F10 barulho alto | F11 salvar agora | F12 apagar save | Z zumbi comum na frente | X chefe na frente
+    /// N pular para o próximo amanhecer/anoitecer | T tempo do dia acelerado
     /// Desligue em InventorySettings.allowDebugCommands.
     /// </summary>
     public sealed class PrototypeDebugCommands : NetworkBehaviour
@@ -27,6 +29,8 @@ namespace ZombieSurvival.Debugging
             DeleteSave,
             SpawnZombie,
             SpawnBoss,
+            SkipDayPhase,
+            ToggleFastDay,
         }
 
         [SerializeField] private float loudNoiseRadius = 35f;
@@ -63,6 +67,8 @@ namespace ZombieSurvival.Debugging
             {
                 if (kb.zKey.wasPressedThisFrame) ServerCommand(Command.SpawnZombie);
                 if (kb.xKey.wasPressedThisFrame) ServerCommand(Command.SpawnBoss);
+                if (kb.nKey.wasPressedThisFrame) ServerCommand(Command.SkipDayPhase);
+                if (kb.tKey.wasPressedThisFrame) ServerCommand(Command.ToggleFastDay);
             }
         }
 
@@ -108,11 +114,20 @@ namespace ZombieSurvival.Debugging
                     PlayerPersistence p = GetComponent<PlayerPersistence>();
                     if (p != null)
                         SaveSystem.Delete(p.Slot);
+                    SaveSystem.Delete(DayNightCycle.WorldSlot);
                     TargetFeedback(Owner, "Save apagado (pare e aperte Play para começar do zero)");
                     break;
                 case Command.SpawnZombie:
                 case Command.SpawnBoss:
                     SpawnZombieInFront(command == Command.SpawnBoss);
+                    break;
+                case Command.SkipDayPhase:
+                case Command.ToggleFastDay:
+                    DayNightCycle cycle = DayNightCycle.Instance;
+                    if (cycle == null || cycle.Settings == null)
+                        TargetFeedback(Owner, "Esta cena não tem dia e noite");
+                    else
+                        TargetFeedback(Owner, command == Command.SkipDayPhase ? cycle.ServerSkipToNextTransition() : cycle.ServerToggleFastTime());
                     break;
             }
         }

@@ -1,0 +1,41 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 959e9d72c0f09b44a97ef0e9181cd9bf, type: 3}
+  m_Name: DayNightSettings
+  m_EditorClassIdentifier: ZombieSurvival.Runtime::ZombieSurvival.World.DayNightSettings
+  dayRealMinutes: 20
+  nightRealMinutes: 8
+  startHour: 7
+  sunriseHour: 6
+  sunsetHour: 19
+  twilightHours: 1.5
+  sunMaxElevation: 60
+  sunPathYaw: 20
+  sunIntensity: 1.2
+  sunNoonColor: {r: 1, g: 0.96, b: 0.88, a: 1}
+  sunHorizonColor: {r: 1, g: 0.55, b: 0.3, a: 1}
+  moonMaxElevation: 50
+  moonIntensity: 0.35
+  moonColor: {r: 0.55, g: 0.65, b: 0.95, a: 1}
+  ambientDay: {r: 0.52, g: 0.55, b: 0.6, a: 1}
+  ambientTwilight: {r: 0.5, g: 0.36, b: 0.32, a: 1}
+  ambientNight: {r: 0.07, g: 0.09, b: 0.15, a: 1}
+  fog: 1
+  fogDay: {r: 0.68, g: 0.75, b: 0.82, a: 1}
+  fogTwilight: {r: 0.62, g: 0.45, b: 0.38, a: 1}
+  fogNight: {r: 0.02, g: 0.03, b: 0.06, a: 1}
+  fogDensityDay: 0.004
+  fogDensityNight: 0.015
+  skyExposureDay: 1.3
+  skyExposureNight: 0.25
+  debugFastMultiplier: 30
+  debugSkipLeadHours: 0.75

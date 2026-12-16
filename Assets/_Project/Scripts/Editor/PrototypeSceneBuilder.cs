@@ -10,6 +10,7 @@ using ZombieSurvival.Noise;
 using ZombieSurvival.Persistence;
 using ZombieSurvival.Player;
 using ZombieSurvival.UI;
+using ZombieSurvival.World;
 using ZombieSurvival.Zombies;
 using static ZombieSurvival.EditorTools.MovementTestSceneBuilder;
 using Object = UnityEngine.Object;
@@ -21,12 +22,16 @@ namespace ZombieSurvival.EditorTools
     /// - Teste_Inventario (Sistema 3): só o jogador, a HUD e o inventário; itens pelos atalhos F6-F9.
     /// - Teste_Loot (Sistema 4): cidade, hospital e área militar com loot que reaparece.
     /// - Teste_Zumbis (Sistemas 5, 6 e 7): casas, zumbis, golpes e barulho (com círculos de barulho no chão).
-    /// - Teste_Prototipo (Sistemas 3 a 8): tudo junto, com morte/renascimento e salvamento.
+    /// - Teste_Prototipo (Sistemas 3 a 9): tudo junto, com morte/renascimento, salvamento e dia/noite.
+    /// - Teste_DiaNoite (Sistema 9): cidade com zumbis começando no fim da tarde, com relógio e atalhos de tempo.
     /// </summary>
     public static class PrototypeSceneBuilder
     {
         [MenuItem("Zombie Survival/Montar cena de teste de inventário", priority = 2)]
         public static void BuildInventory() => Build("Teste_Inventario", loot: false, zombies: false, HelpInventory);
+
+        [MenuItem("Zombie Survival/Montar cena de teste de dia e noite", priority = 6)]
+        public static void BuildDayNight() => Build("Teste_DiaNoite", loot: false, zombies: true, HelpDayNight + HelpZombies, dayNight: true, startHour: 17.5f);
 
         [MenuItem("Zombie Survival/Montar cena de teste de loot", priority = 3)]
         public static void BuildLoot() => Build("Teste_Loot", loot: true, zombies: false, HelpInventory + HelpLoot);
@@ -35,7 +40,7 @@ namespace ZombieSurvival.EditorTools
         public static void BuildZombies() => Build("Teste_Zumbis", loot: false, zombies: true, HelpZombies + HelpInventory);
 
         [MenuItem("Zombie Survival/Montar cena do protótipo completo", priority = 5)]
-        public static void BuildPrototype() => Build("Teste_Prototipo", loot: true, zombies: true, HelpInventory + HelpLoot + HelpZombies + HelpSave);
+        public static void BuildPrototype() => Build("Teste_Prototipo", loot: true, zombies: true, HelpInventory + HelpLoot + HelpZombies + HelpSave + HelpDayNight, dayNight: true);
 
         /// <summary>Monta todas as cenas (usado na compilação automática).</summary>
         public static void BuildAll()
@@ -46,6 +51,7 @@ namespace ZombieSurvival.EditorTools
             BuildLoot();
             BuildZombies();
             BuildPrototype();
+            BuildDayNight();
         }
 
         [MenuItem("Zombie Survival/Apagar todos os saves", priority = 20)]
@@ -64,7 +70,13 @@ namespace ZombieSurvival.EditorTools
         private const string HelpSave =
             "<b>MORTE / SAVE</b>\nR renascer (morto)  |  F11 salvar  |  F12 apagar save\nF1 dano  |  F5 reviver no lugar\n";
 
-        private static void Build(string sceneName, bool loot, bool zombies, string help)
+        private const string HelpDayNight =
+            "<b>DIA E NOITE</b>\nN pular para o próximo amanhecer/anoitecer\nT tempo acelerado x30 (liga/desliga)\nNoite: zumbis enxergam menos e correm mais\n";
+
+        private const string DayNightSettingsPath = DataFolder + "/DayNightSettings.asset";
+        private const string SkyboxPath = MaterialsFolder + "/M_Ceu.mat";
+
+        private static void Build(string sceneName, bool loot, bool zombies, string help, bool dayNight = false, float startHour = -1f)
         {
             if (!EnsureNewInputSystemEnabled())
                 return;
@@ -76,7 +88,7 @@ namespace ZombieSurvival.EditorTools
             {
                 PlayerAssets player = PreparePlayerAssets();
                 EditorUtility.DisplayProgressBar("Zombie Survival", "Montando a cena...", 0.8f);
-                CreateScene(scenePath, player, loot, zombies, help);
+                CreateScene(scenePath, player, loot, zombies, help, dayNight, startHour);
             }
             finally
             {
@@ -91,7 +103,7 @@ namespace ZombieSurvival.EditorTools
             }
         }
 
-        private static void CreateScene(string scenePath, PlayerAssets player, bool loot, bool zombies, string help)
+        private static void CreateScene(string scenePath, PlayerAssets player, bool loot, bool zombies, string help, bool dayNight, float startHour)
         {
             EnsureFolder(ScenesFolder);
             Scene scene = EditorSceneManager.NewScene(NewSceneSetup.DefaultGameObjects, NewSceneMode.Single);
@@ -235,10 +247,92 @@ namespace ZombieSurvival.EditorTools
             hudSo.FindProperty("helpText").stringValue = help.TrimEnd('\n');
             hudSo.ApplyModifiedPropertiesWithoutUndo();
 
+            if (dayNight)
+            {
+                AddDayNight(startHour);
+                RectTransform clockRt = new GameObject("HUD_Relogio", typeof(RectTransform)).GetComponent<RectTransform>();
+                clockRt.SetParent(hud.transform, false);
+                UiFactory.Stretch(clockRt);
+                clockRt.SetSiblingIndex(invRt.GetSiblingIndex()); // inventário fica por cima
+                clockRt.gameObject.AddComponent<ClockHud>();
+            }
+
             AddNetwork(player.Prefab, player.SpawnablePrefabs, spawn.transform);
 
             EditorSceneManager.SaveScene(scene, scenePath);
             AddSceneToBuild(scenePath);
+        }
+
+        /// <summary>Sistema 9: sol (a luz padrão da cena), lua, céu procedural e o relógio do mundo.</summary>
+        private static void AddDayNight(float startHour)
+        {
+            DayNightSettings settings = GetOrCreateAsset<DayNightSettings>(DayNightSettingsPath);
+            Material sky = GetOrCreateSkybox();
+
+            Light sun = null;
+            foreach (Light l in Object.FindObjectsByType<Light>(FindObjectsSortMode.None))
+            {
+                if (l.type == LightType.Directional)
+                {
+                    sun = l;
+                    break;
+                }
+            }
+            if (sun == null)
+                sun = new GameObject("Sol").AddComponent<Light>();
+            sun.gameObject.name = "Sol";
+            sun.type = LightType.Directional;
+            sun.shadows = LightShadows.Soft;
+
+            Light moon = new GameObject("Lua").AddComponent<Light>();
+            moon.type = LightType.Directional;
+            moon.shadows = LightShadows.None;
+            moon.color = settings.moonColor;
+            moon.intensity = settings.moonIntensity;
+
+            GameObject go = new GameObject("Ciclo_DiaNoite");
+            DayNightCycle cycle = go.AddComponent<DayNightCycle>();
+            SerializedObject so = new SerializedObject(cycle);
+            so.FindProperty("settings").objectReferenceValue = settings;
+            so.FindProperty("sun").objectReferenceValue = sun;
+            so.FindProperty("moon").objectReferenceValue = moon;
+            so.FindProperty("skybox").objectReferenceValue = sky;
+            so.FindProperty("startHourOverride").floatValue = startHour;
+            so.ApplyModifiedPropertiesWithoutUndo();
+
+            // Para a cena já abrir no editor parecida com o jogo.
+            RenderSettings.skybox = sky;
+            RenderSettings.sun = sun;
+            RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Flat;
+            RenderSettings.ambientLight = settings.ambientDay;
+            RenderSettings.fog = settings.fog;
+            RenderSettings.fogMode = FogMode.Exponential;
+            RenderSettings.fogColor = settings.fogDay;
+            RenderSettings.fogDensity = settings.fogDensityDay;
+        }
+
+        private static Material GetOrCreateSkybox()
+        {
+            Material mat = AssetDatabase.LoadAssetAtPath<Material>(SkyboxPath);
+            if (mat != null)
+                return mat;
+
+            Shader shader = Shader.Find("Skybox/Procedural");
+            if (shader == null)
+            {
+                Debug.LogWarning("[Zombie Survival] Shader Skybox/Procedural não encontrado; a cena fica com o céu padrão.");
+                return null;
+            }
+
+            EnsureFolder(MaterialsFolder);
+            mat = new Material(shader) { name = "M_Ceu" };
+            mat.SetFloat("_SunSize", 0.04f);
+            mat.SetFloat("_AtmosphereThickness", 1f);
+            mat.SetColor("_SkyTint", new Color(0.5f, 0.5f, 0.5f));
+            mat.SetColor("_GroundColor", new Color(0.37f, 0.35f, 0.34f));
+            mat.SetFloat("_Exposure", 1.3f);
+            AssetDatabase.CreateAsset(mat, SkyboxPath);
+            return mat;
         }
 
         private static T LoadPrefab<T>(string name) where T : Component

@@ -34,6 +34,12 @@ namespace ZombieSurvival.Zombies
         [Tooltip("Mais perto que isto ele percebe o jogador mesmo de costas.")]
         [Min(0f)] public float closeAwarenessRange = 2.5f;
 
+        [Header("Noite")]
+        [Tooltip("À noite enxerga só esta fração da distância (escuro). 1 = igual ao dia.")]
+        [Range(0.1f, 1f)] public float nightSightMultiplier = 0.6f;
+        [Tooltip("À noite corre esta vez mais rápido ao perseguir. 1 = igual ao dia.")]
+        [Range(0.5f, 2f)] public float nightChaseSpeedMultiplier = 1.15f;
+
         [Header("Ataque")]
         [Min(0.5f)] public float attackRange = 1.6f;
         [Min(0f)] public float attackDamage = 12f;
