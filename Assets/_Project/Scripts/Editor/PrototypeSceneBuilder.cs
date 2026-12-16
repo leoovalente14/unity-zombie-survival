@@ -51,6 +51,7 @@ namespace ZombieSurvival.EditorTools
         /// <summary>Monta todas as cenas (usado na compilação automática).</summary>
         public static void BuildAll()
         {
+            CharacterCreationBuilder.Build();
             MovementTestSceneBuilder.Build();
             VitalsTestSceneBuilder.Build();
             BuildInventory();

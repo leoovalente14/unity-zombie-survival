@@ -81,6 +81,15 @@ namespace ZombieSurvival.Player
             SetCursorLocked(true);
         }
 
+        /// <summary>O boneco do jogador local trocou de peças (aparência): pega os renderers de novo.</summary>
+        public void RefreshBody(Transform player)
+        {
+            if (_target == null || _target.transform != player)
+                return;
+            _bodyRenderers = _target.VisualRoot.GetComponentsInChildren<Renderer>();
+            ApplyBodyVisibility();
+        }
+
         public void ClearTarget(PlayerMotor target)
         {
             if (_target != target)
