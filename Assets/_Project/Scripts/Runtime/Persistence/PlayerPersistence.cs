@@ -2,12 +2,13 @@ using FishNet.Object;
 using UnityEngine;
 using ZombieSurvival.Items;
 using ZombieSurvival.Player;
+using ZombieSurvival.Temperature;
 using ZombieSurvival.Vitals;
 
 namespace ZombieSurvival.Persistence
 {
     /// <summary>
-    /// Salva e carrega o jogador (posição, vida/fome/sede, inventário, tempo vivo). Só no servidor.
+    /// Salva e carrega o jogador (posição, vida/fome/sede, temperatura, inventário, tempo vivo). Só no servidor.
     /// Salva sozinho a cada autosaveSeconds, ao renascer e ao fechar o jogo.
     /// Um save por cena por enquanto (cada cena de teste tem o seu).
     /// </summary>
@@ -22,6 +23,7 @@ namespace ZombieSurvival.Persistence
         private PlayerMotor _motor;
         private PlayerInventory _inventory;
         private PlayerLife _life;
+        private PlayerTemperature _temperature;
         private float _timer;
         private bool _loaded;
 
@@ -31,6 +33,7 @@ namespace ZombieSurvival.Persistence
             _motor = GetComponent<PlayerMotor>();
             _inventory = GetComponent<PlayerInventory>();
             _life = GetComponent<PlayerLife>();
+            _temperature = GetComponent<PlayerTemperature>();
         }
 
         /// <summary>Nome do arquivo. No multiplayer de verdade vai usar a conta do jogador.</summary>
@@ -88,6 +91,13 @@ namespace ZombieSurvival.Persistence
                 timeAlive = _life != null ? _life.TimeAlive : 0f,
                 inventory = _inventory != null ? _inventory.ServerSnapshot() : default,
             };
+            if (_temperature != null && _temperature.Settings != null)
+            {
+                TemperatureState t = _temperature.ServerState;
+                data.hasTemperature = true;
+                data.bodyTemperature = t.Body;
+                data.wetness = t.Wetness;
+            }
             SaveSystem.Save(Slot, data);
             Saved?.Invoke();
         }
@@ -117,6 +127,13 @@ namespace ZombieSurvival.Persistence
                 _inventory.ServerLoad(data.inventory);
             if (_life != null)
                 _life.ServerSetTimeAlive(data.timeAlive);
+            if (_temperature != null && _temperature.Settings != null && data.hasTemperature)
+            {
+                TemperatureState t = _temperature.ServerState;
+                t.Body = data.bodyTemperature;
+                t.Wetness = data.wetness;
+                _temperature.ServerLoadState(t);
+            }
             if (_motor != null)
                 _motor.ServerTeleport(data.position, data.yaw);
 

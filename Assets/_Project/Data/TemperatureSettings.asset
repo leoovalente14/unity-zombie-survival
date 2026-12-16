@@ -1,0 +1,46 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c8a945138fbef844cb6ec1b4d83b2507, type: 3}
+  m_Name: TemperatureSettings
+  m_EditorClassIdentifier: ZombieSurvival.Runtime::ZombieSurvival.Temperature.TemperatureSettings
+  airMin: 4
+  airMax: 24
+  coldestHour: 5
+  hottestHour: 15
+  airWithoutDayNight: 20
+  comfortMin: 15
+  comfortMax: 28
+  shelterBonus: 7
+  runningBonus: 3
+  wetPenalty: 10
+  wetClothingEfficiency: 0.5
+  clothingHeatFactor: 0.25
+  wetPerSecondInWater: 0.5
+  dryMinutes: 5
+  dryNearFireMultiplier: 4
+  nearFireHeat: 4
+  bodyNormal: 37
+  coolingPerMinutePerDegree: 0.05
+  heatingPerMinutePerDegree: 0.05
+  recoveryPerMinute: 0.6
+  bodyMin: 31
+  bodyMax: 42
+  coldBelow: 36
+  hypothermiaBelow: 35
+  hotAbove: 37.8
+  heatstrokeAbove: 39
+  coldStaminaCost: 1.3
+  hypothermiaStaminaCost: 1.6
+  hotThirstMultiplier: 1.6
+  heatstrokeThirstMultiplier: 2.5
+  damagePerSecond: 0.4
+  extraDamagePerDegree: 0.4

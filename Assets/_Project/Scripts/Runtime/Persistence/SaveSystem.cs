@@ -17,6 +17,10 @@ namespace ZombieSurvival.Persistence
         public float thirst;
         public float timeAlive;
         public InventorySnapshot inventory;
+        /// <summary>Sistema 10. false em saves antigos (aí o corpo começa normal).</summary>
+        public bool hasTemperature;
+        public float bodyTemperature;
+        public float wetness;
     }
 
     /// <summary>Tudo o que é salvo do mundo (por enquanto, a hora do ciclo de dia e noite).</summary>

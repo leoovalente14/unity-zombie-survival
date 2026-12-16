@@ -1,0 +1,35 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a092f1610173b874e90a458ac036b8b2, type: 3}
+  m_Name: Loot_Roupas
+  m_EditorClassIdentifier: ZombieSurvival.Runtime::ZombieSurvival.Loot.LootTable
+  entries:
+  - item: {fileID: 11400000, guid: ba979f2833221e0419aee56639edc20d, type: 2}
+    chance: 2
+    minCount: 1
+    maxCount: 1
+  - item: {fileID: 11400000, guid: 4489776bc7f52b34391d6a2343712ff4, type: 2}
+    chance: 2
+    minCount: 1
+    maxCount: 1
+  - item: {fileID: 11400000, guid: a54a9ebaef8b19640a74431bb930792b, type: 2}
+    chance: 1
+    minCount: 1
+    maxCount: 1
+  - item: {fileID: 11400000, guid: 2b3b2c663ab8fea44b2c15c752dbcf6e, type: 2}
+    chance: 2
+    minCount: 1
+    maxCount: 1
+  - item: {fileID: 11400000, guid: bc523d5388cd74b439a64a1e9472d75a, type: 2}
+    chance: 1
+    minCount: 1
+    maxCount: 1

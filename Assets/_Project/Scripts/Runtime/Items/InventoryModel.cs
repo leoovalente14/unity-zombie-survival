@@ -12,6 +12,8 @@ namespace ZombieSurvival.Items
         BackpackSlot,
         /// <summary>Grade dentro da mochila vestida.</summary>
         Backpack,
+        /// <summary>Roupa vestida. X = parte do corpo (ClothingSlot).</summary>
+        Clothing,
     }
 
     /// <summary>Resultado de uma ação no inventário (a UI mostra o motivo quando falha).</summary>
@@ -35,6 +37,8 @@ namespace ZombieSurvival.Items
         LongeDemais,
         /// <summary>Esse painel de loot não aceita isso (ex.: arrumar itens no chão).</summary>
         LootNaoAceita,
+        /// <summary>O item não é roupa, ou é de outra parte do corpo.</summary>
+        NaoERoupa,
     }
 
     /// <summary>Um item na "foto" do inventário que o servidor envia ao dono.</summary>
@@ -61,7 +65,8 @@ namespace ZombieSurvival.Items
 
     /// <summary>
     /// Inventário do jogador em C# puro (sem rede, sem tela), fácil de testar:
-    /// bolsos (grade fixa) + mochila vestida (a grade dela depende do modelo da mochila).
+    /// bolsos (grade fixa) + mochila vestida (a grade dela depende do modelo da mochila)
+    /// + roupas vestidas (1 por parte do corpo: cabeça, tronco, pernas).
     ///
     /// Regras:
     /// - Itens ocupam um retângulo de células e podem ser girados.
@@ -80,6 +85,11 @@ namespace ZombieSurvival.Items
         public int HeldUid { get; private set; }
         public ItemInstance HeldItem => HeldUid != 0 ? Find(HeldUid) : null;
 
+        /// <summary>Partes do corpo que aceitam roupa (na ordem em que aparecem na tela).</summary>
+        public static readonly ClothingSlot[] ClothingSlots = { ClothingSlot.Cabeca, ClothingSlot.Tronco, ClothingSlot.Pernas };
+
+        // Índice = (int)ClothingSlot. O 0 (Nenhum) fica sempre vazio.
+        private readonly ItemInstance[] _clothing = new ItemInstance[4];
         private int _nextUid = 1;
 
         public InventoryModel(int pocketsWidth, int pocketsHeight)
@@ -87,7 +97,39 @@ namespace ZombieSurvival.Items
             Pockets = new InventoryGrid(pocketsWidth, pocketsHeight);
         }
 
-        public float TotalWeight => Pockets.TotalWeight + (Backpack?.TotalWeight ?? 0f);
+        public float TotalWeight
+        {
+            get
+            {
+                float w = Pockets.TotalWeight + (Backpack?.TotalWeight ?? 0f);
+                foreach (ItemInstance c in _clothing)
+                {
+                    if (c != null)
+                        w += c.TotalWeight;
+                }
+                return w;
+            }
+        }
+
+        /// <summary>Roupa vestida nessa parte do corpo (null = nada).</summary>
+        public ItemInstance GetClothing(ClothingSlot slot) => IsValidSlot(slot) ? _clothing[(int)slot] : null;
+
+        /// <summary>Soma do "agasalho" (°C) de todas as roupas vestidas. A temperatura (Sistema 10) usa isto.</summary>
+        public float ClothingWarmth
+        {
+            get
+            {
+                float total = 0f;
+                foreach (ItemInstance c in _clothing)
+                {
+                    if (c != null)
+                        total += c.Definition.warmth;
+                }
+                return total;
+            }
+        }
+
+        private static bool IsValidSlot(ClothingSlot slot) => slot > ClothingSlot.Nenhum && (int)slot < 4;
 
         public InventoryGrid GetGrid(ContainerId container)
         {
@@ -107,6 +149,15 @@ namespace ZombieSurvival.Items
             container = ContainerId.BackpackSlot;
             if (Backpack != null && Backpack.Uid == uid)
                 return Backpack;
+
+            foreach (ItemInstance c in _clothing)
+            {
+                if (c != null && c.Uid == uid)
+                {
+                    container = ContainerId.Clothing;
+                    return c;
+                }
+            }
 
             foreach (GridEntry e in Pockets.Entries)
             {
@@ -139,6 +190,11 @@ namespace ZombieSurvival.Items
             int total = 0;
             if (Backpack != null && Backpack.Definition == def)
                 total += Backpack.Count;
+            foreach (ItemInstance c in _clothing)
+            {
+                if (c != null && c.Definition == def)
+                    total += c.Count;
+            }
             foreach (InventoryGrid grid in Grids())
             {
                 foreach (GridEntry e in grid.Entries)
@@ -154,7 +210,7 @@ namespace ZombieSurvival.Items
 
         /// <summary>
         /// Coloca itens novos onde couber (primeiro completa pilhas, depois procura espaço; mochila antes dos bolsos).
-        /// Uma mochila sem outra vestida é vestida direto.
+        /// Uma mochila sem outra vestida é vestida direto; uma roupa com a parte do corpo livre também.
         /// </summary>
         /// <param name="maxWeight">Peso máximo total (0 = sem limite).</param>
         /// <returns>Quantas unidades entraram (pode ser menos que o pedido, por espaço ou peso).</returns>
@@ -199,6 +255,11 @@ namespace ZombieSurvival.Items
                 if (def.IsBackpack && Backpack == null)
                 {
                     Backpack = item;
+                    placed = true;
+                }
+                else if (def.IsClothing && IsValidSlot(def.clothingSlot) && _clothing[(int)def.clothingSlot] == null)
+                {
+                    _clothing[(int)def.clothingSlot] = item;
                     placed = true;
                 }
                 else
@@ -248,6 +309,20 @@ namespace ZombieSurvival.Items
                     return 0;
                 }
                 Backpack = item;
+            }
+            else if (target == ContainerId.Clothing)
+            {
+                if (!def.IsClothing || !IsValidSlot(def.clothingSlot) || (x != 0 && x != (int)def.clothingSlot))
+                {
+                    result = InventoryResult.NaoERoupa;
+                    return 0;
+                }
+                if (_clothing[(int)def.clothingSlot] != null)
+                {
+                    result = InventoryResult.SemEspaco;
+                    return 0;
+                }
+                _clothing[(int)def.clothingSlot] = item;
             }
             else
             {
@@ -342,6 +417,8 @@ namespace ZombieSurvival.Items
 
             if (target == ContainerId.BackpackSlot)
                 return EquipBackpack(item, from);
+            if (target == ContainerId.Clothing)
+                return EquipClothing(item, from, x);
 
             InventoryGrid targetGrid = GetGrid(target);
             if (targetGrid == null)
@@ -424,12 +501,33 @@ namespace ZombieSurvival.Items
             return InventoryResult.Ok;
         }
 
-        /// <summary>Todas as pilhas (inclusive a mochila e o que tem dentro), para largar tudo ao morrer.</summary>
+        /// <summary>Tira a roupa e guarda na mochila ou nos bolsos (onde couber).</summary>
+        public InventoryResult TryUndress(int uid)
+        {
+            ItemInstance item = Find(uid, out ContainerId from);
+            if (item == null)
+                return InventoryResult.ItemNaoEncontrado;
+            if (from != ContainerId.Clothing)
+                return InventoryResult.Ok;
+
+            bool placed = (BackpackGrid != null && BackpackGrid.TryAutoPlace(item)) || Pockets.TryAutoPlace(item);
+            if (!placed)
+                return InventoryResult.SemEspaco;
+            _clothing[(int)item.Definition.clothingSlot] = null;
+            return InventoryResult.Ok;
+        }
+
+        /// <summary>Todas as pilhas (inclusive a mochila, o que tem dentro e as roupas), para largar tudo ao morrer.</summary>
         public List<ItemInstance> AllItems()
         {
             List<ItemInstance> list = new List<ItemInstance>();
             if (Backpack != null)
                 list.Add(Backpack);
+            foreach (ItemInstance c in _clothing)
+            {
+                if (c != null)
+                    list.Add(c);
+            }
             foreach (InventoryGrid grid in Grids())
             {
                 foreach (GridEntry e in grid.Entries)
@@ -442,6 +540,7 @@ namespace ZombieSurvival.Items
         {
             HeldUid = 0;
             Backpack = null;
+            System.Array.Clear(_clothing, 0, _clothing.Length);
             foreach (GridEntry e in new List<GridEntry>(Pockets.Entries))
                 Pockets.Remove(e.Item);
         }
@@ -453,6 +552,11 @@ namespace ZombieSurvival.Items
             List<InventoryItemData> list = new List<InventoryItemData>();
             if (Backpack != null)
                 list.Add(ToData(Backpack, ContainerId.BackpackSlot, 0, 0, false));
+            foreach (ItemInstance c in _clothing)
+            {
+                if (c != null)
+                    list.Add(ToData(c, ContainerId.Clothing, (int)c.Definition.clothingSlot, 0, false));
+            }
             foreach (GridEntry e in Pockets.Entries)
                 list.Add(ToData(e.Item, ContainerId.Pockets, e.X, e.Y, e.Rotated));
             if (BackpackGrid != null)
@@ -471,12 +575,12 @@ namespace ZombieSurvival.Items
                 return;
 
             int maxUid = 0;
-            // A mochila vem primeiro, porque a grade dela precisa existir antes do que vai dentro.
+            // A mochila (e as roupas) vêm primeiro, porque a grade da mochila precisa existir antes do que vai dentro.
             for (int pass = 0; pass < 2; pass++)
             {
                 foreach (InventoryItemData d in snapshot.Items)
                 {
-                    bool isSlot = d.Container == ContainerId.BackpackSlot;
+                    bool isSlot = d.Container == ContainerId.BackpackSlot || d.Container == ContainerId.Clothing;
                     if (isSlot != (pass == 0))
                         continue;
 
@@ -489,8 +593,13 @@ namespace ZombieSurvival.Items
 
                     ItemInstance item = new ItemInstance(d.Uid, def, d.Count);
                     maxUid = Mathf.Max(maxUid, d.Uid);
-                    if (isSlot)
+                    if (d.Container == ContainerId.BackpackSlot)
                         Backpack = item;
+                    else if (d.Container == ContainerId.Clothing)
+                    {
+                        if (def.IsClothing && IsValidSlot(def.clothingSlot))
+                            _clothing[(int)def.clothingSlot] = item;
+                    }
                     else
                         GetGrid(d.Container)?.TryPlace(item, d.X, d.Y, d.Rotated);
                 }
@@ -531,6 +640,37 @@ namespace ZombieSurvival.Items
             return InventoryResult.Ok;
         }
 
+        private InventoryResult EquipClothing(ItemInstance item, ContainerId from, int slotIndex)
+        {
+            ItemDefinition def = item.Definition;
+            if (!def.IsClothing || !IsValidSlot(def.clothingSlot) || (slotIndex != 0 && slotIndex != (int)def.clothingSlot))
+                return InventoryResult.NaoERoupa;
+            if (from == ContainerId.Clothing)
+                return InventoryResult.Ok;
+
+            int slot = (int)def.clothingSlot;
+            ItemInstance old = _clothing[slot];
+            InventoryGrid fromGrid = GetGrid(from);
+            if (fromGrid == null)
+                return InventoryResult.DestinoInvalido;
+            fromGrid.TryGetEntry(item, out GridEntry entry);
+            fromGrid.Remove(item);
+
+            if (old != null)
+            {
+                // A roupa antiga vai para onde a nova estava, ou para qualquer espaço livre.
+                bool placed = fromGrid.TryPlace(old, entry.X, entry.Y, entry.Rotated) || fromGrid.TryAutoPlace(old);
+                if (!placed)
+                {
+                    fromGrid.TryPlace(item, entry.X, entry.Y, entry.Rotated);
+                    return InventoryResult.SemEspaco;
+                }
+            }
+
+            _clothing[slot] = item;
+            return InventoryResult.Ok;
+        }
+
         private void RemoveFromContainer(ItemInstance item, ContainerId from)
         {
             if (item.Uid == HeldUid)
@@ -539,6 +679,14 @@ namespace ZombieSurvival.Items
             {
                 if (Backpack == item)
                     Backpack = null;
+            }
+            else if (from == ContainerId.Clothing)
+            {
+                for (int i = 0; i < _clothing.Length; i++)
+                {
+                    if (_clothing[i] == item)
+                        _clothing[i] = null;
+                }
             }
             else
             {

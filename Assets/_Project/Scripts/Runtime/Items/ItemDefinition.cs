@@ -14,6 +14,16 @@ namespace ZombieSurvival.Items
         Arma,
         Municao,
         Mochila,
+        Roupa,
+    }
+
+    /// <summary>Onde uma roupa é vestida (cada parte do corpo tem 1 espaço).</summary>
+    public enum ClothingSlot : byte
+    {
+        Nenhum,
+        Cabeca,
+        Tronco,
+        Pernas,
     }
 
     /// <summary>
@@ -62,6 +72,13 @@ namespace ZombieSurvival.Items
         [Min(0)] public int backpackWidth;
         [Min(0)] public int backpackHeight;
 
+        [Header("Roupa (Nenhum = não é roupa)")]
+        [Tooltip("Parte do corpo onde a roupa é vestida.")]
+        public ClothingSlot clothingSlot;
+        [Tooltip("Quanto a roupa esquenta, em °C de sensação térmica no frio (Sistema 10).")]
+        [Min(0f)] public float warmth;
+
+        public bool IsClothing => clothingSlot != ClothingSlot.Nenhum;
         public bool IsConsumable => food > 0f || water > 0f || heal > 0f;
         public bool IsBackpack => backpackWidth > 0 && backpackHeight > 0;
         public bool IsMeleeWeapon => meleeDamage > 0f;

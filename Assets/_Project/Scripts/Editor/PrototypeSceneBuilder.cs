@@ -9,6 +9,7 @@ using ZombieSurvival.Loot;
 using ZombieSurvival.Noise;
 using ZombieSurvival.Persistence;
 using ZombieSurvival.Player;
+using ZombieSurvival.Temperature;
 using ZombieSurvival.UI;
 using ZombieSurvival.World;
 using ZombieSurvival.Zombies;
@@ -24,6 +25,7 @@ namespace ZombieSurvival.EditorTools
     /// - Teste_Zumbis (Sistemas 5, 6 e 7): casas, zumbis, golpes e barulho (com círculos de barulho no chão).
     /// - Teste_Prototipo (Sistemas 3 a 9): tudo junto, com morte/renascimento, salvamento e dia/noite.
     /// - Teste_DiaNoite (Sistema 9): cidade com zumbis começando no fim da tarde, com relógio e atalhos de tempo.
+    /// - Teste_Temperatura (Sistema 10): noite fria com fogueira, casa (abrigo), lago, câmara fria, sauna e roupas.
     /// </summary>
     public static class PrototypeSceneBuilder
     {
@@ -33,6 +35,10 @@ namespace ZombieSurvival.EditorTools
         [MenuItem("Zombie Survival/Montar cena de teste de dia e noite", priority = 6)]
         public static void BuildDayNight() => Build("Teste_DiaNoite", loot: false, zombies: true, HelpDayNight + HelpZombies, dayNight: true, startHour: 17.5f);
 
+        [MenuItem("Zombie Survival/Montar cena de teste de temperatura", priority = 7)]
+        public static void BuildTemperature() => Build("Teste_Temperatura", loot: false, zombies: false, HelpTemperature + HelpDayNight + HelpInventory,
+            dayNight: true, startHour: 23f, temperatureArea: true);
+
         [MenuItem("Zombie Survival/Montar cena de teste de loot", priority = 3)]
         public static void BuildLoot() => Build("Teste_Loot", loot: true, zombies: false, HelpInventory + HelpLoot);
 
@@ -40,7 +46,7 @@ namespace ZombieSurvival.EditorTools
         public static void BuildZombies() => Build("Teste_Zumbis", loot: false, zombies: true, HelpZombies + HelpInventory);
 
         [MenuItem("Zombie Survival/Montar cena do protótipo completo", priority = 5)]
-        public static void BuildPrototype() => Build("Teste_Prototipo", loot: true, zombies: true, HelpInventory + HelpLoot + HelpZombies + HelpSave + HelpDayNight, dayNight: true);
+        public static void BuildPrototype() => Build("Teste_Prototipo", loot: true, zombies: true, HelpInventory + HelpLoot + HelpZombies + HelpSave + HelpDayNight + HelpTemperatureShort, dayNight: true);
 
         /// <summary>Monta todas as cenas (usado na compilação automática).</summary>
         public static void BuildAll()
@@ -52,6 +58,7 @@ namespace ZombieSurvival.EditorTools
             BuildZombies();
             BuildPrototype();
             BuildDayNight();
+            BuildTemperature();
         }
 
         [MenuItem("Zombie Survival/Apagar todos os saves", priority = 20)]
@@ -73,10 +80,16 @@ namespace ZombieSurvival.EditorTools
         private const string HelpDayNight =
             "<b>DIA E NOITE</b>\nN pular para o próximo amanhecer/anoitecer\nT tempo acelerado x30 (liga/desliga)\nNoite: zumbis enxergam menos e correm mais\n";
 
+        private const string HelpTemperature =
+            "<b>TEMPERATURA</b>\nK kit de roupas (clique direito veste/tira)\nF4 temperatura e fome/sede x20  |  F5 reviver\n" +
+            "Fogueira à frente  |  casa à esquerda = abrigo\nLago à direita = molha  |  azul = câmara fria  |  laranja = sauna\n";
+        private const string HelpTemperatureShort =
+            "<b>TEMPERATURA</b>\nNoite fria: roupas (K), fogueira e casas esquentam\n";
+
         private const string DayNightSettingsPath = DataFolder + "/DayNightSettings.asset";
         private const string SkyboxPath = MaterialsFolder + "/M_Ceu.mat";
 
-        private static void Build(string sceneName, bool loot, bool zombies, string help, bool dayNight = false, float startHour = -1f)
+        private static void Build(string sceneName, bool loot, bool zombies, string help, bool dayNight = false, float startHour = -1f, bool temperatureArea = false)
         {
             if (!EnsureNewInputSystemEnabled())
                 return;
@@ -88,7 +101,7 @@ namespace ZombieSurvival.EditorTools
             {
                 PlayerAssets player = PreparePlayerAssets();
                 EditorUtility.DisplayProgressBar("Zombie Survival", "Montando a cena...", 0.8f);
-                CreateScene(scenePath, player, loot, zombies, help, dayNight, startHour);
+                CreateScene(scenePath, player, loot, zombies, help, dayNight, startHour, temperatureArea);
             }
             finally
             {
@@ -103,7 +116,7 @@ namespace ZombieSurvival.EditorTools
             }
         }
 
-        private static void CreateScene(string scenePath, PlayerAssets player, bool loot, bool zombies, string help, bool dayNight, float startHour)
+        private static void CreateScene(string scenePath, PlayerAssets player, bool loot, bool zombies, string help, bool dayNight, float startHour, bool temperatureArea)
         {
             EnsureFolder(ScenesFolder);
             Scene scene = EditorSceneManager.NewScene(NewSceneSetup.DefaultGameObjects, NewSceneMode.Single);
@@ -186,6 +199,9 @@ namespace ZombieSurvival.EditorTools
                 }
             }
 
+            if (temperatureArea)
+                BuildTemperatureArea(level, LoadLoot("Loot_Roupas"), LoadPrefab<WorldItem>("ItemNoChao"), wall, table);
+
             if (zombies)
             {
                 GameObject zRoot = new GameObject("Zumbis");
@@ -255,12 +271,117 @@ namespace ZombieSurvival.EditorTools
                 UiFactory.Stretch(clockRt);
                 clockRt.SetSiblingIndex(invRt.GetSiblingIndex()); // inventário fica por cima
                 clockRt.gameObject.AddComponent<ClockHud>();
+
+                // Sistema 10: a temperatura só muda de verdade em cenas com dia e noite.
+                RectTransform tempRt = new GameObject("HUD_Temperatura", typeof(RectTransform)).GetComponent<RectTransform>();
+                tempRt.SetParent(hud.transform, false);
+                UiFactory.Stretch(tempRt);
+                tempRt.SetSiblingIndex(invRt.GetSiblingIndex()); // inventário fica por cima
+                tempRt.gameObject.AddComponent<TemperatureHud>();
             }
 
             AddNetwork(player.Prefab, player.SpawnablePrefabs, spawn.transform);
 
             EditorSceneManager.SaveScene(scene, scenePath);
             AddSceneToBuild(scenePath);
+        }
+
+        /// <summary>
+        /// Sistema 10: tudo o que muda a temperatura, perto do nascimento (0, 0, -25):
+        /// fogueira na frente, casa-abrigo à esquerda, lago à direita, câmara fria e sauna mais ao fundo, mesa com roupas.
+        /// </summary>
+        private static void BuildTemperatureArea(GameObject level, LootTable clothes, WorldItem worldItem, Material wall, Material tableMat)
+        {
+            GameObject root = new GameObject("Temperatura");
+            root.transform.SetParent(level.transform, false);
+
+            // Fogueira: anel de pedras, "chamas" e uma luz que pisca.
+            Material stone = GetOrCreateMaterial("M_Pedra_Fogueira", new Color(0.4f, 0.4f, 0.42f));
+            Material flame = GetOrCreateFlameMaterial();
+            Vector3 fire = new Vector3(0f, 0f, -17f);
+            GameObject fogueira = new GameObject("Fogueira");
+            fogueira.transform.SetParent(root.transform, false);
+            fogueira.transform.position = fire;
+            for (int i = 0; i < 8; i++)
+            {
+                float a = i * Mathf.PI * 2f / 8f;
+                Block("Pedra", fogueira, fire + new Vector3(Mathf.Cos(a) * 0.7f, 0.12f, Mathf.Sin(a) * 0.7f), new Vector3(0.3f, 0.24f, 0.3f), new Vector3(0f, i * 25f, 0f), stone);
+            }
+            GameObject chama1 = Block("Chama", fogueira, fire + new Vector3(0f, 0.35f, 0f), new Vector3(0.45f, 0.7f, 0.45f), new Vector3(0f, 45f, 0f), flame);
+            GameObject chama2 = Block("Chama_2", fogueira, fire + new Vector3(0f, 0.25f, 0f), new Vector3(0.6f, 0.45f, 0.6f), Vector3.zero, flame);
+            Object.DestroyImmediate(chama1.GetComponent<Collider>());
+            Object.DestroyImmediate(chama2.GetComponent<Collider>());
+            chama1.isStatic = chama2.isStatic = false;
+            Light light = new GameObject("Luz_Fogo").AddComponent<Light>();
+            light.transform.SetParent(fogueira.transform, false);
+            light.transform.position = fire + new Vector3(0f, 1.2f, 0f);
+            light.type = LightType.Point;
+            light.color = new Color(1f, 0.6f, 0.25f);
+            light.range = 9f;
+            light.intensity = 3f;
+            light.shadows = LightShadows.None;
+            HeatSource heat = fogueira.AddComponent<HeatSource>();
+            SetSerialized(heat, "flameLight", light);
+
+            // Casa com abrigo dentro (a área cobre o interior).
+            Vector3 house = new Vector3(-13f, 0f, -20f);
+            House("Casa_Abrigo", root, house, new Vector2(8f, 7f), wall);
+            Zone("Area_Abrigo", root, house + new Vector3(0f, 1.5f, 0f), new Vector3(7.4f, 3f, 6.4f), TemperatureZone.Kind.Abrigo, 0f);
+
+            // Lago raso: água azul (sem colisão, dá para entrar) e a área que molha.
+            Material water = GetOrCreateMaterial("M_Agua", new Color(0.2f, 0.45f, 0.8f));
+            Vector3 lake = new Vector3(13f, 0f, -20f);
+            GameObject agua = Block("Lago", root, lake + new Vector3(0f, 0.05f, 0f), new Vector3(8f, 0.1f, 7f), Vector3.zero, water);
+            Object.DestroyImmediate(agua.GetComponent<Collider>());
+            Zone("Area_Agua", root, lake + new Vector3(0f, 1f, 0f), new Vector3(8f, 2f, 7f), TemperatureZone.Kind.Agua, -3f);
+
+            // Câmara fria (casa azul): -25 °C a mais. Sauna (chão laranja, sem paredes): +25 °C.
+            Material cold = GetOrCreateMaterial("M_Camara_Fria", new Color(0.6f, 0.8f, 0.95f));
+            Vector3 coldRoom = new Vector3(-13f, 0f, -6f);
+            House("Camara_Fria", root, coldRoom, new Vector2(8f, 7f), cold);
+            Zone("Area_Camara_Fria", root, coldRoom + new Vector3(0f, 1.5f, 0f), new Vector3(7.4f, 3f, 6.4f), TemperatureZone.Kind.Clima, -25f);
+
+            Material sauna = GetOrCreateMaterial("M_Sauna", new Color(0.95f, 0.5f, 0.15f));
+            Vector3 saunaPos = new Vector3(13f, 0f, -6f);
+            Floor("Sauna", root, saunaPos, new Vector2(8f, 7f), sauna);
+            Zone("Area_Sauna", root, saunaPos + new Vector3(0f, 1.5f, 0f), new Vector3(8f, 3f, 7f), TemperatureZone.Kind.Clima, 25f);
+
+            // Mesa com roupas perto do nascimento (reaparecem).
+            if (clothes != null && worldItem != null)
+            {
+                GameObject lootRoot = new GameObject("Loot_Roupas");
+                Table(level, lootRoot, new Vector3(-4f, 0f, -22f), tableMat, clothes, worldItem, 2);
+                Table(level, lootRoot, new Vector3(4f, 0f, -22f), tableMat, clothes, worldItem, 2);
+            }
+        }
+
+        private static void Zone(string name, GameObject parent, Vector3 center, Vector3 size, TemperatureZone.Kind kind, float offset)
+        {
+            GameObject go = new GameObject(name, typeof(BoxCollider));
+            go.transform.SetParent(parent.transform, false);
+            go.transform.position = center;
+            BoxCollider box = go.GetComponent<BoxCollider>();
+            box.isTrigger = true;
+            box.size = size;
+            TemperatureZone zone = go.AddComponent<TemperatureZone>();
+            SerializedObject so = new SerializedObject(zone);
+            so.FindProperty("kind").enumValueIndex = (int)kind;
+            so.FindProperty("offset").floatValue = offset;
+            so.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        /// <summary>Material das chamas: laranja que brilha (emissão), visível à noite.</summary>
+        private static Material GetOrCreateFlameMaterial()
+        {
+            Material mat = GetOrCreateMaterial("M_Chama", new Color(1f, 0.55f, 0.1f));
+            if (mat.HasProperty("_EmissionColor") && !mat.IsKeywordEnabled("_EMISSION"))
+            {
+                mat.EnableKeyword("_EMISSION");
+                mat.SetColor("_EmissionColor", new Color(1f, 0.45f, 0.05f) * 2.5f);
+                mat.globalIlluminationFlags = MaterialGlobalIlluminationFlags.RealtimeEmissive;
+                EditorUtility.SetDirty(mat);
+            }
+            return mat;
         }
 
         /// <summary>Sistema 9: sol (a luz padrão da cena), lua, céu procedural e o relógio do mundo.</summary>

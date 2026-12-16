@@ -132,6 +132,11 @@ namespace ZombieSurvival.Items
             {
                 Finish(_server.TryMove(uid, ContainerId.BackpackSlot, 0, 0, false));
             }
+            else if (def.IsClothing)
+            {
+                // Clique direito: veste; se já está vestida, tira e guarda.
+                Finish(from == ContainerId.Clothing ? _server.TryUndress(uid) : _server.TryMove(uid, ContainerId.Clothing, (int)def.clothingSlot, 0, false));
+            }
             else
             {
                 Finish(InventoryResult.NaoConsumivel);
@@ -235,6 +240,9 @@ namespace ZombieSurvival.Items
                 SpawnWorldItem(new List<ItemStackData> { new ItemStackData { ItemId = def.id, Count = count - added } }, false, DropPosition());
             Finish(InventoryResult.Ok);
         }
+
+        /// <summary>(Servidor) quanto as roupas vestidas esquentam, em °C.</summary>
+        public float ServerClothingWarmth => _server != null ? _server.ClothingWarmth : 0f;
 
         public float MaxWeight => settings != null ? settings.maxWeight : 0f;
 
