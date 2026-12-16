@@ -19,7 +19,7 @@ namespace ZombieSurvival.Zombies
         [Min(1f)] public float maxHealth = 100f;
 
         [Header("Movimento (m/s)")]
-        [Min(0.1f)] public float walkSpeed = 1.2f;
+        [Min(0.1f)] public float walkSpeed = 0.6f;
         [Min(0.1f)] public float chaseSpeed = 4.2f;
 
         [Header("Sentidos")]

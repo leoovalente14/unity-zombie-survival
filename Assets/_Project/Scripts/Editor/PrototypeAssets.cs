@@ -169,7 +169,7 @@ namespace ZombieSurvival.EditorTools
                 z.color = new Color(0.75f, 0.7f, 0.25f);
                 z.scale = 0.9f;
                 z.maxHealth = 60f;
-                z.walkSpeed = 1.6f;
+                z.walkSpeed = 0.8f;
                 z.chaseSpeed = 6.2f;
                 z.attackDamage = 8f;
                 z.attackCooldown = 0.9f;
@@ -182,7 +182,7 @@ namespace ZombieSurvival.EditorTools
                 z.scale = 1.6f;
                 z.isBoss = true;
                 z.maxHealth = 400f;
-                z.walkSpeed = 1.0f;
+                z.walkSpeed = 0.5f;
                 z.chaseSpeed = 3.2f;
                 z.attackRange = 2.4f;
                 z.attackDamage = 30f;

@@ -190,8 +190,8 @@ namespace ZombieSurvival.EditorTools
             tree.AddChild(idle, 0f);
             tree.AddChild(walk, 1f);
             tree.AddChild(run, 2f);
-            // O "Zombie Walk" do Mixamo anda só ~0,3 m/s; acelerado ele acompanha melhor o andar à toa do zumbi
-            // (1,2 m/s) sem parecer apressado. Ajuste aqui se o pé "patinar" demais.
+            // O "Zombie Walk" do Mixamo anda só ~0,3 m/s; 2x mais rápido ele bate com o andar à toa do zumbi comum
+            // (0,6 m/s). Ajuste aqui se o pé "patinar".
             ChildMotion[] children = tree.children;
             children[1].timeScale = WalkTimeScale;
             tree.children = children;
