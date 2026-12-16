@@ -1,3 +1,4 @@
+using System;
 using System.Linq;
 using UnityEditor;
 using UnityEditor.Animations;
@@ -16,9 +17,10 @@ namespace ZombieSurvival.EditorTools
     internal static class PlayerModelAssets
     {
         private const string TexturesFolder = Root + "/Art/Textures/Jogador";
+        /// <summary>Animações baixadas no corpo feminino (Jogador@Nome.fbx).</summary>
         private const string AnimFolder = PlayerModelImporter.Folder + "/Animacoes";
-        private const string ControllerPath = PlayerModelImporter.Folder + "/Jogador.controller";
-        private const string MaskPath = PlayerModelImporter.Folder + "/Jogador_MeiaParte.mask";
+        /// <summary>Animações baixadas no corpo masculino (Masculino@Nome.fbx). Faltando alguma, usa a feminina.</summary>
+        private const string MaleAnimFolder = PlayerModelImporter.Folder + "/Animacoes_Masculino";
 
         // Velocidades do jogo (MovementSettings) x das animações do Mixamo, para o pé não "patinar" demais.
         private const float WalkSpeed = 4f, RunSpeed = 7f, CrouchSpeed = 2f;
@@ -29,24 +31,22 @@ namespace ZombieSurvival.EditorTools
         /// <summary>Preenche o catálogo com o que existir em Art/Models/Jogador. Devolve true se mudou algo.</summary>
         internal static bool Fill(AppearanceCatalog catalog)
         {
-            // Corpos (e a animação Parado, baixada junto com o corpo) foram riggados em pose A;
-            // as outras animações, em pose T. Alinha tudo à pose T antes de montar o resto.
-            string reference = AnimFolder + "/Jogador@Andar.fbx";
-            if (AssetDatabase.LoadAssetAtPath<GameObject>(reference) != null)
-            {
-                PlayerModelTPose.Match(PlayerModelImporter.Folder + "/Masculino.fbx", reference, isBody: true);
-                PlayerModelTPose.Match(PlayerModelImporter.Folder + "/Feminino.fbx", reference, isBody: true);
-                PlayerModelTPose.Match(AnimFolder + "/Jogador@Parado.fbx", reference, isBody: false);
-                foreach (string guid in AssetDatabase.FindAssets("t:Model", new[] { AnimFolder }))
-                    PlayerModelTPose.WidenFeet(AssetDatabase.GUIDToAssetPath(guid));
-            }
+            // Restos da versão Humanoid (um controller só para os dois corpos).
+            AssetDatabase.DeleteAsset(PlayerModelImporter.Folder + "/Jogador.controller");
+            AssetDatabase.DeleteAsset(PlayerModelImporter.Folder + "/Jogador_MeiaParte.mask");
 
             bool male = FillBody(catalog.masculino, "Masculino", 1.8f);
             bool female = FillBody(catalog.feminino, "Feminino", 1.7f);
             if (!male && !female)
                 return false;
 
-            catalog.animatorController = CreateController();
+            if (male)
+                catalog.masculino.animatorController = CreateController("Masculino", catalog.masculino.model,
+                    name => Clip(MaleAnimFolder, "Masculino", name, warn: false) ?? Clip(AnimFolder, "Jogador", name));
+            if (female)
+                catalog.feminino.animatorController = CreateController("Feminino", catalog.feminino.model,
+                    name => Clip(AnimFolder, "Jogador", name));
+            catalog.animatorController = female ? catalog.feminino.animatorController : catalog.masculino.animatorController;
             EditorUtility.SetDirty(catalog);
             AssetDatabase.SaveAssets();
             return true;
@@ -114,9 +114,9 @@ namespace ZombieSurvival.EditorTools
 
         // ------------------------------------------------------------------ Animator
 
-        private static AnimationClip Clip(string name, bool warn = true)
+        private static AnimationClip Clip(string folder, string prefix, string name, bool warn = true)
         {
-            string path = AnimFolder + "/Jogador@" + name + ".fbx";
+            string path = $"{folder}/{prefix}@{name}.fbx";
             AnimationClip clip = AssetDatabase.LoadAllAssetsAtPath(path)
                 .OfType<AnimationClip>()
                 .FirstOrDefault(c => !c.name.StartsWith("__preview__"));
@@ -126,21 +126,22 @@ namespace ZombieSurvival.EditorTools
         }
 
         /// <summary>Recria o Animator Controller do jogador (sempre, para acompanhar o código).</summary>
-        private static AnimatorController CreateController()
+        private static AnimatorController CreateController(string bodyName, GameObject model, Func<string, AnimationClip> clipFor)
         {
-            AnimationClip idle = Clip("Parado"), walk = Clip("Andar"), back = Clip("Andar_Tras");
-            AnimationClip left = Clip("Andar_Esquerda"), right = Clip("Andar_Direita"), run = Clip("Correr");
-            AnimationClip crouch = Clip("Agachado"), cF = Clip("Agachado_Frente"), cB = Clip("Agachado_Tras");
-            AnimationClip cL = Clip("Agachado_Esquerda"), cR = Clip("Agachado_Direita");
-            AnimationClip jump = Clip("Pular"), fall = Clip("Caindo"), punch = Clip("Soco"), swing = Clip("Golpe_Arma");
-            AnimationClip hit = Clip("Dano"), die = Clip("Morrer");
+            string controllerPath = $"{PlayerModelImporter.Folder}/Jogador_{bodyName}.controller";
+            AnimationClip idle = clipFor("Parado"), walk = clipFor("Andar"), back = clipFor("Andar_Tras");
+            AnimationClip left = clipFor("Andar_Esquerda"), right = clipFor("Andar_Direita"), run = clipFor("Correr");
+            AnimationClip crouch = clipFor("Agachado"), cF = clipFor("Agachado_Frente"), cB = clipFor("Agachado_Tras");
+            AnimationClip cL = clipFor("Agachado_Esquerda"), cR = clipFor("Agachado_Direita");
+            AnimationClip jump = clipFor("Pular"), fall = clipFor("Caindo"), punch = clipFor("Soco"), swing = clipFor("Golpe_Arma");
+            AnimationClip hit = clipFor("Dano"), die = clipFor("Morrer");
 
             idle ??= crouch ?? walk; // sem o "Parado" ainda, o boneco fica pelo menos com alguma pose
             if (idle == null)
                 return null;
 
-            AssetDatabase.DeleteAsset(ControllerPath);
-            AnimatorController ac = AnimatorController.CreateAnimatorControllerAtPath(ControllerPath);
+            AssetDatabase.DeleteAsset(controllerPath);
+            AnimatorController ac = AnimatorController.CreateAnimatorControllerAtPath(controllerPath);
             ac.AddParameter("MoveX", AnimatorControllerParameterType.Float);
             ac.AddParameter("MoveZ", AnimatorControllerParameterType.Float);
             ac.AddParameter("Crouch", AnimatorControllerParameterType.Bool);
@@ -236,7 +237,7 @@ namespace ZombieSurvival.EditorTools
             }
 
             // Camada de cima (só tronco, braços e cabeça): golpes e dano, sem parar as pernas.
-            AvatarMask mask = CreateUpperBodyMask();
+            AvatarMask mask = CreateUpperBodyMask(bodyName, model);
             ac.AddLayer("Acoes");
             AnimatorControllerLayer[] layers = ac.layers;
             layers[1].avatarMask = mask;
@@ -308,21 +309,38 @@ namespace ZombieSurvival.EditorTools
             exit.duration = 0.15f;
         }
 
-        private static AvatarMask CreateUpperBodyMask()
+        /// <summary>
+        /// Máscara da camada de golpes (rig Generic = por ossos): da coluna (Spine) para cima.
+        /// Quadril e pernas ficam com a camada de baixo (andar/correr).
+        /// </summary>
+        private static AvatarMask CreateUpperBodyMask(string bodyName, GameObject model)
         {
-            AssetDatabase.DeleteAsset(MaskPath);
-            AvatarMask mask = new AvatarMask { name = "Jogador_MeiaParte" };
-            for (int i = 0; i < (int)AvatarMaskBodyPart.LastBodyPart; i++)
-                mask.SetHumanoidBodyPartActive((AvatarMaskBodyPart)i, false);
-            foreach (AvatarMaskBodyPart part in new[]
-                     {
-                         AvatarMaskBodyPart.Body, AvatarMaskBodyPart.Head, AvatarMaskBodyPart.LeftArm, AvatarMaskBodyPart.RightArm,
-                         AvatarMaskBodyPart.LeftFingers, AvatarMaskBodyPart.RightFingers,
-                         AvatarMaskBodyPart.LeftHandIK, AvatarMaskBodyPart.RightHandIK,
-                     })
-                mask.SetHumanoidBodyPartActive(part, true);
-            AssetDatabase.CreateAsset(mask, MaskPath);
+            string maskPath = $"{PlayerModelImporter.Folder}/Jogador_{bodyName}_MeiaParte.mask";
+            AssetDatabase.DeleteAsset(maskPath);
+            AvatarMask mask = new AvatarMask { name = $"Jogador_{bodyName}_MeiaParte" };
+            GameObject instance = Object.Instantiate(model);
+            try
+            {
+                mask.AddTransformPath(instance.transform, true);
+                for (int i = 0; i < mask.transformCount; i++)
+                    mask.SetTransformActive(i, IsUpperBody(mask.GetTransformPath(i)));
+            }
+            finally
+            {
+                Object.DestroyImmediate(instance);
+            }
+            AssetDatabase.CreateAsset(mask, maskPath);
             return mask;
+        }
+
+        private static bool IsUpperBody(string path)
+        {
+            foreach (string part in path.Split('/'))
+            {
+                if (part == "Spine" || part.EndsWith(":Spine"))
+                    return true;
+            }
+            return false;
         }
     }
 }

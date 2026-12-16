@@ -39,6 +39,8 @@ namespace ZombieSurvival.Character
             public Vector3 rotation;
             [Tooltip("Só materiais com estes nomes recebem a cor da pele (separe a pele das roupas no Blender).")]
             public string[] skinMaterialNames = { "Pele", "Skin" };
+            [Tooltip("Animações deste corpo (rig Generic: cada corpo tem as suas). Vazio = usa a do catálogo.")]
+            public RuntimeAnimatorController animatorController;
             [Tooltip("Material do corpo (com a textura da Meshy). Vazio = usa o que veio no modelo.")]
             public Material material;
             [Tooltip("Uma textura por tom de pele (mesma ordem de AppearancePalette.SkinColors). " +
@@ -58,7 +60,7 @@ namespace ZombieSurvival.Character
         [Tooltip("Material branco usado nas peças provisórias e como base para pintar por código.")]
         public Material placeholderMaterial;
 
-        [Tooltip("Animações do personagem (as mesmas para os dois corpos; o rig Humanoid adapta). Vazio = boneco parado.")]
+        [Tooltip("Animações usadas quando o corpo não tem as suas. Vazio = boneco parado.")]
         public RuntimeAnimatorController animatorController;
 
         [Tooltip("Nos modelos do Mixamo o osso da cabeça fica na base do crânio: deslocamento (m) até o centro da cabeça, " +

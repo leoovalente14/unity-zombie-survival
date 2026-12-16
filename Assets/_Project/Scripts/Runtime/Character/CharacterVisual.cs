@@ -166,13 +166,13 @@ namespace ZombieSurvival.Character
                 }
                 _skinTextures = def.skinTextures != null && def.skinTextures.Length > 0 ? def.skinTextures : null;
 
-                // Animações: o Animator vem no FBX (com o Avatar Humanoid); o controller é o mesmo para os dois corpos.
+                // Animações: o Animator vem no FBX (rig Generic); cada corpo tem seu controller (feito para o seu esqueleto).
                 Animator = _bodyRoot.GetComponent<Animator>();
                 if (Animator == null)
                     Animator = _bodyRoot.GetComponentInChildren<Animator>();
                 if (Animator != null)
                 {
-                    Animator.runtimeAnimatorController = catalog.animatorController;
+                    Animator.runtimeAnimatorController = def.animatorController != null ? def.animatorController : catalog.animatorController;
                     Animator.applyRootMotion = false;
                     Animator.cullingMode = AnimatorCullingMode.CullUpdateTransforms;
                 }
