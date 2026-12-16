@@ -40,6 +40,12 @@ namespace ZombieSurvival.Zombies
         [Tooltip("À noite corre esta vez mais rápido ao perseguir. 1 = igual ao dia.")]
         [Range(0.5f, 2f)] public float nightChaseSpeedMultiplier = 1.15f;
 
+        [Header("Grito")]
+        [Tooltip("Segundos parado gritando quando vê o jogador, antes de correr atrás. 0 = não grita.")]
+        [Min(0f)] public float screamSeconds = 1.6f;
+        [Tooltip("Depois de gritar, só grita de novo depois deste tempo (s).")]
+        [Min(0f)] public float screamCooldown = 12f;
+
         [Header("Ataque")]
         [Min(0.5f)] public float attackRange = 1.6f;
         [Min(0f)] public float attackDamage = 12f;

@@ -26,6 +26,11 @@ namespace ZombieSurvival.Zombies
         [SerializeField] private float corpseSeconds = 5f;
         [Tooltip("Altura dos olhos (x escala).")]
         [SerializeField] private float eyeHeight = 1.6f;
+        [Tooltip("Opcional: modelo 3D animado. Sem ele, usa o boneco de formas simples.")]
+        [SerializeField] private ZombieAnimator modelAnimator;
+        [Tooltip("Quanto a cor do tipo de zumbi pinta o corpo. 1 = cor sólida (boneco simples); baixo = só um tom por cima da textura.")]
+        [Range(0f, 1f)]
+        [SerializeField] private float colorTint = 1f;
 
         /// <summary>(Servidor) morreu. O spawner usa para repor zumbis.</summary>
         public event Action<ZombieController> ServerDied;
@@ -43,6 +48,14 @@ namespace ZombieSurvival.Zombies
         private float _flashTimer;
         private MaterialPropertyBlock _block;
         private Renderer[] _tinted;
+        private float _screamTimer;
+        private float _lastScreamTime = float.NegativeInfinity;
+        // Ataque em andamento: um golpe por animação, e o dano sai quando o soco acerta.
+        private float _attackEndTime;
+        private float _attackHitTime = float.PositiveInfinity;
+        private PlayerVitals _attackTarget;
+        private bool _attackQueued;
+        private float _moveLockUntil;
 
         public ZombieDefinition Definition => definition;
         public ZombieState State => _state.Value;
@@ -101,7 +114,9 @@ namespace ZombieSurvival.Zombies
         public override void OnStartClient()
         {
             base.OnStartClient();
-            ApplyColor(definition.color);
+            if (modelAnimator != null)
+                modelAnimator.Configure(definition.walkSpeed, definition.chaseSpeed);
+            ApplyColor(BaseColor);
             if (_state.Value == ZombieState.Morto)
                 ShowDead();
         }
@@ -136,8 +151,30 @@ namespace ZombieSurvival.Zombies
                 p.TargetPosition = _target.transform.position;
             }
 
+            ZombieState previous = _state.Value;
             ZombieDecision d = _brain.Tick(p, transform.position, definition, Time.deltaTime);
             _state.Value = d.State;
+
+            // Viu o jogador agora: para, grita e só então corre atrás.
+            if (ShouldScream(previous, d.State, Time.time - _lastScreamTime, definition.screamSeconds, definition.screamCooldown))
+            {
+                _screamTimer = definition.screamSeconds;
+                _lastScreamTime = Time.time;
+                ObserversScream(definition.screamSeconds);
+            }
+            UpdatePendingHit();
+
+            if (_screamTimer > 0f)
+            {
+                if (d.State == ZombieState.Perseguindo)
+                {
+                    _screamTimer -= Time.deltaTime;
+                    Scream();
+                    return;
+                }
+                _screamTimer = 0f; // chegou perto (ataque) ou perdeu o jogador: para de gritar
+            }
+
             Apply(d);
         }
 
@@ -149,7 +186,8 @@ namespace ZombieSurvival.Zombies
             float chase = definition.chaseSpeed * DayNightLogic.NightBlend(definition.nightChaseSpeedMultiplier, DayNightCycle.CurrentNightFactor);
             _agent.speed = d.Running ? chase : definition.walkSpeed;
 
-            if (d.HasDestination)
+            bool swinging = Time.time < _moveLockUntil; // não sai andando no meio do soco
+            if (d.HasDestination && !swinging)
             {
                 _agent.isStopped = false;
                 _repathTimer -= Time.deltaTime;
@@ -165,7 +203,7 @@ namespace ZombieSurvival.Zombies
                 _agent.isStopped = true;
             }
 
-            if (d.State == ZombieState.Atacando && _target != null)
+            if ((d.State == ZombieState.Atacando || swinging) && _target != null)
             {
                 Vector3 look = _target.transform.position - transform.position;
                 look.y = 0f;
@@ -173,11 +211,75 @@ namespace ZombieSurvival.Zombies
                     transform.rotation = Quaternion.RotateTowards(transform.rotation, Quaternion.LookRotation(look), 720f * Time.deltaTime);
             }
 
-            if (d.Attack && _target != null && !_target.IsDead)
+            if (d.Attack)
+                _attackQueued = true;
+            if (d.State != ZombieState.Atacando)
+                _attackQueued = false;
+
+            if (_attackQueued && Time.time >= _attackEndTime && _target != null && !_target.IsDead)
             {
-                _target.ApplyDamage(definition.attackDamage);
-                ObserversAttack();
+                _attackQueued = false;
+                float seconds = AttackSeconds(definition.attackCooldown);
+                _attackEndTime = Time.time + seconds;
+                _attackHitTime = Time.time + seconds * AttackHitFraction;
+                _moveLockUntil = _attackHitTime + 0.3f;
+                _attackTarget = _target;
+                ObserversAttack(seconds);
             }
+        }
+
+        /// <summary>Momento do golpe dentro da animação de ataque (0 = início, 1 = fim). Medido no "Zombie Attack" do Mixamo.</summary>
+        public const float AttackHitFraction = 0.41f;
+
+        /// <summary>Um ataque nunca dura menos que isto (s), senão a animação fica acelerada demais.</summary>
+        public const float MinAttackSeconds = 1.4f;
+
+        /// <summary>Duração de um ataque (a animação inteira, um golpe). Puro, para ser testado.</summary>
+        public static float AttackSeconds(float attackCooldown) => Mathf.Max(attackCooldown, MinAttackSeconds);
+
+        /// <summary>(Servidor) aplica o dano no momento em que o soco acerta, se o jogador ainda estiver ao alcance.</summary>
+        private void UpdatePendingHit()
+        {
+            if (Time.time < _attackHitTime)
+                return;
+            _attackHitTime = float.PositiveInfinity;
+
+            PlayerVitals victim = _attackTarget;
+            _attackTarget = null;
+            if (victim == null || victim.IsDead)
+                return;
+
+            Vector3 delta = victim.transform.position - transform.position;
+            delta.y = 0f;
+            float reach = definition.attackRange * 1.25f; // um pouco de folga: o jogador pode ter dado um passo
+            if (delta.sqrMagnitude <= reach * reach)
+                victim.ApplyDamage(definition.attackDamage);
+        }
+
+        /// <summary>
+        /// Grita quando passa de "andando à toa"/"investigando" para "perseguindo" (acabou de ver o jogador),
+        /// se o grito estiver ligado e não tiver gritado há pouco. Puro, para ser testado.
+        /// </summary>
+        public static bool ShouldScream(ZombieState previous, ZombieState next, float secondsSinceLastScream, float screamSeconds, float cooldown)
+        {
+            if (screamSeconds <= 0f || next != ZombieState.Perseguindo)
+                return false;
+            if (previous != ZombieState.Vagando && previous != ZombieState.Investigando)
+                return false;
+            return secondsSinceLastScream >= cooldown;
+        }
+
+        /// <summary>(Servidor) parado no lugar, virando para o jogador enquanto grita.</summary>
+        private void Scream()
+        {
+            if (_agent.enabled && _agent.isOnNavMesh)
+                _agent.isStopped = true;
+            if (_target == null)
+                return;
+            Vector3 look = _target.transform.position - transform.position;
+            look.y = 0f;
+            if (look.sqrMagnitude > 0.01f)
+                transform.rotation = Quaternion.RotateTowards(transform.rotation, Quaternion.LookRotation(look), 360f * Time.deltaTime);
         }
 
         /// <summary>Jogador vivo mais perto que ele consegue ver (distância, ângulo e sem parede no meio).</summary>
@@ -259,25 +361,48 @@ namespace ZombieSurvival.Zombies
         // ------------------------------------------------------------------ Visual
 
         [ObserversRpc]
-        private void ObserversHit() => _flashTimer = 0.12f;
+        private void ObserversHit()
+        {
+            _flashTimer = 0.12f;
+            if (modelAnimator != null && _health.Value > 0f)
+                modelAnimator.PlayHit();
+        }
 
         [ObserversRpc]
-        private void ObserversAttack()
+        private void ObserversScream(float seconds)
         {
-            // "Bote" rápido para frente, só visual.
+            if (modelAnimator != null)
+                modelAnimator.PlayScream(seconds);
+        }
+
+        [ObserversRpc]
+        private void ObserversAttack(float seconds)
+        {
+            if (modelAnimator != null)
+            {
+                modelAnimator.PlayAttack(seconds);
+                return;
+            }
+            // Boneco simples: "bote" rápido para frente, só visual.
             if (visualRoot != null)
                 visualRoot.localPosition = new Vector3(0f, 0f, 0.35f);
         }
 
+        /// <summary>Cor normal: a do tipo de zumbi, misturada com branco conforme colorTint.</summary>
+        private Color BaseColor => Color.Lerp(Color.white, definition.color, colorTint);
+
+        /// <summary>Cor do "piscar" ao levar dano: branco no boneco simples, avermelhado no modelo com textura.</summary>
+        private Color FlashColor => colorTint >= 0.99f ? Color.white : new Color(1f, 0.35f, 0.35f);
+
         private void UpdateFlash()
         {
-            if (visualRoot != null && _state.Value != ZombieState.Morto)
+            if (modelAnimator == null && visualRoot != null && _state.Value != ZombieState.Morto)
                 visualRoot.localPosition = Vector3.Lerp(visualRoot.localPosition, Vector3.zero, 10f * Time.deltaTime);
 
             if (_flashTimer <= 0f)
                 return;
             _flashTimer -= Time.deltaTime;
-            ApplyColor(_flashTimer > 0f ? Color.white : definition.color);
+            ApplyColor(_flashTimer > 0f ? FlashColor : BaseColor);
         }
 
         private void ApplyColor(Color color)
@@ -293,12 +418,18 @@ namespace ZombieSurvival.Zombies
 
         private void ShowDead()
         {
-            if (visualRoot != null)
+            if (modelAnimator != null)
+            {
+                modelAnimator.PlayDeath();
+            }
+            else if (visualRoot != null)
             {
                 visualRoot.localRotation = Quaternion.Euler(-90f, 0f, 0f);
                 visualRoot.localPosition = new Vector3(0f, 0.3f, 0f);
             }
-            ApplyColor(definition.color * 0.5f);
+            Color dead = BaseColor * 0.6f;
+            dead.a = 1f;
+            ApplyColor(dead);
             foreach (Collider c in GetComponentsInChildren<Collider>())
                 c.enabled = false;
         }
