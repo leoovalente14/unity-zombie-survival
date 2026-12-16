@@ -175,6 +175,69 @@ namespace ZombieSurvival.Items
             return added;
         }
 
+        /// <summary>Guarda itens vindos de fora (armário/chão) numa posição exata. Devolve quantos entraram.</summary>
+        [Server]
+        public int ServerAddAt(ItemDefinition def, int count, ContainerId target, int x, int y, bool rotated)
+        {
+            if (IsDead)
+            {
+                Finish(InventoryResult.Morto);
+                return 0;
+            }
+            int added = _server.TryAddAt(def, count, target, x, y, rotated, MaxWeight, out InventoryResult result);
+            if (added > 0)
+                Finish(InventoryResult.Ok);
+            if (result != InventoryResult.Ok)
+                Finish(result);
+            return added;
+        }
+
+        /// <summary>Junta itens vindos de fora numa pilha do inventário. Devolve quantos entraram.</summary>
+        [Server]
+        public int ServerAddToStack(int targetUid, ItemDefinition def, int count)
+        {
+            if (IsDead)
+            {
+                Finish(InventoryResult.Morto);
+                return 0;
+            }
+            int added = _server.TryAddToStack(targetUid, def, count, MaxWeight, out InventoryResult result);
+            Finish(added > 0 ? InventoryResult.Ok : result);
+            return added;
+        }
+
+        /// <summary>Tira um item inteiro do inventário (para colocar num armário). Avisa o dono do resultado.</summary>
+        [Server]
+        public InventoryResult ServerTakeOut(int uid, out ItemDefinition def, out int count)
+        {
+            def = null;
+            count = 0;
+            InventoryResult r = IsDead ? InventoryResult.Morto : _server.TryTakeOut(uid, out def, out count);
+            Finish(r);
+            return r;
+        }
+
+        /// <summary>Tira algumas unidades de uma pilha (para juntar numa pilha do armário).</summary>
+        [Server]
+        public InventoryResult ServerTakeCount(int uid, int count)
+        {
+            InventoryResult r = IsDead ? InventoryResult.Morto : _server.TryTakeCount(uid, count);
+            Finish(r);
+            return r;
+        }
+
+        /// <summary>Devolve unidades ao inventário quando a transferência falhou do outro lado (não deveria acontecer).</summary>
+        [Server]
+        public void ServerGiveBack(ItemDefinition def, int count)
+        {
+            int added = _server.TryAdd(def, count);
+            if (added < count)
+                SpawnWorldItem(new List<ItemStackData> { new ItemStackData { ItemId = def.id, Count = count - added } }, false, DropPosition());
+            Finish(InventoryResult.Ok);
+        }
+
+        public float MaxWeight => settings != null ? settings.maxWeight : 0f;
+
         /// <summary>Avisa o dono por que algo não entrou (ex.: ao pegar do chão).</summary>
         [Server]
         public void ServerReportFailure(InventoryResult result) => Finish(result);

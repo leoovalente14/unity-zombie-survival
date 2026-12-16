@@ -15,6 +15,7 @@ using ZombieSurvival.Combat;
 using ZombieSurvival.Debugging;
 using ZombieSurvival.Interaction;
 using ZombieSurvival.Items;
+using ZombieSurvival.Loot;
 using ZombieSurvival.Networking;
 using ZombieSurvival.Noise;
 using ZombieSurvival.Persistence;
@@ -262,6 +263,7 @@ namespace ZombieSurvival.EditorTools
                 root.AddComponent<VitalsDebugCommands>();
                 PlayerInventory inventory = root.AddComponent<PlayerInventory>();
                 root.AddComponent<PlayerInteractor>();
+                root.AddComponent<PlayerLooting>();
                 root.AddComponent<PlayerCombat>();
                 root.AddComponent<PlayerNoise>();
                 root.AddComponent<PlayerLife>();

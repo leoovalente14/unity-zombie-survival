@@ -19,6 +19,9 @@ namespace ZombieSurvival.Items
                 case InventoryResult.NaoEmpilha: return "Esses itens não empilham";
                 case InventoryResult.NaoEArma: return "Isso não é uma arma";
                 case InventoryResult.Morto: return "Você está morto";
+                case InventoryResult.NaoIdentificado: return "Ainda procurando esse item...";
+                case InventoryResult.LongeDemais: return "Longe demais";
+                case InventoryResult.LootNaoAceita: return "Não dá para fazer isso aqui";
                 default: return result.ToString();
             }
         }

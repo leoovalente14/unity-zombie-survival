@@ -29,6 +29,12 @@ namespace ZombieSurvival.Items
         NaoEmpilha,
         NaoEArma,
         Morto,
+        /// <summary>Item do armário ainda não foi identificado (busca em andamento).</summary>
+        NaoIdentificado,
+        /// <summary>Longe demais do armário/item.</summary>
+        LongeDemais,
+        /// <summary>Esse painel de loot não aceita isso (ex.: arrumar itens no chão).</summary>
+        LootNaoAceita,
     }
 
     /// <summary>Um item na "foto" do inventário que o servidor envia ao dono.</summary>
@@ -208,6 +214,123 @@ namespace ZombieSurvival.Items
             }
 
             return count - remaining;
+        }
+
+        /// <summary>
+        /// Coloca itens NOVOS (vindos de fora: armário, chão) numa posição exata de uma grade, ou veste a mochila
+        /// se o destino for o espaço da mochila. Respeita o peso máximo (pode entrar só parte da pilha).
+        /// </summary>
+        /// <returns>Quantas unidades entraram.</returns>
+        public int TryAddAt(ItemDefinition def, int count, ContainerId target, int x, int y, bool rotated, float maxWeight, out InventoryResult result)
+        {
+            result = InventoryResult.DestinoInvalido;
+            if (def == null || count <= 0)
+                return 0;
+
+            int amount = Mathf.Min(count, def.maxStack, AllowedByWeight(def, maxWeight));
+            if (amount <= 0)
+            {
+                result = InventoryResult.PesadoDemais;
+                return 0;
+            }
+
+            ItemInstance item = new ItemInstance(_nextUid, def, amount);
+            if (target == ContainerId.BackpackSlot)
+            {
+                if (!def.IsBackpack)
+                {
+                    result = InventoryResult.NaoEMochila;
+                    return 0;
+                }
+                if (Backpack != null)
+                {
+                    result = InventoryResult.SemEspaco;
+                    return 0;
+                }
+                Backpack = item;
+            }
+            else
+            {
+                InventoryGrid grid = GetGrid(target);
+                if (grid == null)
+                {
+                    result = InventoryResult.SemMochila;
+                    return 0;
+                }
+                if (!grid.TryPlace(item, x, y, rotated))
+                {
+                    result = InventoryResult.SemEspaco;
+                    return 0;
+                }
+            }
+
+            _nextUid++;
+            result = amount < count && AllowedByWeight(def, maxWeight) <= 0 ? InventoryResult.PesadoDemais : InventoryResult.Ok;
+            return amount;
+        }
+
+        /// <summary>Junta itens NOVOS (vindos de fora) numa pilha que já está no inventário. Devolve quantos entraram.</summary>
+        public int TryAddToStack(int targetUid, ItemDefinition def, int count, float maxWeight, out InventoryResult result)
+        {
+            ItemInstance target = Find(targetUid);
+            if (target == null)
+            {
+                result = InventoryResult.ItemNaoEncontrado;
+                return 0;
+            }
+            if (def == null || target.Definition != def || !def.IsStackable)
+            {
+                result = InventoryResult.NaoEmpilha;
+                return 0;
+            }
+
+            int amount = Mathf.Min(count, def.maxStack - target.Count, AllowedByWeight(def, maxWeight));
+            if (amount <= 0)
+            {
+                result = target.Count >= def.maxStack ? InventoryResult.SemEspaco : InventoryResult.PesadoDemais;
+                return 0;
+            }
+            target.Count += amount;
+            result = InventoryResult.Ok;
+            return amount;
+        }
+
+        /// <summary>
+        /// Tira um item inteiro do inventário para ir para outro lugar (armário, chão).
+        /// Mochila com coisas dentro não sai (esvazie antes).
+        /// </summary>
+        public InventoryResult TryTakeOut(int uid, out ItemDefinition def, out int count)
+        {
+            def = null;
+            count = 0;
+            ItemInstance item = Find(uid, out ContainerId from);
+            if (item == null)
+                return InventoryResult.ItemNaoEncontrado;
+            if (item.HasContents)
+                return InventoryResult.MochilaNaoVazia;
+            def = item.Definition;
+            count = item.Count;
+            RemoveFromContainer(item, from);
+            return InventoryResult.Ok;
+        }
+
+        /// <summary>Tira só algumas unidades de uma pilha (o resto fica).</summary>
+        public InventoryResult TryTakeCount(int uid, int count)
+        {
+            ItemInstance item = Find(uid, out ContainerId from);
+            if (item == null)
+                return InventoryResult.ItemNaoEncontrado;
+            if (count >= item.Count)
+                return TryTakeOut(uid, out _, out _);
+            item.Count -= Mathf.Max(0, count);
+            return InventoryResult.Ok;
+        }
+
+        private int AllowedByWeight(ItemDefinition def, float maxWeight)
+        {
+            if (maxWeight <= 0f || def.weight <= 0f)
+                return int.MaxValue;
+            return Mathf.Max(0, Mathf.FloorToInt((maxWeight - TotalWeight) / def.weight + 0.0001f));
         }
 
         /// <summary>Move (e/ou gira) um item para uma posição de uma grade, ou veste uma mochila.</summary>

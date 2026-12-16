@@ -31,6 +31,8 @@ namespace ZombieSurvival.EditorTools
             public ItemDatabase Database;
             public InventorySettings InventorySettings;
             public WorldItem WorldItemPrefab;
+            public LootContainer ArmarioPrefab;
+            public LootContainer CaixaPrefab;
             public LootTable LootCidade;
             public LootTable LootHospital;
             public LootTable LootMilitar;
@@ -170,6 +172,10 @@ namespace ZombieSurvival.EditorTools
             Material eyeMat = GetOrCreateMaterial("M_Zumbi_Olhos", new Color(0.9f, 0.1f, 0.1f));
 
             r.WorldItemPrefab = CreateWorldItemPrefab(r.Database, itemMat);
+            r.ArmarioPrefab = CreateContainerPrefab("Armario", new Vector3(1.1f, 2.0f, 0.6f),
+                GetOrCreateMaterial("M_Armario", new Color(0.5f, 0.33f, 0.2f)), GetOrCreateMaterial("M_Armario_Porta", new Color(0.35f, 0.22f, 0.12f)));
+            r.CaixaPrefab = CreateContainerPrefab("Caixa_Militar", new Vector3(1.4f, 0.7f, 0.8f),
+                GetOrCreateMaterial("M_Caixa_Militar", new Color(0.3f, 0.38f, 0.22f)), GetOrCreateMaterial("M_Caixa_Militar_Tampa", new Color(0.2f, 0.26f, 0.15f)));
             r.ZumbiComum = CreateZombiePrefab("Zumbi_Comum", comum, zombieMat, eyeMat);
             r.ZumbiCorredor = CreateZombiePrefab("Zumbi_Corredor", corredor, zombieMat, eyeMat);
             r.ZumbiChefe = CreateZombiePrefab("Zumbi_Chefe", chefe, zombieMat, eyeMat);
@@ -177,6 +183,8 @@ namespace ZombieSurvival.EditorTools
             r.NetworkPrefabs = new List<NetworkObject>
             {
                 r.WorldItemPrefab.GetComponent<NetworkObject>(),
+                r.ArmarioPrefab.GetComponent<NetworkObject>(),
+                r.CaixaPrefab.GetComponent<NetworkObject>(),
                 r.ZumbiComum.GetComponent<NetworkObject>(),
                 r.ZumbiCorredor.GetComponent<NetworkObject>(),
                 r.ZumbiChefe.GetComponent<NetworkObject>(),
@@ -263,6 +271,45 @@ namespace ZombieSurvival.EditorTools
                 EnsureFolder(PrefabsFolder);
                 GameObject saved = PrefabUtility.SaveAsPrefabAsset(root, PrefabsFolder + "/ItemNoChao.prefab");
                 return saved.GetComponent<WorldItem>();
+            }
+            finally
+            {
+                Object.DestroyImmediate(root);
+            }
+        }
+
+        /// <summary>Armário/caixa: bloco sólido (não dá para atravessar) com uma faixa mais escura na frente (lado +Z).</summary>
+        private static LootContainer CreateContainerPrefab(string name, Vector3 size, Material bodyMat, Material frontMat)
+        {
+            GameObject root = new GameObject(name);
+            try
+            {
+                BoxCollider box = root.AddComponent<BoxCollider>();
+                box.size = size;
+                box.center = new Vector3(0f, size.y * 0.5f, 0f);
+
+                root.AddComponent<NetworkObject>();
+                root.AddComponent<LootContainer>();
+
+                GameObject body = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                body.name = "Visual";
+                Object.DestroyImmediate(body.GetComponent<Collider>());
+                body.transform.SetParent(root.transform, false);
+                body.transform.localScale = size;
+                body.transform.localPosition = new Vector3(0f, size.y * 0.5f, 0f);
+                body.GetComponent<Renderer>().sharedMaterial = bodyMat;
+
+                GameObject front = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                front.name = "Frente";
+                Object.DestroyImmediate(front.GetComponent<Collider>());
+                front.transform.SetParent(root.transform, false);
+                front.transform.localScale = new Vector3(size.x * 0.85f, size.y * 0.85f, 0.04f);
+                front.transform.localPosition = new Vector3(0f, size.y * 0.5f, size.z * 0.5f + 0.01f);
+                front.GetComponent<Renderer>().sharedMaterial = frontMat;
+
+                EnsureFolder(PrefabsFolder);
+                GameObject saved = PrefabUtility.SaveAsPrefabAsset(root, PrefabsFolder + "/" + name + ".prefab");
+                return saved.GetComponent<LootContainer>();
             }
             finally
             {
