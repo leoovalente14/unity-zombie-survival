@@ -111,6 +111,11 @@ namespace ZombieSurvival.EditorTools
             Block("Chao (160x160)", level, new Vector3(0f, -0.5f, 0f), new Vector3(160f, 1f, 160f), Vector3.zero, ground);
 
             PrototypeAssets.Result proto = player.Proto;
+            // Recarrega as tabelas pelo caminho: o "Refresh Default Prefabs" do FishNet descarrega da memória
+            // assets que nada está usando, e a referência antiga viraria vazia na cena.
+            LootTable lootCidade = LoadLoot("Loot_Cidade");
+            LootTable lootHospital = LoadLoot("Loot_Hospital");
+            LootTable lootMilitar = LoadLoot("Loot_Militar");
             GameObject lootRoot = loot ? new GameObject("Loot") : null;
 
             if (loot || zombies)
@@ -123,8 +128,8 @@ namespace ZombieSurvival.EditorTools
                     House($"Casa_{i + 1}", level, houses[i], new Vector2(8f, 7f), wall);
                     if (loot)
                     {
-                        LootPoint(lootRoot, houses[i] + new Vector3(-2f, 0f, 1.5f), proto.LootCidade, proto.WorldItemPrefab, 45f);
-                        LootPoint(lootRoot, houses[i] + new Vector3(2f, 0f, 1.5f), proto.LootCidade, proto.WorldItemPrefab, 45f);
+                        LootPoint(lootRoot, houses[i] + new Vector3(-2f, 0f, 1.5f), lootCidade, proto.WorldItemPrefab, 45f);
+                        LootPoint(lootRoot, houses[i] + new Vector3(2f, 0f, 1.5f), lootCidade, proto.WorldItemPrefab, 45f);
                     }
                 }
 
@@ -134,7 +139,7 @@ namespace ZombieSurvival.EditorTools
                 if (loot)
                 {
                     for (int i = 0; i < 6; i++)
-                        LootPoint(lootRoot, new Vector3(36f + (i % 2) * 8f, 0f, 4f + (i / 2) * 5f), proto.LootHospital, proto.WorldItemPrefab, 60f);
+                        LootPoint(lootRoot, new Vector3(36f + (i % 2) * 8f, 0f, 4f + (i / 2) * 5f), lootHospital, proto.WorldItemPrefab, 60f);
                 }
 
                 // Área militar: muro com caixas a oeste (loot melhor, mais perigoso).
@@ -147,7 +152,7 @@ namespace ZombieSurvival.EditorTools
                 if (loot)
                 {
                     for (int i = 0; i < 6; i++)
-                        LootPoint(lootRoot, new Vector3(-50f + (i % 3) * 7f, 0f, 6f + (i / 3) * 12f), proto.LootMilitar, proto.WorldItemPrefab, 90f);
+                        LootPoint(lootRoot, new Vector3(-50f + (i % 3) * 7f, 0f, 6f + (i / 3) * 12f), lootMilitar, proto.WorldItemPrefab, 90f);
                 }
             }
 
@@ -216,6 +221,14 @@ namespace ZombieSurvival.EditorTools
 
             EditorSceneManager.SaveScene(scene, scenePath);
             AddSceneToBuild(scenePath);
+        }
+
+        private static LootTable LoadLoot(string name)
+        {
+            LootTable table = AssetDatabase.LoadAssetAtPath<LootTable>(DataFolder + "/Loot/" + name + ".asset");
+            if (table == null)
+                Debug.LogWarning($"[Zombie Survival] Tabela de loot '{name}' não encontrada em Data/Loot.");
+            return table;
         }
 
         private static void SetOption(SerializedProperty option, ZombieController prefab, float chance)

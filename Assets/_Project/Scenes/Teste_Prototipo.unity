@@ -163,7 +163,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 7eee089c5c3ecd644b709479017713c2, type: 3}
   m_Name: 
   m_EditorClassIdentifier: ZombieSurvival.Runtime::ZombieSurvival.Loot.LootSpawnPoint
-  table: {fileID: 0}
+  table: {fileID: 11400000, guid: 1d6f1b2b3c2eb09479af5601bae922c9, type: 2}
   prefab: {fileID: 6460397198504485163, guid: caea93d586af6bf48aafd22d272aabb1, type: 3}
   respawnSeconds: 45
   spawnChance: 1
@@ -211,7 +211,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 7eee089c5c3ecd644b709479017713c2, type: 3}
   m_Name: 
   m_EditorClassIdentifier: ZombieSurvival.Runtime::ZombieSurvival.Loot.LootSpawnPoint
-  table: {fileID: 0}
+  table: {fileID: 11400000, guid: 312cdb5b13fd8c1468f2d2172c262808, type: 2}
   prefab: {fileID: 6460397198504485163, guid: caea93d586af6bf48aafd22d272aabb1, type: 3}
   respawnSeconds: 90
   spawnChance: 1
@@ -259,7 +259,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 7eee089c5c3ecd644b709479017713c2, type: 3}
   m_Name: 
   m_EditorClassIdentifier: ZombieSurvival.Runtime::ZombieSurvival.Loot.LootSpawnPoint
-  table: {fileID: 0}
+  table: {fileID: 11400000, guid: 1d6f1b2b3c2eb09479af5601bae922c9, type: 2}
   prefab: {fileID: 6460397198504485163, guid: caea93d586af6bf48aafd22d272aabb1, type: 3}
   respawnSeconds: 45
   spawnChance: 1
@@ -515,7 +515,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 7eee089c5c3ecd644b709479017713c2, type: 3}
   m_Name: 
   m_EditorClassIdentifier: ZombieSurvival.Runtime::ZombieSurvival.Loot.LootSpawnPoint
-  table: {fileID: 0}
+  table: {fileID: 11400000, guid: 1d6f1b2b3c2eb09479af5601bae922c9, type: 2}
   prefab: {fileID: 6460397198504485163, guid: caea93d586af6bf48aafd22d272aabb1, type: 3}
   respawnSeconds: 45
   spawnChance: 1
@@ -996,7 +996,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 7eee089c5c3ecd644b709479017713c2, type: 3}
   m_Name: 
   m_EditorClassIdentifier: ZombieSurvival.Runtime::ZombieSurvival.Loot.LootSpawnPoint
-  table: {fileID: 0}
+  table: {fileID: 11400000, guid: 1d6f1b2b3c2eb09479af5601bae922c9, type: 2}
   prefab: {fileID: 6460397198504485163, guid: caea93d586af6bf48aafd22d272aabb1, type: 3}
   respawnSeconds: 45
   spawnChance: 1
@@ -1044,7 +1044,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 7eee089c5c3ecd644b709479017713c2, type: 3}
   m_Name: 
   m_EditorClassIdentifier: ZombieSurvival.Runtime::ZombieSurvival.Loot.LootSpawnPoint
-  table: {fileID: 0}
+  table: {fileID: 11400000, guid: 59356055cbe11dc49ad2606446756d86, type: 2}
   prefab: {fileID: 6460397198504485163, guid: caea93d586af6bf48aafd22d272aabb1, type: 3}
   respawnSeconds: 60
   spawnChance: 1
@@ -1237,7 +1237,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 7eee089c5c3ecd644b709479017713c2, type: 3}
   m_Name: 
   m_EditorClassIdentifier: ZombieSurvival.Runtime::ZombieSurvival.Loot.LootSpawnPoint
-  table: {fileID: 0}
+  table: {fileID: 11400000, guid: 1d6f1b2b3c2eb09479af5601bae922c9, type: 2}
   prefab: {fileID: 6460397198504485163, guid: caea93d586af6bf48aafd22d272aabb1, type: 3}
   respawnSeconds: 45
   spawnChance: 1
@@ -1679,7 +1679,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 7eee089c5c3ecd644b709479017713c2, type: 3}
   m_Name: 
   m_EditorClassIdentifier: ZombieSurvival.Runtime::ZombieSurvival.Loot.LootSpawnPoint
-  table: {fileID: 0}
+  table: {fileID: 11400000, guid: 59356055cbe11dc49ad2606446756d86, type: 2}
   prefab: {fileID: 6460397198504485163, guid: caea93d586af6bf48aafd22d272aabb1, type: 3}
   respawnSeconds: 60
   spawnChance: 1
@@ -2206,7 +2206,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 7eee089c5c3ecd644b709479017713c2, type: 3}
   m_Name: 
   m_EditorClassIdentifier: ZombieSurvival.Runtime::ZombieSurvival.Loot.LootSpawnPoint
-  table: {fileID: 0}
+  table: {fileID: 11400000, guid: 1d6f1b2b3c2eb09479af5601bae922c9, type: 2}
   prefab: {fileID: 6460397198504485163, guid: caea93d586af6bf48aafd22d272aabb1, type: 3}
   respawnSeconds: 45
   spawnChance: 1
@@ -2366,7 +2366,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 7eee089c5c3ecd644b709479017713c2, type: 3}
   m_Name: 
   m_EditorClassIdentifier: ZombieSurvival.Runtime::ZombieSurvival.Loot.LootSpawnPoint
-  table: {fileID: 0}
+  table: {fileID: 11400000, guid: 1d6f1b2b3c2eb09479af5601bae922c9, type: 2}
   prefab: {fileID: 6460397198504485163, guid: caea93d586af6bf48aafd22d272aabb1, type: 3}
   respawnSeconds: 45
   spawnChance: 1
@@ -2819,7 +2819,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 7eee089c5c3ecd644b709479017713c2, type: 3}
   m_Name: 
   m_EditorClassIdentifier: ZombieSurvival.Runtime::ZombieSurvival.Loot.LootSpawnPoint
-  table: {fileID: 0}
+  table: {fileID: 11400000, guid: 312cdb5b13fd8c1468f2d2172c262808, type: 2}
   prefab: {fileID: 6460397198504485163, guid: caea93d586af6bf48aafd22d272aabb1, type: 3}
   respawnSeconds: 90
   spawnChance: 1
@@ -3340,7 +3340,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 7eee089c5c3ecd644b709479017713c2, type: 3}
   m_Name: 
   m_EditorClassIdentifier: ZombieSurvival.Runtime::ZombieSurvival.Loot.LootSpawnPoint
-  table: {fileID: 0}
+  table: {fileID: 11400000, guid: 59356055cbe11dc49ad2606446756d86, type: 2}
   prefab: {fileID: 6460397198504485163, guid: caea93d586af6bf48aafd22d272aabb1, type: 3}
   respawnSeconds: 60
   spawnChance: 1
@@ -3612,7 +3612,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 7eee089c5c3ecd644b709479017713c2, type: 3}
   m_Name: 
   m_EditorClassIdentifier: ZombieSurvival.Runtime::ZombieSurvival.Loot.LootSpawnPoint
-  table: {fileID: 0}
+  table: {fileID: 11400000, guid: 312cdb5b13fd8c1468f2d2172c262808, type: 2}
   prefab: {fileID: 6460397198504485163, guid: caea93d586af6bf48aafd22d272aabb1, type: 3}
   respawnSeconds: 90
   spawnChance: 1
@@ -3660,7 +3660,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 7eee089c5c3ecd644b709479017713c2, type: 3}
   m_Name: 
   m_EditorClassIdentifier: ZombieSurvival.Runtime::ZombieSurvival.Loot.LootSpawnPoint
-  table: {fileID: 0}
+  table: {fileID: 11400000, guid: 312cdb5b13fd8c1468f2d2172c262808, type: 2}
   prefab: {fileID: 6460397198504485163, guid: caea93d586af6bf48aafd22d272aabb1, type: 3}
   respawnSeconds: 90
   spawnChance: 1
@@ -4398,7 +4398,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 7eee089c5c3ecd644b709479017713c2, type: 3}
   m_Name: 
   m_EditorClassIdentifier: ZombieSurvival.Runtime::ZombieSurvival.Loot.LootSpawnPoint
-  table: {fileID: 0}
+  table: {fileID: 11400000, guid: 1d6f1b2b3c2eb09479af5601bae922c9, type: 2}
   prefab: {fileID: 6460397198504485163, guid: caea93d586af6bf48aafd22d272aabb1, type: 3}
   respawnSeconds: 45
   spawnChance: 1
@@ -4558,7 +4558,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 7eee089c5c3ecd644b709479017713c2, type: 3}
   m_Name: 
   m_EditorClassIdentifier: ZombieSurvival.Runtime::ZombieSurvival.Loot.LootSpawnPoint
-  table: {fileID: 0}
+  table: {fileID: 11400000, guid: 59356055cbe11dc49ad2606446756d86, type: 2}
   prefab: {fileID: 6460397198504485163, guid: caea93d586af6bf48aafd22d272aabb1, type: 3}
   respawnSeconds: 60
   spawnChance: 1
@@ -5529,7 +5529,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 7eee089c5c3ecd644b709479017713c2, type: 3}
   m_Name: 
   m_EditorClassIdentifier: ZombieSurvival.Runtime::ZombieSurvival.Loot.LootSpawnPoint
-  table: {fileID: 0}
+  table: {fileID: 11400000, guid: 312cdb5b13fd8c1468f2d2172c262808, type: 2}
   prefab: {fileID: 6460397198504485163, guid: caea93d586af6bf48aafd22d272aabb1, type: 3}
   respawnSeconds: 90
   spawnChance: 1
@@ -5577,7 +5577,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 7eee089c5c3ecd644b709479017713c2, type: 3}
   m_Name: 
   m_EditorClassIdentifier: ZombieSurvival.Runtime::ZombieSurvival.Loot.LootSpawnPoint
-  table: {fileID: 0}
+  table: {fileID: 11400000, guid: 1d6f1b2b3c2eb09479af5601bae922c9, type: 2}
   prefab: {fileID: 6460397198504485163, guid: caea93d586af6bf48aafd22d272aabb1, type: 3}
   respawnSeconds: 45
   spawnChance: 1
@@ -6235,7 +6235,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 7eee089c5c3ecd644b709479017713c2, type: 3}
   m_Name: 
   m_EditorClassIdentifier: ZombieSurvival.Runtime::ZombieSurvival.Loot.LootSpawnPoint
-  table: {fileID: 0}
+  table: {fileID: 11400000, guid: 312cdb5b13fd8c1468f2d2172c262808, type: 2}
   prefab: {fileID: 6460397198504485163, guid: caea93d586af6bf48aafd22d272aabb1, type: 3}
   respawnSeconds: 90
   spawnChance: 1
@@ -6395,7 +6395,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 7eee089c5c3ecd644b709479017713c2, type: 3}
   m_Name: 
   m_EditorClassIdentifier: ZombieSurvival.Runtime::ZombieSurvival.Loot.LootSpawnPoint
-  table: {fileID: 0}
+  table: {fileID: 11400000, guid: 1d6f1b2b3c2eb09479af5601bae922c9, type: 2}
   prefab: {fileID: 6460397198504485163, guid: caea93d586af6bf48aafd22d272aabb1, type: 3}
   respawnSeconds: 45
   spawnChance: 1
@@ -7777,7 +7777,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 7eee089c5c3ecd644b709479017713c2, type: 3}
   m_Name: 
   m_EditorClassIdentifier: ZombieSurvival.Runtime::ZombieSurvival.Loot.LootSpawnPoint
-  table: {fileID: 0}
+  table: {fileID: 11400000, guid: 59356055cbe11dc49ad2606446756d86, type: 2}
   prefab: {fileID: 6460397198504485163, guid: caea93d586af6bf48aafd22d272aabb1, type: 3}
   respawnSeconds: 60
   spawnChance: 1
@@ -8556,7 +8556,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 7eee089c5c3ecd644b709479017713c2, type: 3}
   m_Name: 
   m_EditorClassIdentifier: ZombieSurvival.Runtime::ZombieSurvival.Loot.LootSpawnPoint
-  table: {fileID: 0}
+  table: {fileID: 11400000, guid: 59356055cbe11dc49ad2606446756d86, type: 2}
   prefab: {fileID: 6460397198504485163, guid: caea93d586af6bf48aafd22d272aabb1, type: 3}
   respawnSeconds: 60
   spawnChance: 1
