@@ -2,6 +2,7 @@ using FishNet.Object.Prediction;
 using FishNet.Transporting;
 using FishNet.Utility.Template;
 using UnityEngine;
+using ZombieSurvival.Vitals;
 
 namespace ZombieSurvival.Player
 {
@@ -44,6 +45,7 @@ namespace ZombieSurvival.Player
             public Vector3 Velocity;
             public bool Grounded;
             public bool Crouching;
+            public StaminaState Stamina;
 
             private uint _tick;
             public void Dispose() { }
@@ -53,12 +55,15 @@ namespace ZombieSurvival.Player
         #endregion
 
         [SerializeField] private MovementSettings settings;
+        [Tooltip("Números da stamina. Vazio = stamina infinita.")]
+        [SerializeField] private StaminaSettings staminaSettings;
         [Tooltip("Parte visual do personagem (filho). A rede suaviza só ela, então a câmera deve segui-la.")]
         [SerializeField] private Transform visualRoot;
 
         /// <summary>Estado atual do movimento (somente leitura para outros scripts, ex.: câmera e animação).</summary>
         public MotorState State => _state;
         public MovementSettings Settings => settings;
+        public StaminaSettings StaminaSettings => staminaSettings;
         /// <summary>Objeto visual suavizado; use para câmera e efeitos.</summary>
         public Transform VisualRoot => visualRoot != null ? visualRoot : transform;
         /// <summary>Altura atual dos olhos, relativa aos pés.</summary>
@@ -66,12 +71,15 @@ namespace ZombieSurvival.Player
 
         private CharacterController _controller;
         private PlayerInputReader _input;
+        private PlayerVitals _vitals;
         private MotorState _state;
 
         private void Awake()
         {
             _controller = GetComponent<CharacterController>();
             _input = GetComponent<PlayerInputReader>();
+            _vitals = GetComponent<PlayerVitals>();
+            _state.Stamina = StaminaLogic.Full(staminaSettings);
             // Só o dono lê os controles; liga em OnStartClient.
             if (_input != null)
                 _input.enabled = false;
@@ -136,6 +144,7 @@ namespace ZombieSurvival.Player
                 Velocity = _state.Velocity,
                 Grounded = _state.Grounded,
                 Crouching = _state.Crouching,
+                Stamina = _state.Stamina,
             };
             PerformReconcile(rd);
         }
@@ -148,6 +157,14 @@ namespace ZombieSurvival.Player
             bool hasInput = state.ContainsCreated();
             if (!hasInput)
                 rd.Yaw = transform.eulerAngles.y;
+
+            // Morto não anda (o renascimento de verdade vem no Sistema 8).
+            if (_vitals != null && _vitals.IsDead)
+            {
+                rd.Move = Vector2.zero;
+                rd.Run = false;
+                rd.Jump = false;
+            }
 
             float delta = (float)TimeManager.TickDelta;
 
@@ -163,7 +180,7 @@ namespace ZombieSurvival.Player
             transform.rotation = Quaternion.Euler(0f, cmd.Yaw, 0f);
 
             bool wasCrouching = _state.Crouching;
-            Vector3 displacement = MovementLogic.Step(ref _state, cmd, settings, CanStandUp(), delta);
+            Vector3 displacement = MovementLogic.Step(ref _state, cmd, settings, staminaSettings, CanStandUp(), delta);
             if (wasCrouching != _state.Crouching)
                 ApplyBodyHeight();
 
@@ -177,6 +194,7 @@ namespace ZombieSurvival.Player
             _state.Velocity = rd.Velocity;
             _state.Grounded = rd.Grounded;
             _state.Crouching = rd.Crouching;
+            _state.Stamina = rd.Stamina;
             ApplyBodyHeight();
 
             // O CharacterController precisa ser desligado para aceitar uma posição nova na hora.

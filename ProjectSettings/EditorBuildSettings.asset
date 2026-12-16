@@ -8,4 +8,7 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/_Project/Scenes/Teste_Movimento.unity
     guid: 91e9a742bdc8c1b4d9c5a85c64c41607
+  - enabled: 1
+    path: Assets/_Project/Scenes/Teste_Necessidades.unity
+    guid: 431eec1aec324eb4fa8683e2e7a6444c
   m_configObjects: {}
