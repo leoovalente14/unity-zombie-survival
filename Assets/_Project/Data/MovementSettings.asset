@@ -1,0 +1,25 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c8e7f50d79454bcab8c39a2b242d242a, type: 3}
+  m_Name: MovementSettings
+  m_EditorClassIdentifier: ZombieSurvival.Runtime::ZombieSurvival.Player.MovementSettings
+  walkSpeed: 4
+  runSpeed: 7
+  crouchSpeed: 2
+  groundAcceleration: 40
+  airAcceleration: 8
+  jumpHeight: 1.2
+  gravity: -20
+  maxFallSpeed: 40
+  standingHeight: 1.8
+  crouchingHeight: 1.1
+  eyeOffsetFromTop: 0.15
