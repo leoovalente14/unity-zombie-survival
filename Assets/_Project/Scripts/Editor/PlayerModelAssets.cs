@@ -34,9 +34,11 @@ namespace ZombieSurvival.EditorTools
             string reference = AnimFolder + "/Jogador@Andar.fbx";
             if (AssetDatabase.LoadAssetAtPath<GameObject>(reference) != null)
             {
-                PlayerModelTPose.Match(PlayerModelImporter.Folder + "/Masculino.fbx", reference, liftArms: true);
-                PlayerModelTPose.Match(PlayerModelImporter.Folder + "/Feminino.fbx", reference, liftArms: true);
-                PlayerModelTPose.Match(AnimFolder + "/Jogador@Parado.fbx", reference, liftArms: false);
+                PlayerModelTPose.Match(PlayerModelImporter.Folder + "/Masculino.fbx", reference, isBody: true);
+                PlayerModelTPose.Match(PlayerModelImporter.Folder + "/Feminino.fbx", reference, isBody: true);
+                PlayerModelTPose.Match(AnimFolder + "/Jogador@Parado.fbx", reference, isBody: false);
+                foreach (string guid in AssetDatabase.FindAssets("t:Model", new[] { AnimFolder }))
+                    PlayerModelTPose.WidenFeet(AssetDatabase.GUIDToAssetPath(guid));
             }
 
             bool male = FillBody(catalog.masculino, "Masculino", 1.8f);

@@ -47,7 +47,114 @@ namespace ZombieSurvival.EditorTools
             b == HumanBodyBones.LeftUpperArm || b == HumanBodyBones.LeftLowerArm || b == HumanBodyBones.LeftHand ||
             b == HumanBodyBones.RightUpperArm || b == HumanBodyBones.RightLowerArm || b == HumanBodyBones.RightHand;
 
-        /// <summary>Ossos dos dedos: a mão da Meshy é uma "luva" só, e dobrar os dedos dobra a mão inteira (garra).</summary>
+        /// <summary>Quanto os dedos dos corpos dobram em relação ao normal (punho meio fechado em vez de garra).</summary>
+        private const float FingerScale = 0.5f;
+
+        /// <summary>
+        /// Alcance (graus) do músculo "Foot Up-Down" em todos os Avatares do jogador. O padrão do Unity é curto para
+        /// agachar: o tornozelo batia no limite e o calcanhar subia (pé de bailarina).
+        /// </summary>
+        private const float FootRange = 80f;
+
+        /// <summary>Só amplia o tornozelo (arquivos de animação). Devolve true se reimportou.</summary>
+        internal static bool WidenFeet(string path)
+        {
+            if (!(AssetImporter.GetAtPath(path) is ModelImporter importer))
+                return false;
+            HumanDescription hd = importer.humanDescription;
+            if (hd.human == null || hd.human.Length == 0 || !ApplyLimits(ref hd, 1f))
+                return false;
+            importer.humanDescription = hd;
+            importer.SaveAndReimport();
+            Debug.Log($"[Zombie Survival] Tornozelo ampliado em {path}.");
+            return true;
+        }
+
+        private static bool ApplyLimits(ref HumanDescription hd, float fingerScale)
+        {
+            bool changed = false;
+            HumanBone[] human = hd.human;
+            for (int i = 0; i < human.Length; i++)
+            {
+                if (!TryParseHumanName(human[i].humanName, out HumanBodyBones id))
+                    continue;
+                bool foot = id == HumanBodyBones.LeftFoot || id == HumanBodyBones.RightFoot;
+                bool finger = IsFinger(human[i].humanName);
+                if (!foot && !(finger && fingerScale < 1f))
+                    continue;
+
+                Vector3 min = Vector3.zero, max = Vector3.zero;
+                for (int d = 0; d < 3; d++)
+                {
+                    int m = HumanTrait.MuscleFromBone((int)id, d);
+                    if (m < 0)
+                        continue;
+                    float lo = HumanTrait.GetMuscleDefaultMin(m), hi = HumanTrait.GetMuscleDefaultMax(m);
+                    if (foot && HumanTrait.MuscleName[m].Contains("Up-Down"))
+                    {
+                        lo = -FootRange;
+                        hi = FootRange;
+                    }
+                    if (finger)
+                    {
+                        lo *= fingerScale;
+                        hi *= fingerScale;
+                    }
+                    min[d] = lo;
+                    max[d] = hi;
+                }
+
+                HumanLimit l = human[i].limit;
+                if (!l.useDefaultValues && Vector3.Distance(l.min, min) < 0.01f && Vector3.Distance(l.max, max) < 0.01f)
+                    continue;
+                l.useDefaultValues = false;
+                l.min = min;
+                l.max = max;
+                l.center = Vector3.zero;
+                human[i].limit = l;
+                changed = true;
+            }
+            hd.human = human;
+            return changed;
+        }
+
+        /// <summary>Copia o mapeamento dos dedos do esqueleto de referência (mesmos nomes do Mixamo, prefixo pode mudar).</summary>
+        private static bool AddMissingFingers(ref HumanDescription hd, HumanDescription refHd, Dictionary<string, Transform> byName)
+        {
+            var have = new HashSet<string>();
+            foreach (HumanBone hb in hd.human)
+                have.Add(hb.humanName);
+
+            var human = new List<HumanBone>(hd.human);
+            foreach (HumanBone rb in refHd.human)
+            {
+                if (!IsFinger(rb.humanName) || have.Contains(rb.humanName))
+                    continue;
+                string suffix = Suffix(rb.boneName);
+                foreach (string name in byName.Keys)
+                {
+                    if (Suffix(name) != suffix)
+                        continue;
+                    HumanBone hb = rb;
+                    hb.boneName = name;
+                    hb.limit = new HumanLimit { useDefaultValues = true };
+                    human.Add(hb);
+                    break;
+                }
+            }
+            if (human.Count == hd.human.Length)
+                return false;
+            hd.human = human.ToArray();
+            return true;
+        }
+
+        private static string Suffix(string boneName)
+        {
+            int i = boneName.LastIndexOf(':');
+            return i >= 0 ? boneName.Substring(i + 1) : boneName;
+        }
+
+        /// <summary>Ossos dos dedos.</summary>
         private static bool IsFinger(string humanName) =>
             humanName.Contains("Proximal") || humanName.Contains("Intermediate") || humanName.Contains("Distal");
 
@@ -56,12 +163,12 @@ namespace ZombieSurvival.EditorTools
 
         /// <summary>
         /// Alinha a pose de base de <paramref name="path"/> à de <paramref name="referencePath"/>.
-        /// <paramref name="liftArms"/>: só nos corpos (não nos arquivos de animação, que devem ficar em pose T exata).
+        /// <paramref name="isBody"/>: braço afastado e dedos mais soltos só nos corpos (não nos arquivos de animação, que devem ficar em pose T exata).
         /// Devolve true se mudou (e reimportou) o arquivo.
         /// </summary>
-        internal static bool Match(string path, string referencePath, bool liftArms)
+        internal static bool Match(string path, string referencePath, bool isBody)
         {
-            if (!TryPose(referencePath, out GameObject refInstance, out Dictionary<HumanBodyBones, Transform> refBones, out _, out _))
+            if (!TryPose(referencePath, out GameObject refInstance, out Dictionary<HumanBodyBones, Transform> refBones, out _, out HumanDescription refHd))
                 return false;
             try
             {
@@ -79,7 +186,7 @@ namespace ZombieSurvival.EditorTools
                         // Direções no espaço da raiz do modelo (as duas raízes ficam na origem, sem giro).
                         Vector3 current = instance.transform.InverseTransformDirection(b.position - a.position);
                         Vector3 target = refInstance.transform.InverseTransformDirection(rb.position - ra.position);
-                        if (liftArms && IsArm(bone) && target.sqrMagnitude > 1e-8f)
+                        if (isBody && IsArm(bone) && target.sqrMagnitude > 1e-8f)
                             target = Vector3.RotateTowards(target.normalized, Vector3.up, ArmLift * Mathf.Deg2Rad, 0f);
                         if (current.sqrMagnitude < 1e-8f || target.sqrMagnitude < 1e-8f || Vector3.Angle(current, target) < Tolerance)
                             continue;
@@ -91,21 +198,10 @@ namespace ZombieSurvival.EditorTools
                         changed = true;
                     }
 
-                    // Sem dedos no Avatar: a animação não fecha a "luva" da mão.
-                    int fingers = 0;
-                    var human = new List<HumanBone>();
-                    foreach (HumanBone hb in hd.human)
-                    {
-                        if (IsFinger(hb.humanName))
-                            fingers++;
-                        else
-                            human.Add(hb);
-                    }
-                    if (fingers > 0)
-                    {
-                        hd.human = human.ToArray();
-                        changed = true;
-                    }
+                    // Dedos: devolve ao Avatar os que uma versão anterior tirou, e (nos corpos) diminui o quanto dobram:
+                    // a mão da Meshy é quase uma luva, e o punho fechado inteiro virava garra.
+                    changed |= AddMissingFingers(ref hd, refHd, Index(instance));
+                    changed |= ApplyLimits(ref hd, isBody ? FingerScale : 1f);
 
                     if (!changed)
                         return false;
