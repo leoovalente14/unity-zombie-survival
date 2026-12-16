@@ -19,7 +19,15 @@ Assets/_Project/          <- tudo que é nosso fica aqui
   Scripts/Runtime/        código do jogo (assembly ZombieSurvival.Runtime)
     Player/               movimento e câmera do jogador
     Vitals/               vida, fome, sede e stamina
-    UI/                   HUD
+    Items/                inventário em grade, mochilas, peso
+    Interaction/          tecla E e itens no chão
+    Loot/                 tabelas de loot e pontos que reaparecem
+    Zombies/              IA dos zumbis, spawner e NavMesh
+    Combat/               corpo a corpo
+    Noise/                barulho que atrai zumbis
+    Persistence/          morte, renascimento e salvamento
+    Debugging/            atalhos de teste
+    UI/                   HUD e tela do inventário
     Networking/           inicialização da rede
   Scripts/Editor/         ferramentas do editor (assembly ZombieSurvival.Editor)
   Tests/Editor/           testes automáticos (Window > General > Test Runner > EditMode)
@@ -78,3 +86,42 @@ Menu **Zombie Survival > Montar cena de teste de necessidades** (cria `Teste_Nec
 | F5 | encher tudo / reviver |
 
 Áreas no chão: vermelha = fogo (dano), azul = lago (bebe), marrom = comida, verde = cura.
+
+## Sistemas 3 a 8 (protótipo)
+
+Todos seguem as mesmas regras: lógica em C# puro e testável (`InventoryModel`, `CarryLogic`, `LootLogic`,
+`ZombieBrain`, `NoiseSystem`, `SaveSystem`), o jogador só **pede** e o servidor **decide**, e os números ficam em
+ScriptableObjects (`Data/Items`, `Data/Loot`, `Data/Zombies`, `Data/InventorySettings.asset`).
+
+| Sistema | O que faz | Onde |
+|---|---|---|
+| 3 Inventário | Grade estilo extração (itens de vários tamanhos, girar com R), pilhas, bolsos 6x2 + mochila (4x3, 5x5 ou 7x6). Peso: acima de 25 kg fica **pesado** (mais lento, cansa mais), acima de 40 kg **sobrecarregado** (não corre nem pula), limite de 50 kg. Clique direito come/bebe/cura (liga com o Sistema 2), segura arma ou veste mochila. | `Items/`, `UI/InventoryView.cs` |
+| 4 Loot | Tecla **E** pega o item na mira. Pontos de loot sorteiam itens da tabela da área (cidade, hospital, militar) e reaparecem um tempo depois de pegos. Soltar item fora da janela do inventário larga no chão. | `Interaction/`, `Loot/` |
+| 5 Zumbis | Estados: vagando, investigando, perseguindo, atacando. Visão com ângulo e paredes (agachado é visto de mais perto). 3 tipos: comum, corredor e chefe (brutamonte). NavMesh gerado ao abrir a cena. | `Zombies/` |
+| 6 Corpo a corpo | Clique esquerdo golpeia com a arma na mão (taco, faca, machado) ou soco. O servidor confere o acerto e o tempo entre golpes. | `Combat/` |
+| 7 Barulho | Passos fazem barulho (agachado ≈ nada, andando pouco, correndo muito, pular/cair, golpes). Zumbis dentro do raio vão investigar. Círculos amarelos no chão mostram o barulho nas cenas de teste. | `Noise/` |
+| 8 Morte e save | Ao morrer, tudo cai numa sacola no chão; **R** renasce num ponto de nascimento. Salva sozinho a cada 30 s, ao renascer e ao fechar (JSON em `Application.persistentDataPath/saves`). Mostra o tempo vivo (base para o XP no futuro). | `Persistence/` |
+
+### Cenas de teste (menu Zombie Survival)
+
+- **Montar cena de teste de inventário** → `Teste_Inventario`
+- **Montar cena de teste de loot** → `Teste_Loot`
+- **Montar cena de teste de zumbis** → `Teste_Zumbis`
+- **Montar cena do protótipo completo** → `Teste_Prototipo` (tudo junto)
+- **Apagar todos os saves**
+
+### Atalhos de teste (desligue em `InventorySettings.allowDebugCommands`)
+
+| Tecla | Efeito |
+|---|---|
+| Tab / I | abrir/fechar inventário |
+| F6 / F7 / F8 / F9 | kit de itens / próxima mochila / sucata pesada / esvaziar |
+| E | pegar item na mira |
+| Clique esquerdo | golpe |
+| Z / X | zumbi comum / chefe na frente |
+| F10 | barulho alto (35 m) |
+| R | renascer (quando morto) |
+| F11 / F12 | salvar agora / apagar save |
+
+**Para polir depois:** ícones e modelos de verdade, animações, sons, gasto de stamina e durabilidade das armas,
+dividir pilhas, NavMesh pré-calculado no mapa real, XP por tempo vivo, salvar o mundo (loot e sacolas).
