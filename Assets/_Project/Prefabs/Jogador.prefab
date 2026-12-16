@@ -194,6 +194,8 @@ GameObject:
   - component: {fileID: 7565206567909539766}
   - component: {fileID: 2406651386498570220}
   - component: {fileID: 6815468215114048208}
+  - component: {fileID: 8132070332807322672}
+  - component: {fileID: 8529537185845132847}
   - component: {fileID: 4865496567664133490}
   m_Layer: 0
   m_Name: Jogador
@@ -334,7 +336,44 @@ MonoBehaviour:
   _networkObjectCache: {fileID: 0}
   _tickCallbacks: 6
   settings: {fileID: 11400000, guid: 231ddcb18c7acbd4da604e4c0b3ed13f, type: 2}
+  staminaSettings: {fileID: 11400000, guid: c55fc68eee5e52d488005e847717dad9, type: 2}
   visualRoot: {fileID: 8563047793863749220}
+--- !u!114 &8132070332807322672
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8283708606450225047}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 51bb7ebd9eab45dab3d3d6de4e395bb4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: ZombieSurvival.Runtime::ZombieSurvival.Vitals.PlayerVitals
+  _componentIndexCache: 255
+  _addedNetworkObject: {fileID: 7565206567909539766}
+  _networkObjectCache: {fileID: 0}
+  _tickCallbacks: 6
+  settings: {fileID: 11400000, guid: a9b6150e1da7dd249aa3becdfd136237, type: 2}
+--- !u!114 &8529537185845132847
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8283708606450225047}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 91db48f94d594ac68e4099d2d31c632f, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: ZombieSurvival.Runtime::ZombieSurvival.Vitals.VitalsDebugCommands
+  _componentIndexCache: 255
+  _addedNetworkObject: {fileID: 7565206567909539766}
+  _networkObjectCache: {fileID: 0}
+  damageAmount: 10
+  foodAmount: 25
+  waterAmount: 25
+  fastTimeScale: 20
 --- !u!114 &4865496567664133490
 MonoBehaviour:
   m_ObjectHideFlags: 0

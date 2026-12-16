@@ -1,0 +1,27 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f524451766e740df8b9185afb60d4979, type: 3}
+  m_Name: VitalsSettings
+  m_EditorClassIdentifier: ZombieSurvival.Runtime::ZombieSurvival.Vitals.VitalsSettings
+  maxHealth: 100
+  maxHunger: 100
+  maxThirst: 100
+  hungerPerMinute: 2
+  thirstPerMinute: 3
+  runningDrainMultiplier: 2
+  starvingDamagePerSecond: 0.5
+  dehydrationDamagePerSecond: 1
+  healthRegenPerSecond: 0.5
+  regenMinHunger: 0.6
+  regenMinThirst: 0.6
+  regenDelayAfterDamage: 10
+  allowDebugCommands: 1
