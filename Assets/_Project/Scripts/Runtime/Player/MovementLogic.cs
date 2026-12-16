@@ -1,4 +1,5 @@
 using UnityEngine;
+using ZombieSurvival.Vitals;
 
 namespace ZombieSurvival.Player
 {
@@ -25,6 +26,9 @@ namespace ZombieSurvival.Player
         public Vector3 Velocity;
         public bool Grounded;
         public bool Crouching;
+        /// <summary>Está correndo neste tick (quis correr E tinha stamina). Outros sistemas leem isto (ex.: fome cai mais rápido).</summary>
+        public bool Running;
+        public StaminaState Stamina;
     }
 
     /// <summary>
@@ -44,10 +48,11 @@ namespace ZombieSurvival.Player
         /// <param name="state">Estado atual (é atualizado).</param>
         /// <param name="cmd">O que o jogador pediu.</param>
         /// <param name="settings">Números do movimento.</param>
+        /// <param name="stamina">Números da stamina (null = stamina infinita).</param>
         /// <param name="canStand">Se há espaço acima da cabeça para ficar de pé.</param>
         /// <param name="deltaTime">Duração do passo em segundos.</param>
         /// <returns>Deslocamento (metros) a aplicar no corpo neste passo.</returns>
-        public static Vector3 Step(ref MotorState state, in MoveCommand cmd, MovementSettings settings, bool canStand, float deltaTime)
+        public static Vector3 Step(ref MotorState state, in MoveCommand cmd, MovementSettings settings, StaminaSettings stamina, bool canStand, float deltaTime)
         {
             // 1) Agachar: só levanta se tiver espaço acima da cabeça.
             if (cmd.Crouch)
@@ -60,11 +65,15 @@ namespace ZombieSurvival.Player
             Quaternion facing = Quaternion.Euler(0f, cmd.Yaw, 0f);
             Vector3 wishDir = facing * new Vector3(input.x, 0f, input.y);
 
-            // 3) Velocidade alvo: agachado < andando < correndo (correr só indo para frente).
+            // 3) Velocidade alvo: agachado < andando < correndo.
+            //    Correr: só indo para frente, de pé e com stamina (exausto = anda).
+            bool wantsRun = cmd.Run && input.y > 0.1f && !state.Crouching;
+            state.Running = wantsRun && StaminaLogic.CanRun(state.Stamina, stamina);
+
             float speed;
             if (state.Crouching)
                 speed = settings.crouchSpeed;
-            else if (cmd.Run && input.y > 0.1f)
+            else if (state.Running)
                 speed = settings.runSpeed;
             else
                 speed = settings.walkSpeed;
@@ -80,8 +89,9 @@ namespace ZombieSurvival.Player
             if (state.Grounded && vertical < 0f)
                 vertical = GroundStickVelocity;
 
-            if (state.Grounded && cmd.Jump && !state.Crouching)
+            if (state.Grounded && cmd.Jump && !state.Crouching && StaminaLogic.CanJump(state.Stamina, stamina))
             {
+                StaminaLogic.Spend(ref state.Stamina, stamina != null ? stamina.jumpCost : 0f, stamina);
                 // v = raiz(2 * altura * gravidade) -> sobe exatamente jumpHeight metros.
                 vertical = Mathf.Sqrt(2f * settings.jumpHeight * -settings.gravity);
                 state.Grounded = false;
@@ -90,6 +100,9 @@ namespace ZombieSurvival.Player
             vertical += settings.gravity * deltaTime;
             if (vertical < -settings.maxFallSpeed)
                 vertical = -settings.maxFallSpeed;
+
+            // 6) Stamina: correndo gasta; senão recupera.
+            StaminaLogic.Tick(ref state.Stamina, state.Running, stamina, deltaTime);
 
             state.Velocity = new Vector3(horizontal.x, vertical, horizontal.z);
             return state.Velocity * deltaTime;

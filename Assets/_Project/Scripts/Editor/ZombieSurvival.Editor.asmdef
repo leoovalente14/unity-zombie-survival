@@ -6,6 +6,7 @@
         "FishNet.Runtime",
         "GameKit.Dependencies",
         "Unity.InputSystem",
+        "UnityEngine.UI",
         "Unity.RenderPipelines.Core.Runtime",
         "Unity.RenderPipelines.Universal.Runtime"
     ],

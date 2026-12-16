@@ -1,0 +1,155 @@
+using System;
+using FishNet.Object;
+using FishNet.Object.Synchronizing;
+using FishNet.Utility.Template;
+using UnityEngine;
+using ZombieSurvival.Player;
+
+namespace ZombieSurvival.Vitals
+{
+    /// <summary>
+    /// Liga as regras de vida/fome/sede (VitalsLogic) à rede.
+    ///
+    /// "Jogador pede, servidor decide": só o servidor muda esses valores. A cada tick ele roda
+    /// VitalsLogic.Tick e copia o resultado para SyncVars, que o FishNet envia aos clientes.
+    /// O cliente só lê (para a HUD). Comer, beber, levar dano etc. são chamados no servidor.
+    ///
+    /// A stamina NÃO fica aqui: ela mora no PlayerMotor, porque o cliente precisa prever a corrida.
+    /// </summary>
+    public sealed class PlayerVitals : TickNetworkBehaviour
+    {
+        /// <summary>Vitals do jogador desta máquina (null até ele nascer). A HUD usa isto.</summary>
+        public static PlayerVitals Local { get; private set; }
+
+        [SerializeField] private VitalsSettings settings;
+
+        /// <summary>Disparado (servidor e clientes) quando a vida chega a zero.</summary>
+        public event Action<PlayerVitals> Died;
+        /// <summary>Disparado (servidor e clientes) quando o jogador volta à vida.</summary>
+        public event Action<PlayerVitals> Revived;
+
+        // Vida: todos veem (no futuro, barra de vida de outros jogadores / efeitos).
+        private readonly SyncVar<float> _health = new SyncVar<float>(new SyncTypeSettings(0.1f));
+        // Fome, sede e velocidade do tempo: só o dono precisa saber.
+        private readonly SyncVar<float> _hunger = new SyncVar<float>(new SyncTypeSettings(ReadPermission.OwnerOnly));
+        private readonly SyncVar<float> _thirst = new SyncVar<float>(new SyncTypeSettings(ReadPermission.OwnerOnly));
+        private readonly SyncVar<float> _timeScale = new SyncVar<float>(1f, new SyncTypeSettings(ReadPermission.OwnerOnly));
+
+        /// <summary>Estado oficial (só é usado no servidor).</summary>
+        private VitalsState _state;
+        private PlayerMotor _motor;
+
+        public VitalsSettings Settings => settings;
+        public float Health => _health.Value;
+        public float Hunger => _hunger.Value;
+        public float Thirst => _thirst.Value;
+        public bool IsDead => _health.Value <= 0f;
+        /// <summary>Multiplicador do tempo de fome/sede (1 = normal). Só para testes.</summary>
+        public float TimeScale => _timeScale.Value;
+
+        private void Awake()
+        {
+            _motor = GetComponent<PlayerMotor>();
+            _health.OnChange += OnHealthChanged;
+            SetTickCallbacks(TickCallback.Tick);
+        }
+
+        public override void OnStartServer()
+        {
+            base.OnStartServer();
+            _state = VitalsLogic.Full(settings);
+            PushState();
+        }
+
+        public override void OnStartClient()
+        {
+            base.OnStartClient();
+            if (IsOwner)
+                Local = this;
+        }
+
+        public override void OnStopClient()
+        {
+            base.OnStopClient();
+            if (Local == this)
+                Local = null;
+        }
+
+        protected override void TimeManager_OnTick()
+        {
+            if (!IsServerInitialized || settings == null)
+                return;
+
+            bool running = _motor != null && _motor.State.Running;
+            float delta = (float)TimeManager.TickDelta * _timeScale.Value;
+            VitalsLogic.Tick(ref _state, settings, running, delta);
+            PushState();
+        }
+
+        // ------------------------------------------------------------------ Comandos (só servidor)
+
+        [Server]
+        public void ApplyDamage(float amount)
+        {
+            VitalsLogic.Damage(ref _state, settings, amount);
+            PushState();
+        }
+
+        [Server]
+        public void Heal(float amount)
+        {
+            VitalsLogic.Heal(ref _state, settings, amount);
+            PushState();
+        }
+
+        [Server]
+        public void Eat(float amount)
+        {
+            VitalsLogic.Eat(ref _state, settings, amount);
+            PushState();
+        }
+
+        [Server]
+        public void Drink(float amount)
+        {
+            VitalsLogic.Drink(ref _state, settings, amount);
+            PushState();
+        }
+
+        /// <summary>Enche tudo e revive. Provisório: o renascimento de verdade vem no Sistema 8.</summary>
+        [Server]
+        public void RestoreAll()
+        {
+            _state = VitalsLogic.Full(settings);
+            PushState();
+        }
+
+        [Server]
+        public void SetTimeScale(float scale)
+        {
+            _timeScale.Value = Mathf.Max(0f, scale);
+        }
+
+        // ------------------------------------------------------------------ Interno
+
+        /// <summary>Copia o estado oficial para as SyncVars (o FishNet só envia o que mudou).</summary>
+        private void PushState()
+        {
+            _health.Value = _state.Health;
+            _hunger.Value = _state.Hunger;
+            _thirst.Value = _state.Thirst;
+        }
+
+        private void OnHealthChanged(float prev, float next, bool asServer)
+        {
+            // No host esta função roda duas vezes (lado servidor e lado cliente); avisa só uma vez.
+            if (asServer && IsClientInitialized)
+                return;
+
+            if (prev > 0f && next <= 0f)
+                Died?.Invoke(this);
+            else if (prev <= 0f && next > 0f)
+                Revived?.Invoke(this);
+        }
+    }
+}

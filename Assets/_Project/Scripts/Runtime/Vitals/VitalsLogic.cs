@@ -1,0 +1,105 @@
+using UnityEngine;
+
+namespace ZombieSurvival.Vitals
+{
+    /// <summary>Estado de vida, fome e sede. Quem guarda o valor oficial é o servidor.</summary>
+    public struct VitalsState
+    {
+        public float Health;
+        public float Hunger;
+        public float Thirst;
+        /// <summary>Segundos que faltam para a vida voltar a regenerar (depois de levar dano).</summary>
+        public float RegenDelay;
+    }
+
+    /// <summary>
+    /// Regras de vida, fome e sede em C# puro (sem Unity Components, sem rede), fácil de testar.
+    /// </summary>
+    public static class VitalsLogic
+    {
+        /// <summary>Estado inicial: tudo cheio.</summary>
+        public static VitalsState Full(VitalsSettings settings)
+        {
+            return new VitalsState
+            {
+                Health = settings.maxHealth,
+                Hunger = settings.maxHunger,
+                Thirst = settings.maxThirst,
+            };
+        }
+
+        public static bool IsDead(in VitalsState state) => state.Health <= 0f;
+
+        /// <summary>
+        /// Um passo da simulação: fome e sede caem com o tempo (mais rápido correndo);
+        /// zeradas, tiram vida; bem alimentado e sem levar dano, a vida regenera.
+        /// </summary>
+        public static void Tick(ref VitalsState state, VitalsSettings settings, bool running, float deltaTime)
+        {
+            if (IsDead(state) || deltaTime <= 0f)
+                return;
+
+            float drain = running ? settings.runningDrainMultiplier : 1f;
+            state.Hunger = Mathf.Max(0f, state.Hunger - settings.hungerPerMinute / 60f * drain * deltaTime);
+            state.Thirst = Mathf.Max(0f, state.Thirst - settings.thirstPerMinute / 60f * drain * deltaTime);
+
+            float damage = 0f;
+            if (state.Hunger <= 0f)
+                damage += settings.starvingDamagePerSecond * deltaTime;
+            if (state.Thirst <= 0f)
+                damage += settings.dehydrationDamagePerSecond * deltaTime;
+
+            if (damage > 0f)
+            {
+                state.Health = Mathf.Max(0f, state.Health - damage);
+                return;
+            }
+
+            if (state.RegenDelay > 0f)
+            {
+                state.RegenDelay = Mathf.Max(0f, state.RegenDelay - deltaTime);
+                return;
+            }
+
+            bool wellFed = state.Hunger >= settings.maxHunger * settings.regenMinHunger
+                           && state.Thirst >= settings.maxThirst * settings.regenMinThirst;
+            if (wellFed)
+                state.Health = Mathf.Min(settings.maxHealth, state.Health + settings.healthRegenPerSecond * deltaTime);
+        }
+
+        /// <summary>Tira vida (ataque, queda, fogo...). Pausa a regeneração.</summary>
+        public static void Damage(ref VitalsState state, VitalsSettings settings, float amount)
+        {
+            if (amount <= 0f || IsDead(state))
+                return;
+
+            state.Health = Mathf.Max(0f, state.Health - amount);
+            state.RegenDelay = settings.regenDelayAfterDamage;
+        }
+
+        /// <summary>Recupera vida (curativo, kit médico...). Não ressuscita.</summary>
+        public static void Heal(ref VitalsState state, VitalsSettings settings, float amount)
+        {
+            if (amount <= 0f || IsDead(state))
+                return;
+
+            state.Health = Mathf.Min(settings.maxHealth, state.Health + amount);
+        }
+
+        public static void Eat(ref VitalsState state, VitalsSettings settings, float amount)
+        {
+            if (amount <= 0f || IsDead(state))
+                return;
+
+            state.Hunger = Mathf.Min(settings.maxHunger, state.Hunger + amount);
+        }
+
+        public static void Drink(ref VitalsState state, VitalsSettings settings, float amount)
+        {
+            if (amount <= 0f || IsDead(state))
+                return;
+
+            state.Thirst = Mathf.Min(settings.maxThirst, state.Thirst + amount);
+        }
+    }
+}

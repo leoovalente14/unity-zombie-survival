@@ -12,6 +12,7 @@ using UnityEngine.Rendering.Universal;
 using UnityEngine.SceneManagement;
 using ZombieSurvival.Networking;
 using ZombieSurvival.Player;
+using ZombieSurvival.Vitals;
 using Object = UnityEngine.Object;
 
 namespace ZombieSurvival.EditorTools
@@ -28,16 +29,18 @@ namespace ZombieSurvival.EditorTools
     /// </summary>
     public static class MovementTestSceneBuilder
     {
-        private const string Root = "Assets/_Project";
-        private const string SettingsFolder = Root + "/Settings";
-        private const string MaterialsFolder = Root + "/Materials";
-        private const string DataFolder = Root + "/Data";
-        private const string PrefabsFolder = Root + "/Prefabs";
-        private const string ScenesFolder = Root + "/Scenes";
+        internal const string Root = "Assets/_Project";
+        internal const string SettingsFolder = Root + "/Settings";
+        internal const string MaterialsFolder = Root + "/Materials";
+        internal const string DataFolder = Root + "/Data";
+        internal const string PrefabsFolder = Root + "/Prefabs";
+        internal const string ScenesFolder = Root + "/Scenes";
 
         private const string RendererPath = SettingsFolder + "/URP_Renderer.asset";
         private const string PipelinePath = SettingsFolder + "/URP_PipelineAsset.asset";
         private const string MovementSettingsPath = DataFolder + "/MovementSettings.asset";
+        private const string StaminaSettingsPath = DataFolder + "/StaminaSettings.asset";
+        private const string VitalsSettingsPath = DataFolder + "/VitalsSettings.asset";
         private const string PlayerPrefabPath = PrefabsFolder + "/Jogador.prefab";
         private const string ScenePath = ScenesFolder + "/Teste_Movimento.unity";
 
@@ -52,33 +55,25 @@ namespace ZombieSurvival.EditorTools
 
             try
             {
-                EditorUtility.DisplayProgressBar("Zombie Survival", "Configurando URP...", 0.1f);
-                EnsureUrp();
+                PlayerAssets player = PreparePlayerAssets();
 
-                EditorUtility.DisplayProgressBar("Zombie Survival", "Criando materiais...", 0.3f);
+                EditorUtility.DisplayProgressBar("Zombie Survival", "Montando a cena...", 0.8f);
                 Material ground = GetOrCreateMaterial("M_Chao", new Color(0.42f, 0.47f, 0.40f));
                 Material obstacle = GetOrCreateMaterial("M_Obstaculo", new Color(0.85f, 0.55f, 0.25f));
                 Material ramp = GetOrCreateMaterial("M_Rampa", new Color(0.30f, 0.50f, 0.80f));
                 Material blocked = GetOrCreateMaterial("M_Bloqueado", new Color(0.75f, 0.25f, 0.25f));
                 Material tunnel = GetOrCreateMaterial("M_Tunel", new Color(0.55f, 0.35f, 0.70f));
-                Material player = GetOrCreateMaterial("M_Jogador", new Color(0.95f, 0.80f, 0.30f));
-                Material visor = GetOrCreateMaterial("M_Visor", new Color(0.15f, 0.15f, 0.18f));
-
-                EditorUtility.DisplayProgressBar("Zombie Survival", "Criando configurações de movimento...", 0.4f);
-                MovementSettings movementSettings = GetOrCreateMovementSettings();
-
-                EditorUtility.DisplayProgressBar("Zombie Survival", "Criando prefab do jogador...", 0.5f);
-                NetworkObject playerPrefab = CreatePlayerPrefab(movementSettings, player, visor);
-
-                EditorUtility.DisplayProgressBar("Zombie Survival", "Registrando prefab na rede (FishNet)...", 0.6f);
-                PrefabObjects spawnablePrefabs = GetDefaultPrefabObjects(playerPrefab);
-
-                EditorUtility.DisplayProgressBar("Zombie Survival", "Montando a cena...", 0.8f);
-                CreateScene(playerPrefab, spawnablePrefabs, ground, obstacle, ramp, blocked, tunnel);
+                CreateScene(player.Prefab, player.SpawnablePrefabs, ground, obstacle, ramp, blocked, tunnel);
             }
             finally
             {
                 EditorUtility.ClearProgressBar();
+            }
+
+            if (Application.isBatchMode)
+            {
+                Debug.Log("[Zombie Survival] Cena de teste montada em " + ScenePath + ".");
+                return;
             }
 
             Debug.Log("[Zombie Survival] Cena de teste montada em " + ScenePath + ". Aperte Play!");
@@ -87,9 +82,43 @@ namespace ZombieSurvival.EditorTools
                 "OK");
         }
 
+        /// <summary>O que toda cena de teste com o jogador precisa.</summary>
+        internal struct PlayerAssets
+        {
+            public NetworkObject Prefab;
+            public PrefabObjects SpawnablePrefabs;
+        }
+
+        /// <summary>
+        /// Prepara URP, configurações (movimento, stamina, necessidades) e o prefab do jogador,
+        /// e registra o prefab na rede. Usado por todas as cenas de teste.
+        /// </summary>
+        internal static PlayerAssets PreparePlayerAssets()
+        {
+            EditorUtility.DisplayProgressBar("Zombie Survival", "Configurando URP...", 0.1f);
+            EnsureUrp();
+
+            EditorUtility.DisplayProgressBar("Zombie Survival", "Criando materiais...", 0.3f);
+            Material player = GetOrCreateMaterial("M_Jogador", new Color(0.95f, 0.80f, 0.30f));
+            Material visor = GetOrCreateMaterial("M_Visor", new Color(0.15f, 0.15f, 0.18f));
+
+            EditorUtility.DisplayProgressBar("Zombie Survival", "Criando configurações...", 0.4f);
+            MovementSettings movementSettings = GetOrCreateAsset<MovementSettings>(MovementSettingsPath);
+            StaminaSettings staminaSettings = GetOrCreateAsset<StaminaSettings>(StaminaSettingsPath);
+            VitalsSettings vitalsSettings = GetOrCreateAsset<VitalsSettings>(VitalsSettingsPath);
+
+            EditorUtility.DisplayProgressBar("Zombie Survival", "Criando prefab do jogador...", 0.5f);
+            NetworkObject playerPrefab = CreatePlayerPrefab(movementSettings, staminaSettings, vitalsSettings, player, visor);
+
+            EditorUtility.DisplayProgressBar("Zombie Survival", "Registrando prefab na rede (FishNet)...", 0.6f);
+            PrefabObjects spawnablePrefabs = GetDefaultPrefabObjects(playerPrefab);
+
+            return new PlayerAssets { Prefab = playerPrefab, SpawnablePrefabs = spawnablePrefabs };
+        }
+
         // ------------------------------------------------------------------ Input System
 
-        private static bool EnsureNewInputSystemEnabled()
+        internal static bool EnsureNewInputSystemEnabled()
         {
 #if ENABLE_INPUT_SYSTEM
             return true;
@@ -157,7 +186,7 @@ namespace ZombieSurvival.EditorTools
 
         // ------------------------------------------------------------------ Assets
 
-        private static Material GetOrCreateMaterial(string name, Color color)
+        internal static Material GetOrCreateMaterial(string name, Color color)
         {
             EnsureFolder(MaterialsFolder);
             string path = MaterialsFolder + "/" + name + ".mat";
@@ -182,20 +211,22 @@ namespace ZombieSurvival.EditorTools
             return mat;
         }
 
-        private static MovementSettings GetOrCreateMovementSettings()
+        /// <summary>Carrega um ScriptableObject de dados; se não existir, cria com os valores padrão.</summary>
+        private static T GetOrCreateAsset<T>(string path) where T : ScriptableObject
         {
             EnsureFolder(DataFolder);
-            MovementSettings settings = AssetDatabase.LoadAssetAtPath<MovementSettings>(MovementSettingsPath);
-            if (settings != null)
-                return settings;
+            T asset = AssetDatabase.LoadAssetAtPath<T>(path);
+            if (asset != null)
+                return asset;
 
-            settings = ScriptableObject.CreateInstance<MovementSettings>();
-            AssetDatabase.CreateAsset(settings, MovementSettingsPath);
+            asset = ScriptableObject.CreateInstance<T>();
+            AssetDatabase.CreateAsset(asset, path);
             AssetDatabase.SaveAssets();
-            return settings;
+            return asset;
         }
 
-        private static NetworkObject CreatePlayerPrefab(MovementSettings settings, Material bodyMat, Material visorMat)
+        private static NetworkObject CreatePlayerPrefab(MovementSettings settings, StaminaSettings staminaSettings,
+            VitalsSettings vitalsSettings, Material bodyMat, Material visorMat)
         {
             EnsureFolder(PrefabsFolder);
 
@@ -214,6 +245,8 @@ namespace ZombieSurvival.EditorTools
                 NetworkObject nob = root.AddComponent<NetworkObject>();
                 root.AddComponent<PlayerInputReader>();
                 PlayerMotor motor = root.AddComponent<PlayerMotor>();
+                PlayerVitals vitals = root.AddComponent<PlayerVitals>();
+                root.AddComponent<VitalsDebugCommands>();
 
                 // Visual (é ele que a rede suaviza e a câmera segue).
                 GameObject visual = new GameObject("Visual");
@@ -239,6 +272,8 @@ namespace ZombieSurvival.EditorTools
                 PlayerBodyVisual bodyVisual = root.AddComponent<PlayerBodyVisual>();
 
                 SetSerialized(motor, "settings", settings);
+                SetSerialized(motor, "staminaSettings", staminaSettings);
+                SetSerialized(vitals, "settings", vitalsSettings);
                 SetSerialized(motor, "visualRoot", visual.transform);
                 SetSerialized(bodyVisual, "motor", motor);
                 SetSerialized(bodyVisual, "body", body.transform);
@@ -344,29 +379,41 @@ namespace ZombieSurvival.EditorTools
             GameObject spawn = new GameObject("PontoDeNascimento");
             spawn.transform.SetPositionAndRotation(new Vector3(0f, 0.05f, 0f), Quaternion.identity);
 
-            // Rede: NetworkManager + nascimento do jogador + iniciar como host.
+            AddNetwork(playerPrefab, spawnablePrefabs, spawn.transform);
+
+            EditorSceneManager.SaveScene(scene, ScenePath);
+            AddSceneToBuild(ScenePath);
+        }
+
+        /// <summary>Rede: NetworkManager + nascimento do jogador + iniciar como host.</summary>
+        internal static void AddNetwork(NetworkObject playerPrefab, PrefabObjects spawnablePrefabs, Transform spawn)
+        {
             GameObject netGo = new GameObject("NetworkManager");
             NetworkManager nm = netGo.AddComponent<NetworkManager>();
             if (spawnablePrefabs != null)
                 nm.SpawnablePrefabs = spawnablePrefabs;
             PlayerSpawner spawner = netGo.AddComponent<PlayerSpawner>();
             spawner.SetPlayerPrefab(playerPrefab);
-            spawner.Spawns = new[] { spawn.transform };
+            spawner.Spawns = new[] { spawn };
             netGo.AddComponent<AutoStartHost>();
             EditorUtility.SetDirty(nm);
             EditorUtility.SetDirty(spawner);
-
-            EditorSceneManager.SaveScene(scene, ScenePath);
-
-            // Coloca a cena na lista de Build.
-            EditorBuildSettingsScene[] scenes = EditorBuildSettings.scenes
-                .Where(s => s.path != ScenePath)
-                .Prepend(new EditorBuildSettingsScene(ScenePath, true))
-                .ToArray();
-            EditorBuildSettings.scenes = scenes;
         }
 
-        private static GameObject Block(string name, GameObject parent, Vector3 position, Vector3 size, Vector3 euler, Material mat)
+        /// <summary>Coloca a cena na lista de Build (sem duplicar).</summary>
+        internal static void AddSceneToBuild(string scenePath)
+        {
+            EditorBuildSettingsScene[] scenes = EditorBuildSettings.scenes;
+            if (scenes.Any(s => s.path == scenePath && s.enabled))
+                return;
+
+            EditorBuildSettings.scenes = scenes
+                .Where(s => s.path != scenePath)
+                .Append(new EditorBuildSettingsScene(scenePath, true))
+                .ToArray();
+        }
+
+        internal static GameObject Block(string name, GameObject parent, Vector3 position, Vector3 size, Vector3 euler, Material mat)
         {
             GameObject go = GameObject.CreatePrimitive(PrimitiveType.Cube);
             go.name = name;
@@ -380,7 +427,7 @@ namespace ZombieSurvival.EditorTools
 
         // ------------------------------------------------------------------ Utilidades
 
-        private static void EnsureFolder(string path)
+        internal static void EnsureFolder(string path)
         {
             if (AssetDatabase.IsValidFolder(path))
                 return;
@@ -392,7 +439,7 @@ namespace ZombieSurvival.EditorTools
             AssetDatabase.CreateFolder(parent, folder);
         }
 
-        private static void SetSerialized(Object target, string field, Object value)
+        internal static void SetSerialized(Object target, string field, Object value)
         {
             SerializedObject so = new SerializedObject(target);
             SetObject(so, field, value);
