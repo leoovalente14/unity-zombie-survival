@@ -23,6 +23,9 @@ namespace ZombieSurvival.EditorTools
         /// <summary>Altura do zumbi de escala 1 (m), igual à cápsula de colisão.</summary>
         private const float Height = 1.8f;
 
+        /// <summary>Velocidade da animação de andar dentro do blend tree.</summary>
+        private const float WalkTimeScale = 2f;
+
         internal struct Parts
         {
             public GameObject Model;
@@ -187,6 +190,11 @@ namespace ZombieSurvival.EditorTools
             tree.AddChild(idle, 0f);
             tree.AddChild(walk, 1f);
             tree.AddChild(run, 2f);
+            // O "Zombie Walk" do Mixamo anda só ~0,3 m/s; acelerado ele acompanha melhor o andar à toa do zumbi
+            // (1,2 m/s) sem parecer apressado. Ajuste aqui se o pé "patinar" demais.
+            ChildMotion[] children = tree.children;
+            children[1].timeScale = WalkTimeScale;
+            tree.children = children;
 
             AnimatorState loco = sm.AddState("Locomocao", new Vector3(300f, 100f));
             loco.motion = tree;
