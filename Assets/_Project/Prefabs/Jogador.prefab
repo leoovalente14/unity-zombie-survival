@@ -204,6 +204,7 @@ GameObject:
   - component: {fileID: 5698556368522226731}
   - component: {fileID: 8548341334579248216}
   - component: {fileID: 9197496169479063074}
+  - component: {fileID: 8704979857871724568}
   - component: {fileID: 4865496567664133490}
   m_Layer: 0
   m_Name: Jogador
@@ -525,6 +526,24 @@ MonoBehaviour:
   _addedNetworkObject: {fileID: 7565206567909539766}
   _networkObjectCache: {fileID: 0}
   loudNoiseRadius: 35
+--- !u!114 &8704979857871724568
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8283708606450225047}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 918ea31119da77544a6043c55838689d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: ZombieSurvival.Runtime::ZombieSurvival.Temperature.PlayerTemperature
+  _componentIndexCache: 255
+  _addedNetworkObject: {fileID: 7565206567909539766}
+  _networkObjectCache: {fileID: 0}
+  _tickCallbacks: 6
+  settings: {fileID: 11400000, guid: bf8d8233fe55d46498445740cd893185, type: 2}
+  sampleHeight: 1
 --- !u!114 &4865496567664133490
 MonoBehaviour:
   m_ObjectHideFlags: 0

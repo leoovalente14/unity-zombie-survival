@@ -13,7 +13,7 @@ namespace ZombieSurvival.Debugging
     /// Atalhos de teste dos sistemas 3 a 8 (só o jogador local aperta; o servidor executa).
     /// F6 kit de itens | F7 próxima mochila | F8 item pesado | F9 esvaziar inventário
     /// F10 barulho alto | F11 salvar agora | F12 apagar save | Z zumbi comum na frente | X chefe na frente
-    /// N pular para o próximo amanhecer/anoitecer | T tempo do dia acelerado
+    /// N pular para o próximo amanhecer/anoitecer | T tempo do dia acelerado | K kit de roupas (Sistema 10)
     /// Desligue em InventorySettings.allowDebugCommands.
     /// </summary>
     public sealed class PrototypeDebugCommands : NetworkBehaviour
@@ -31,6 +31,7 @@ namespace ZombieSurvival.Debugging
             SpawnBoss,
             SkipDayPhase,
             ToggleFastDay,
+            GiveClothes,
         }
 
         [SerializeField] private float loudNoiseRadius = 35f;
@@ -69,6 +70,7 @@ namespace ZombieSurvival.Debugging
                 if (kb.xKey.wasPressedThisFrame) ServerCommand(Command.SpawnBoss);
                 if (kb.nKey.wasPressedThisFrame) ServerCommand(Command.SkipDayPhase);
                 if (kb.tKey.wasPressedThisFrame) ServerCommand(Command.ToggleFastDay);
+                if (kb.kKey.wasPressedThisFrame) ServerCommand(Command.GiveClothes);
             }
         }
 
@@ -98,6 +100,13 @@ namespace ZombieSurvival.Debugging
                 case Command.GiveHeavy:
                     if (s.debugHeavyItem != null)
                         Give(s.debugHeavyItem, 1);
+                    break;
+                case Command.GiveClothes:
+                    foreach (ItemDefinition c in s.debugClothes)
+                    {
+                        if (c != null)
+                            Give(c, 1);
+                    }
                     break;
                 case Command.ClearInventory:
                     _inventory.ServerClear();

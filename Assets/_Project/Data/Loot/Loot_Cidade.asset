@@ -49,3 +49,23 @@ MonoBehaviour:
     chance: 1
     minCount: 1
     maxCount: 2
+  - item: {fileID: 11400000, guid: ba979f2833221e0419aee56639edc20d, type: 2}
+    chance: 1.5
+    minCount: 1
+    maxCount: 1
+  - item: {fileID: 11400000, guid: 4489776bc7f52b34391d6a2343712ff4, type: 2}
+    chance: 1.5
+    minCount: 1
+    maxCount: 1
+  - item: {fileID: 11400000, guid: 2b3b2c663ab8fea44b2c15c752dbcf6e, type: 2}
+    chance: 1.5
+    minCount: 1
+    maxCount: 1
+  - item: {fileID: 11400000, guid: a54a9ebaef8b19640a74431bb930792b, type: 2}
+    chance: 0.7
+    minCount: 1
+    maxCount: 1
+  - item: {fileID: 11400000, guid: bc523d5388cd74b439a64a1e9472d75a, type: 2}
+    chance: 0.7
+    minCount: 1
+    maxCount: 1

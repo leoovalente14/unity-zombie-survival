@@ -22,7 +22,19 @@ namespace ZombieSurvival.Items
                 case InventoryResult.NaoIdentificado: return "Ainda procurando esse item...";
                 case InventoryResult.LongeDemais: return "Longe demais";
                 case InventoryResult.LootNaoAceita: return "Não dá para fazer isso aqui";
+                case InventoryResult.NaoERoupa: return "Isso não se veste aí";
                 default: return result.ToString();
+            }
+        }
+
+        public static string SlotName(ClothingSlot slot)
+        {
+            switch (slot)
+            {
+                case ClothingSlot.Cabeca: return "Cabeça";
+                case ClothingSlot.Tronco: return "Tronco";
+                case ClothingSlot.Pernas: return "Pernas";
+                default: return "-";
             }
         }
 

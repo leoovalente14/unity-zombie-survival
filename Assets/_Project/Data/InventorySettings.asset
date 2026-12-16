@@ -43,3 +43,8 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 5dc1cee8a35761f4cac495e1a6c67473, type: 2}
   - {fileID: 11400000, guid: baa645d4ec94c64439d1e769b77097d3, type: 2}
   debugHeavyItem: {fileID: 11400000, guid: 31d9646af9717a04aa106b45eae694cf, type: 2}
+  debugClothes:
+  - {fileID: 11400000, guid: ba979f2833221e0419aee56639edc20d, type: 2}
+  - {fileID: 11400000, guid: 4489776bc7f52b34391d6a2343712ff4, type: 2}
+  - {fileID: 11400000, guid: 2b3b2c663ab8fea44b2c15c752dbcf6e, type: 2}
+  - {fileID: 11400000, guid: a54a9ebaef8b19640a74431bb930792b, type: 2}
