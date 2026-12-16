@@ -1,6 +1,5 @@
 using FishNet.Object;
 using UnityEngine;
-using UnityEngine.SceneManagement;
 using ZombieSurvival.Items;
 using ZombieSurvival.Player;
 using ZombieSurvival.Vitals;
@@ -40,7 +39,7 @@ namespace ZombieSurvival.Persistence
             get
             {
                 string who = Owner.IsValid && Owner.IsLocalClient ? "local" : "cliente" + OwnerId;
-                return $"{SceneManager.GetActiveScene().name}_{who}";
+                return $"{UnityEngine.SceneManagement.SceneManager.GetActiveScene().name}_{who}";
             }
         }
 
