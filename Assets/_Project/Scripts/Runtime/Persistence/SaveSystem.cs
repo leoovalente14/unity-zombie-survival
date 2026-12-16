@@ -85,6 +85,11 @@ namespace ZombieSurvival.Persistence
             }
         }
 
+        /// <summary>Salva qualquer texto (JSON) num slot. Usado por outros sistemas, ex.: a aparência do personagem.</summary>
+        public static void SaveText(string slot, string json) => WriteText(slot, json);
+
+        public static bool TryLoadText(string slot, out string json) => TryReadText(slot, out json);
+
         private static void WriteText(string slot, string json)
         {
             try

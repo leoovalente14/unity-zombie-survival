@@ -11,6 +11,7 @@ using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
 using UnityEngine.SceneManagement;
+using ZombieSurvival.Character;
 using ZombieSurvival.Combat;
 using ZombieSurvival.Debugging;
 using ZombieSurvival.Interaction;
@@ -281,22 +282,13 @@ namespace ZombieSurvival.EditorTools
                 GameObject visual = new GameObject("Visual");
                 visual.transform.SetParent(root.transform, false);
 
-                GameObject body = GameObject.CreatePrimitive(PrimitiveType.Capsule);
-                body.name = "Corpo";
-                Object.DestroyImmediate(body.GetComponent<Collider>());
-                body.transform.SetParent(visual.transform, false);
-                body.transform.localPosition = new Vector3(0f, settings.standingHeight * 0.5f, 0f);
-                body.transform.localScale = new Vector3(0.7f, settings.standingHeight * 0.5f, 0.7f);
-                body.GetComponent<Renderer>().sharedMaterial = bodyMat;
-
-                // "Óculos" na frente da cabeça para ver para onde o personagem olha em 3ª pessoa.
-                GameObject visorGo = GameObject.CreatePrimitive(PrimitiveType.Cube);
-                visorGo.name = "Visor";
-                Object.DestroyImmediate(visorGo.GetComponent<Collider>());
-                visorGo.transform.SetParent(body.transform, false);
-                visorGo.transform.localPosition = new Vector3(0f, 0.6f, 0.4f);
-                visorGo.transform.localScale = new Vector3(0.7f, 0.12f, 0.3f);
-                visorGo.GetComponent<Renderer>().sharedMaterial = visorMat;
+                // Boneco montado pela aparência (criação de personagem): blocos provisórios ou o modelo do catálogo.
+                GameObject character = new GameObject("Personagem");
+                character.transform.SetParent(visual.transform, false);
+                CharacterVisual characterVisual = character.AddComponent<CharacterVisual>();
+                SetSerialized(characterVisual, "catalog", CharacterCreationBuilder.GetOrCreateCatalog());
+                PlayerAppearance appearance = root.AddComponent<PlayerAppearance>();
+                SetSerialized(appearance, "visual", characterVisual);
 
                 PlayerBodyVisual bodyVisual = root.AddComponent<PlayerBodyVisual>();
 
@@ -305,7 +297,7 @@ namespace ZombieSurvival.EditorTools
                 SetSerialized(vitals, "settings", vitalsSettings);
                 SetSerialized(motor, "visualRoot", visual.transform);
                 SetSerialized(bodyVisual, "motor", motor);
-                SetSerialized(bodyVisual, "body", body.transform);
+                SetSerialized(bodyVisual, "body", character.transform);
 
                 // Previsão de rede (cliente se move na hora; servidor confirma/corrige).
                 SerializedObject nobSo = new SerializedObject(nob);

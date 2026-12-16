@@ -3,13 +3,13 @@ using UnityEngine;
 namespace ZombieSurvival.Player
 {
     /// <summary>
-    /// Apresentação provisória do corpo (cápsula): encolhe ao agachar.
-    /// Quando entrar o modelo low poly com animações, este script é trocado por um que controla o Animator.
+    /// Apresentação provisória do agachar: encolhe o boneco em altura (pivô nos pés).
+    /// Quando o corpo tiver animações (Mixamo), isto vira um parâmetro do Animator.
     /// </summary>
     public sealed class PlayerBodyVisual : MonoBehaviour
     {
         [SerializeField] private PlayerMotor motor;
-        [Tooltip("A cápsula visual (filho do VisualRoot).")]
+        [Tooltip("Raiz do boneco (CharacterVisual), com o pivô nos pés.")]
         [SerializeField] private Transform body;
         [SerializeField] private float smoothing = 12f;
 
@@ -29,10 +29,9 @@ namespace ZombieSurvival.Player
             float target = MovementLogic.GetHeight(motor.State, motor.Settings);
             _height = Mathf.Lerp(_height, target, 1f - Mathf.Exp(-smoothing * Time.deltaTime));
 
-            // A cápsula padrão do Unity tem 2 m de altura com o centro no meio.
-            Vector3 scale = body.localScale;
-            body.localScale = new Vector3(scale.x, _height * 0.5f, scale.z);
-            body.localPosition = new Vector3(0f, _height * 0.5f, 0f);
+            float ratio = _height / Mathf.Max(motor.Settings.standingHeight, 0.01f);
+            body.localPosition = Vector3.zero;
+            body.localScale = new Vector3(1f, ratio, 1f);
         }
     }
 }

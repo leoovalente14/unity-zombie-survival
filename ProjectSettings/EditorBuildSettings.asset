@@ -6,6 +6,9 @@ EditorBuildSettings:
   serializedVersion: 2
   m_Scenes:
   - enabled: 1
+    path: Assets/_Project/Scenes/Criacao_Personagem.unity
+    guid: 01facea72143f2c4889e938e5447c1b3
+  - enabled: 1
     path: Assets/_Project/Scenes/Teste_Movimento.unity
     guid: 91e9a742bdc8c1b4d9c5a85c64c41607
   - enabled: 1
