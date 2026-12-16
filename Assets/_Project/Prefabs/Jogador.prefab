@@ -198,6 +198,7 @@ GameObject:
   - component: {fileID: 8529537185845132847}
   - component: {fileID: 6040543465763282953}
   - component: {fileID: 5076756837672790953}
+  - component: {fileID: 2748525639441213187}
   - component: {fileID: 4733988632647450947}
   - component: {fileID: 557304597312358953}
   - component: {fileID: 5698556368522226731}
@@ -416,6 +417,26 @@ MonoBehaviour:
   _networkObjectCache: {fileID: 0}
   reach: 2.5
   serverTolerance: 1.5
+--- !u!114 &2748525639441213187
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8283708606450225047}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 373671c79be7472b92440399113e1535, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: ZombieSurvival.Runtime::ZombieSurvival.Loot.PlayerLooting
+  _componentIndexCache: 255
+  _addedNetworkObject: {fileID: 7565206567909539766}
+  _networkObjectCache: {fileID: 0}
+  groundRadius: 2.5
+  containerReach: 3.5
+  groundWidth: 8
+  groundHeight: 8
+  groundRefresh: 0.4
 --- !u!114 &4733988632647450947
 MonoBehaviour:
   m_ObjectHideFlags: 0
