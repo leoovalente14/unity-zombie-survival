@@ -1,0 +1,53 @@
+using UnityEngine;
+
+namespace ZombieSurvival.Zombies
+{
+    /// <summary>
+    /// Ficha de um tipo de zumbi (comum, corredor, brutamonte/chefe...). Dados, não lógica: Data/Zombies/*.asset.
+    /// </summary>
+    [CreateAssetMenu(fileName = "Zombie", menuName = "Zombie Survival/Zombie")]
+    public sealed class ZombieDefinition : ScriptableObject
+    {
+        public string displayName = "Zumbi";
+        public Color color = new Color(0.35f, 0.6f, 0.3f);
+        [Tooltip("Tamanho do corpo (1 = altura de uma pessoa).")]
+        [Min(0.5f)] public float scale = 1f;
+        [Tooltip("Chefe: mais vida/dano, aparece com nome na tela no futuro.")]
+        public bool isBoss;
+
+        [Header("Vida")]
+        [Min(1f)] public float maxHealth = 100f;
+
+        [Header("Movimento (m/s)")]
+        [Min(0.1f)] public float walkSpeed = 1.2f;
+        [Min(0.1f)] public float chaseSpeed = 4.2f;
+
+        [Header("Sentidos")]
+        [Tooltip("Até onde enxerga o jogador de pé.")]
+        [Min(0f)] public float sightRange = 18f;
+        [Tooltip("Ângulo de visão (graus). 120 = enxerga bem à frente, não atrás.")]
+        [Range(10f, 360f)] public float fieldOfView = 120f;
+        [Tooltip("Jogador agachado é visto só a esta fração da distância.")]
+        [Range(0.1f, 1f)] public float crouchSightMultiplier = 0.5f;
+        [Tooltip("Mais que 1 = escuta barulhos de mais longe.")]
+        [Min(0f)] public float hearingMultiplier = 1f;
+        [Tooltip("Mais perto que isto ele percebe o jogador mesmo de costas.")]
+        [Min(0f)] public float closeAwarenessRange = 2.5f;
+
+        [Header("Ataque")]
+        [Min(0.5f)] public float attackRange = 1.6f;
+        [Min(0f)] public float attackDamage = 12f;
+        [Tooltip("Segundos entre ataques.")]
+        [Min(0.1f)] public float attackCooldown = 1.2f;
+
+        [Header("Comportamento")]
+        [Tooltip("Segundos que continua perseguindo depois de perder o jogador de vista.")]
+        [Min(0f)] public float loseTargetSeconds = 4f;
+        [Tooltip("Segundos procurando no lugar do barulho antes de desistir.")]
+        [Min(0f)] public float searchSeconds = 5f;
+        [Tooltip("Distância máxima que anda à toa a partir de onde nasceu.")]
+        [Min(0f)] public float wanderRadius = 8f;
+        [Min(0.5f)] public float wanderIntervalMin = 4f;
+        [Min(0.5f)] public float wanderIntervalMax = 9f;
+    }
+}

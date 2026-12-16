@@ -1,0 +1,71 @@
+using UnityEngine;
+
+namespace ZombieSurvival.Items
+{
+    /// <summary>Tipo geral do item (por enquanto só organiza; no futuro filtra loot e crafting).</summary>
+    public enum ItemCategory : byte
+    {
+        Diversos,
+        Comida,
+        Bebida,
+        Medico,
+        Recurso,
+        Ferramenta,
+        Arma,
+        Municao,
+        Mochila,
+    }
+
+    /// <summary>
+    /// Ficha de um tipo de item (dados, não lógica). Cada item do jogo é um arquivo .asset
+    /// em Data/Items, ajustável no Inspector: tamanho na grade, peso, pilha, efeitos ao usar.
+    /// O item "de verdade" que o jogador carrega é um ItemInstance que aponta para esta ficha.
+    /// </summary>
+    [CreateAssetMenu(fileName = "Item", menuName = "Zombie Survival/Item")]
+    public sealed class ItemDefinition : ScriptableObject
+    {
+        [Tooltip("Identificador único e fixo (ex.: 'lata_feijao'). É o que vai pela rede e no salvamento. Não troque depois de lançado.")]
+        public string id;
+        public string displayName;
+        [TextArea] public string description;
+        public ItemCategory category;
+
+        [Header("Grade (em células)")]
+        [Min(1)] public int width = 1;
+        [Min(1)] public int height = 1;
+
+        [Header("Peso e pilha")]
+        [Tooltip("Peso de UMA unidade, em kg.")]
+        [Min(0f)] public float weight = 0.1f;
+        [Tooltip("Quantas unidades cabem numa mesma célula (1 = não empilha).")]
+        [Min(1)] public int maxStack = 1;
+
+        [Header("Ícone provisório")]
+        [Tooltip("Cor do quadrado na grade até termos ícones de verdade.")]
+        public Color color = new Color(0.5f, 0.5f, 0.5f);
+        [Tooltip("Texto curto mostrado no quadrado (ex.: 'FEIJÃO').")]
+        public string shortName;
+
+        [Header("Consumível (clique direito para usar)")]
+        [Min(0f)] public float food;
+        [Min(0f)] public float water;
+        [Min(0f)] public float heal;
+
+        [Header("Arma corpo a corpo (dano 0 = não é arma)")]
+        [Min(0f)] public float meleeDamage;
+        [Tooltip("Alcance do golpe, em metros.")]
+        [Min(0.5f)] public float meleeRange = 2f;
+        [Tooltip("Segundos entre golpes.")]
+        [Min(0.1f)] public float meleeCooldown = 0.7f;
+
+        [Header("Mochila (0 = não é mochila)")]
+        [Min(0)] public int backpackWidth;
+        [Min(0)] public int backpackHeight;
+
+        public bool IsConsumable => food > 0f || water > 0f || heal > 0f;
+        public bool IsBackpack => backpackWidth > 0 && backpackHeight > 0;
+        public bool IsMeleeWeapon => meleeDamage > 0f;
+        public bool IsStackable => maxStack > 1;
+        public string Label => string.IsNullOrEmpty(shortName) ? displayName : shortName;
+    }
+}

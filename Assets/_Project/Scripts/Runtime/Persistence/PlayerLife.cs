@@ -1,0 +1,110 @@
+using FishNet.Component.Spawning;
+using FishNet.Object;
+using FishNet.Object.Synchronizing;
+using UnityEngine;
+using UnityEngine.InputSystem;
+using ZombieSurvival.Items;
+using ZombieSurvival.Player;
+using ZombieSurvival.Vitals;
+
+namespace ZombieSurvival.Persistence
+{
+    /// <summary>
+    /// Morte e renascimento:
+    /// - Ao morrer, tudo do inventário cai numa sacola no lugar da morte (dá para voltar e pegar).
+    /// - R pede para renascer: o servidor enche vida/fome/sede e leva o jogador a um ponto de nascimento.
+    /// - Conta o tempo vivo (base para o XP por tempo vivo, no futuro).
+    /// </summary>
+    public sealed class PlayerLife : NetworkBehaviour
+    {
+        private readonly SyncVar<float> _timeAlive = new SyncVar<float>(new SyncTypeSettings(1f));
+        private readonly SyncVar<float> _lastLifeSeconds = new SyncVar<float>();
+
+        private PlayerVitals _vitals;
+        private PlayerMotor _motor;
+        private PlayerInventory _inventory;
+
+        /// <summary>Segundos vivo nesta vida.</summary>
+        public float TimeAlive => _timeAlive.Value;
+        /// <summary>Quanto durou a última vida (mostrado na tela de morte).</summary>
+        public float LastLifeSeconds => _lastLifeSeconds.Value;
+
+        private void Awake()
+        {
+            _vitals = GetComponent<PlayerVitals>();
+            _motor = GetComponent<PlayerMotor>();
+            _inventory = GetComponent<PlayerInventory>();
+        }
+
+        public override void OnStartServer()
+        {
+            base.OnStartServer();
+            if (_vitals != null)
+                _vitals.Died += OnDied;
+        }
+
+        public override void OnStopServer()
+        {
+            base.OnStopServer();
+            if (_vitals != null)
+                _vitals.Died -= OnDied;
+        }
+
+        private void Update()
+        {
+            if (IsServerInitialized && _vitals != null && !_vitals.IsDead)
+                _timeAlive.Value += Time.deltaTime;
+
+            if (IsOwner && _vitals != null && _vitals.IsDead)
+            {
+                Keyboard kb = Keyboard.current;
+                if (kb != null && kb.rKey.wasPressedThisFrame)
+                    ServerRequestRespawn();
+            }
+        }
+
+        private void OnDied(PlayerVitals vitals)
+        {
+            if (!IsServerInitialized)
+                return;
+
+            _lastLifeSeconds.Value = _timeAlive.Value;
+            if (_inventory != null)
+                _inventory.ServerDropAllAsBag(transform.position, "Seus itens");
+        }
+
+        [ServerRpc]
+        private void ServerRequestRespawn()
+        {
+            if (_vitals == null || !_vitals.IsDead)
+                return;
+            ServerRespawn();
+        }
+
+        /// <summary>Renasce num ponto de nascimento (servidor).</summary>
+        [Server]
+        public void ServerRespawn()
+        {
+            _vitals.RestoreAll();
+            _timeAlive.Value = 0f;
+            if (_motor != null)
+                _motor.ServerTeleport(PickSpawnPoint(), Random.Range(0f, 360f));
+            GetComponent<PlayerPersistence>()?.ServerSaveNow();
+        }
+
+        [Server]
+        public void ServerSetTimeAlive(float seconds) => _timeAlive.Value = Mathf.Max(0f, seconds);
+
+        private Vector3 PickSpawnPoint()
+        {
+            PlayerSpawner spawner = NetworkManager != null ? NetworkManager.GetComponent<PlayerSpawner>() : null;
+            if (spawner != null && spawner.Spawns != null && spawner.Spawns.Length > 0)
+            {
+                Transform t = spawner.Spawns[Random.Range(0, spawner.Spawns.Length)];
+                if (t != null)
+                    return t.position;
+            }
+            return Vector3.up * 0.1f;
+        }
+    }
+}

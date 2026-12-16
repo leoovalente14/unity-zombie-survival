@@ -1,0 +1,36 @@
+namespace ZombieSurvival.Items
+{
+    /// <summary>Textos em português para mostrar ao jogador.</summary>
+    public static class InventoryText
+    {
+        public static string Describe(InventoryResult result)
+        {
+            switch (result)
+            {
+                case InventoryResult.Ok: return "Ok";
+                case InventoryResult.ItemNaoEncontrado: return "Item não encontrado";
+                case InventoryResult.SemEspaco: return "Não cabe";
+                case InventoryResult.PesadoDemais: return "Peso máximo atingido";
+                case InventoryResult.MochilaNaoVazia: return "Esvazie a mochila antes";
+                case InventoryResult.NaoEMochila: return "Isso não é uma mochila";
+                case InventoryResult.SemMochila: return "Você não está de mochila";
+                case InventoryResult.DestinoInvalido: return "Não dá para colocar aí";
+                case InventoryResult.NaoConsumivel: return "Esse item ainda não tem uso";
+                case InventoryResult.NaoEmpilha: return "Esses itens não empilham";
+                case InventoryResult.NaoEArma: return "Isso não é uma arma";
+                case InventoryResult.Morto: return "Você está morto";
+                default: return result.ToString();
+            }
+        }
+
+        public static string Describe(LoadLevel level)
+        {
+            switch (level)
+            {
+                case LoadLevel.Pesado: return "PESADO (mais lento, cansa mais)";
+                case LoadLevel.Sobrecarregado: return "SOBRECARREGADO (não corre nem pula)";
+                default: return "leve";
+            }
+        }
+    }
+}

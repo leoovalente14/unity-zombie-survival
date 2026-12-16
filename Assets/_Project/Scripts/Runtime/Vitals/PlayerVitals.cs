@@ -20,6 +20,8 @@ namespace ZombieSurvival.Vitals
     {
         /// <summary>Vitals do jogador desta máquina (null até ele nascer). A HUD usa isto.</summary>
         public static PlayerVitals Local { get; private set; }
+        /// <summary>(Servidor) todos os jogadores vivos ou mortos na partida. Zumbis usam para procurar alvos.</summary>
+        public static readonly System.Collections.Generic.List<PlayerVitals> ServerPlayers = new System.Collections.Generic.List<PlayerVitals>();
 
         [SerializeField] private VitalsSettings settings;
 
@@ -59,6 +61,14 @@ namespace ZombieSurvival.Vitals
             base.OnStartServer();
             _state = VitalsLogic.Full(settings);
             PushState();
+            if (!ServerPlayers.Contains(this))
+                ServerPlayers.Add(this);
+        }
+
+        public override void OnStopServer()
+        {
+            base.OnStopServer();
+            ServerPlayers.Remove(this);
         }
 
         public override void OnStartClient()
@@ -121,6 +131,17 @@ namespace ZombieSurvival.Vitals
         public void RestoreAll()
         {
             _state = VitalsLogic.Full(settings);
+            PushState();
+        }
+
+        /// <summary>Estado completo (servidor). Usado pelo salvamento.</summary>
+        public VitalsState ServerState => _state;
+
+        /// <summary>Carrega um estado salvo (servidor).</summary>
+        [Server]
+        public void ServerLoadState(VitalsState state)
+        {
+            _state = state;
             PushState();
         }
 

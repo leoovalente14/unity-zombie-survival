@@ -1,0 +1,127 @@
+using FishNet.Object;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+using ZombieSurvival.Items;
+using ZombieSurvival.Player;
+using ZombieSurvival.Vitals;
+
+namespace ZombieSurvival.Persistence
+{
+    /// <summary>
+    /// Salva e carrega o jogador (posição, vida/fome/sede, inventário, tempo vivo). Só no servidor.
+    /// Salva sozinho a cada autosaveSeconds, ao renascer e ao fechar o jogo.
+    /// Um save por cena por enquanto (cada cena de teste tem o seu).
+    /// </summary>
+    public sealed class PlayerPersistence : NetworkBehaviour
+    {
+        [SerializeField] private float autosaveSeconds = 30f;
+
+        /// <summary>(Servidor) acabou de salvar. A HUD mostra "Jogo salvo".</summary>
+        public static event System.Action Saved;
+
+        private PlayerVitals _vitals;
+        private PlayerMotor _motor;
+        private PlayerInventory _inventory;
+        private PlayerLife _life;
+        private float _timer;
+        private bool _loaded;
+
+        private void Awake()
+        {
+            _vitals = GetComponent<PlayerVitals>();
+            _motor = GetComponent<PlayerMotor>();
+            _inventory = GetComponent<PlayerInventory>();
+            _life = GetComponent<PlayerLife>();
+        }
+
+        /// <summary>Nome do arquivo. No multiplayer de verdade vai usar a conta do jogador.</summary>
+        public string Slot
+        {
+            get
+            {
+                string who = Owner.IsValid && Owner.IsLocalClient ? "local" : "cliente" + OwnerId;
+                return $"{SceneManager.GetActiveScene().name}_{who}";
+            }
+        }
+
+        private void Update()
+        {
+            if (!IsServerInitialized)
+                return;
+
+            // Carrega no primeiro frame depois de nascer (quando vida/inventário já iniciaram).
+            if (!_loaded)
+            {
+                _loaded = true;
+                ServerLoad();
+                _timer = autosaveSeconds;
+                return;
+            }
+
+            _timer -= Time.deltaTime;
+            if (_timer <= 0f)
+            {
+                _timer = autosaveSeconds;
+                ServerSaveNow();
+            }
+        }
+
+        private void OnApplicationQuit()
+        {
+            if (IsServerInitialized && _loaded)
+                ServerSaveNow();
+        }
+
+        [Server]
+        public void ServerSaveNow()
+        {
+            if (_vitals == null)
+                return;
+
+            VitalsState v = _vitals.ServerState;
+            PlayerSaveData data = new PlayerSaveData
+            {
+                position = transform.position,
+                yaw = transform.eulerAngles.y,
+                health = v.Health,
+                hunger = v.Hunger,
+                thirst = v.Thirst,
+                timeAlive = _life != null ? _life.TimeAlive : 0f,
+                inventory = _inventory != null ? _inventory.ServerSnapshot() : default,
+            };
+            SaveSystem.Save(Slot, data);
+            Saved?.Invoke();
+        }
+
+        [Server]
+        private void ServerLoad()
+        {
+            if (!SaveSystem.TryLoad(Slot, out PlayerSaveData data))
+                return;
+
+            // Salvou morto (fechou na tela de morte): começa uma vida nova, sem itens.
+            if (data.health <= 0f)
+            {
+                Debug.Log("[Save] O save era de um jogador morto; começando do zero.");
+                return;
+            }
+
+            if (_vitals != null)
+            {
+                VitalsState v = _vitals.ServerState;
+                v.Health = data.health;
+                v.Hunger = data.hunger;
+                v.Thirst = data.thirst;
+                _vitals.ServerLoadState(v);
+            }
+            if (_inventory != null)
+                _inventory.ServerLoad(data.inventory);
+            if (_life != null)
+                _life.ServerSetTimeAlive(data.timeAlive);
+            if (_motor != null)
+                _motor.ServerTeleport(data.position, data.yaw);
+
+            Debug.Log($"[Save] Jogo carregado de {SaveSystem.PathFor(Slot)}");
+        }
+    }
+}

@@ -1,0 +1,154 @@
+using FishNet.Object;
+using UnityEngine;
+using UnityEngine.InputSystem;
+using ZombieSurvival.Items;
+using ZombieSurvival.Noise;
+using ZombieSurvival.Persistence;
+using ZombieSurvival.Zombies;
+
+namespace ZombieSurvival.Debugging
+{
+    /// <summary>
+    /// Atalhos de teste dos sistemas 3 a 8 (só o jogador local aperta; o servidor executa).
+    /// F6 kit de itens | F7 próxima mochila | F8 item pesado | F9 esvaziar inventário
+    /// F10 barulho alto | F11 salvar agora | F12 apagar save | Z zumbi comum na frente | X chefe na frente
+    /// Desligue em InventorySettings.allowDebugCommands.
+    /// </summary>
+    public sealed class PrototypeDebugCommands : NetworkBehaviour
+    {
+        public enum Command : byte
+        {
+            GiveKit,
+            GiveBackpack,
+            GiveHeavy,
+            ClearInventory,
+            LoudNoise,
+            SaveNow,
+            DeleteSave,
+            SpawnZombie,
+            SpawnBoss,
+        }
+
+        [SerializeField] private float loudNoiseRadius = 35f;
+
+        /// <summary>(Dono) mensagem curta para a HUD ("Jogo salvo", "Save apagado"...).</summary>
+        public static event System.Action<string> Feedback;
+
+        private PlayerInventory _inventory;
+        private int _nextBackpack;
+
+        public bool Allowed => _inventory != null && _inventory.Settings != null && _inventory.Settings.allowDebugCommands;
+
+        private void Awake() => _inventory = GetComponent<PlayerInventory>();
+
+        private void Update()
+        {
+            if (!IsOwner || !Allowed)
+                return;
+
+            Keyboard kb = Keyboard.current;
+            if (kb == null)
+                return;
+
+            if (kb.f6Key.wasPressedThisFrame) ServerCommand(Command.GiveKit);
+            if (kb.f7Key.wasPressedThisFrame) ServerCommand(Command.GiveBackpack);
+            if (kb.f8Key.wasPressedThisFrame) ServerCommand(Command.GiveHeavy);
+            if (kb.f9Key.wasPressedThisFrame) ServerCommand(Command.ClearInventory);
+            if (kb.f10Key.wasPressedThisFrame) ServerCommand(Command.LoudNoise);
+            if (kb.f11Key.wasPressedThisFrame) ServerCommand(Command.SaveNow);
+            if (kb.f12Key.wasPressedThisFrame) ServerCommand(Command.DeleteSave);
+
+            // Z e X só com o mouse preso (para não disparar enquanto o inventário está aberto).
+            if (Cursor.lockState == CursorLockMode.Locked)
+            {
+                if (kb.zKey.wasPressedThisFrame) ServerCommand(Command.SpawnZombie);
+                if (kb.xKey.wasPressedThisFrame) ServerCommand(Command.SpawnBoss);
+            }
+        }
+
+        [ServerRpc]
+        private void ServerCommand(Command command)
+        {
+            if (!Allowed)
+                return;
+
+            InventorySettings s = _inventory.Settings;
+            switch (command)
+            {
+                case Command.GiveKit:
+                    foreach (InventorySettings.DebugKitEntry e in s.debugKit)
+                    {
+                        if (e.item != null)
+                            Give(e.item, e.count);
+                    }
+                    break;
+                case Command.GiveBackpack:
+                    if (s.debugBackpacks.Count > 0)
+                    {
+                        Give(s.debugBackpacks[_nextBackpack % s.debugBackpacks.Count], 1);
+                        _nextBackpack++;
+                    }
+                    break;
+                case Command.GiveHeavy:
+                    if (s.debugHeavyItem != null)
+                        Give(s.debugHeavyItem, 1);
+                    break;
+                case Command.ClearInventory:
+                    _inventory.ServerClear();
+                    break;
+                case Command.LoudNoise:
+                    NoiseSystem.Emit(transform.position, loudNoiseRadius);
+                    TargetFeedback(Owner, $"Barulho alto ({loudNoiseRadius:0} m)!");
+                    break;
+                case Command.SaveNow:
+                    GetComponent<PlayerPersistence>()?.ServerSaveNow();
+                    TargetFeedback(Owner, "Jogo salvo");
+                    break;
+                case Command.DeleteSave:
+                    PlayerPersistence p = GetComponent<PlayerPersistence>();
+                    if (p != null)
+                        SaveSystem.Delete(p.Slot);
+                    TargetFeedback(Owner, "Save apagado (pare e aperte Play para começar do zero)");
+                    break;
+                case Command.SpawnZombie:
+                case Command.SpawnBoss:
+                    SpawnZombieInFront(command == Command.SpawnBoss);
+                    break;
+            }
+        }
+
+        private void Give(ItemDefinition def, int count)
+        {
+            int added = _inventory.ServerAdd(def, count);
+            if (added < count)
+                _inventory.ServerReportFailure(_inventory.WouldExceedMaxWeight(def) ? InventoryResult.PesadoDemais : InventoryResult.SemEspaco);
+        }
+
+        private void SpawnZombieInFront(bool boss)
+        {
+            ZombieSpawner spawner = ZombieSpawner.Instance;
+            if (spawner == null)
+            {
+                TargetFeedback(Owner, "Esta cena não tem zumbis");
+                return;
+            }
+
+            int index = -1;
+            for (int i = 0; i < spawner.Options.Count; i++)
+            {
+                ZombieController prefab = spawner.Options[i].prefab;
+                if (prefab != null && prefab.Definition != null && prefab.Definition.isBoss == boss)
+                {
+                    index = i;
+                    break;
+                }
+            }
+
+            Vector3 pos = transform.position + transform.forward * 8f;
+            spawner.Spawn(pos, index);
+        }
+
+        [TargetRpc]
+        private void TargetFeedback(FishNet.Connection.NetworkConnection conn, string message) => Feedback?.Invoke(message);
+    }
+}
