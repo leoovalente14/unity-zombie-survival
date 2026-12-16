@@ -291,6 +291,10 @@ namespace ZombieSurvival.EditorTools
                 SetSerialized(appearance, "visual", characterVisual);
 
                 PlayerBodyVisual bodyVisual = root.AddComponent<PlayerBodyVisual>();
+                SetSerialized(bodyVisual, "characterVisual", characterVisual);
+                PlayerAnimator playerAnimator = root.AddComponent<PlayerAnimator>();
+                SetSerialized(playerAnimator, "visual", characterVisual);
+                SetSerialized(playerAnimator, "motor", motor);
 
                 SetSerialized(motor, "settings", settings);
                 SetSerialized(motor, "staminaSettings", staminaSettings);

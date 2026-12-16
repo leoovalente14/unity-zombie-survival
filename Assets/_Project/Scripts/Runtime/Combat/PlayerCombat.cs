@@ -30,6 +30,8 @@ namespace ZombieSurvival.Combat
 
         /// <summary>(Dono) acertou algo: a HUD mostra um marcador.</summary>
         public event System.Action<bool> HitConfirmed;
+        /// <summary>Deu um golpe (true = com arma na mão). Avisado em todas as máquinas, para a animação.</summary>
+        public event System.Action<bool> Swung;
 
         private PlayerMotor _motor;
         private PlayerVitals _vitals;
@@ -83,6 +85,7 @@ namespace ZombieSurvival.Combat
             ItemDefinition weapon = LocalHeldWeapon;
             _nextLocalSwing = Time.time + (weapon != null ? weapon.meleeCooldown : fistCooldown);
             _swingAnim = 1f;
+            Swung?.Invoke(weapon != null);
 
             float yaw = _input != null ? _input.Yaw : transform.eulerAngles.y;
             float pitch = _input != null ? _input.Pitch : 0f;
@@ -125,10 +128,15 @@ namespace ZombieSurvival.Combat
                 break; // só o primeiro objeto (parede também bloqueia)
             }
 
+            ObserversSwung(weapon != null);
             NoiseSystem.Emit(transform.position, hitSomething ? hitNoiseRadius : swingNoiseRadius);
             if (hitSomething && Owner.IsValid)
                 TargetHit(Owner);
         }
+
+        /// <summary>Os outros jogadores veem o golpe (o dono já animou na hora do clique).</summary>
+        [ObserversRpc(ExcludeOwner = true)]
+        private void ObserversSwung(bool armed) => Swung?.Invoke(armed);
 
         [TargetRpc]
         private void TargetHit(NetworkConnection conn) => HitConfirmed?.Invoke(true);

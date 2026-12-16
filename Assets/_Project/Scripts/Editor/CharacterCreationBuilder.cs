@@ -65,6 +65,8 @@ namespace ZombieSurvival.EditorTools
                 EditorUtility.SetDirty(catalog);
                 AssetDatabase.SaveAssets();
             }
+            // Modelos do Mixamo (se já estiverem no projeto) no lugar do boneco de blocos.
+            PlayerModelAssets.Fill(catalog);
             return catalog;
         }
 
