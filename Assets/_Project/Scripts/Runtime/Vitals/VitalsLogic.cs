@@ -34,14 +34,15 @@ namespace ZombieSurvival.Vitals
         /// Um passo da simulação: fome e sede caem com o tempo (mais rápido correndo);
         /// zeradas, tiram vida; bem alimentado e sem levar dano, a vida regenera.
         /// </summary>
-        public static void Tick(ref VitalsState state, VitalsSettings settings, bool running, float deltaTime)
+        /// <param name="thirstMultiplier">Multiplica a queda da sede (ex.: calor do Sistema 10).</param>
+        public static void Tick(ref VitalsState state, VitalsSettings settings, bool running, float deltaTime, float thirstMultiplier = 1f)
         {
             if (IsDead(state) || deltaTime <= 0f)
                 return;
 
             float drain = running ? settings.runningDrainMultiplier : 1f;
             state.Hunger = Mathf.Max(0f, state.Hunger - settings.hungerPerMinute / 60f * drain * deltaTime);
-            state.Thirst = Mathf.Max(0f, state.Thirst - settings.thirstPerMinute / 60f * drain * deltaTime);
+            state.Thirst = Mathf.Max(0f, state.Thirst - settings.thirstPerMinute / 60f * drain * Mathf.Max(0f, thirstMultiplier) * deltaTime);
 
             float damage = 0f;
             if (state.Hunger <= 0f)

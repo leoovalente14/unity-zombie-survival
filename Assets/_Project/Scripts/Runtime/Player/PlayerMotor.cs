@@ -5,6 +5,7 @@ using FishNet.Transporting;
 using FishNet.Utility.Template;
 using UnityEngine;
 using ZombieSurvival.Items;
+using ZombieSurvival.Temperature;
 using ZombieSurvival.Vitals;
 
 namespace ZombieSurvival.Player
@@ -76,6 +77,7 @@ namespace ZombieSurvival.Player
         private PlayerInputReader _input;
         private PlayerVitals _vitals;
         private PlayerInventory _inventory;
+        private PlayerTemperature _temperature;
         private MotorState _state;
 
         private void Awake()
@@ -84,6 +86,7 @@ namespace ZombieSurvival.Player
             _input = GetComponent<PlayerInputReader>();
             _vitals = GetComponent<PlayerVitals>();
             _inventory = GetComponent<PlayerInventory>();
+            _temperature = GetComponent<PlayerTemperature>();
             _state.Stamina = StaminaLogic.Full(staminaSettings);
             // Só o dono lê os controles; liga em OnStartClient.
             if (_input != null)
@@ -187,6 +190,9 @@ namespace ZombieSurvival.Player
             bool wasCrouching = _state.Crouching;
             // Peso carregado (Sistema 3): mais lento, gasta mais stamina, sobrecarregado não corre/pula.
             CarryModifiers carry = _inventory != null ? _inventory.Carry : CarryModifiers.None;
+            // Frio (Sistema 10): correr e pular cansam mais.
+            if (_temperature != null)
+                carry.StaminaCostMultiplier *= _temperature.StaminaCostMultiplier;
             Vector3 displacement = MovementLogic.Step(ref _state, cmd, settings, staminaSettings, carry, CanStandUp(), delta);
             if (wasCrouching != _state.Crouching)
                 ApplyBodyHeight();

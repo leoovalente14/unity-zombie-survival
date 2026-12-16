@@ -36,6 +36,7 @@ namespace ZombieSurvival.EditorTools
             public LootTable LootCidade;
             public LootTable LootHospital;
             public LootTable LootMilitar;
+            public LootTable LootRoupas;
             public ZombieController ZumbiComum;
             public ZombieController ZumbiCorredor;
             public ZombieController ZumbiChefe;
@@ -88,6 +89,15 @@ namespace ZombieSurvival.EditorTools
             Item("mochila_militar", "Mochila militar", "MOCHILA G", ItemCategory.Mochila, 3, 4, 1.5f, 1, new Color(0.3f, 0.35f, 0.2f), "Espaço 7x6.",
                 d => { d.backpackWidth = 7; d.backpackHeight = 6; });
 
+            // Roupas (Sistema 10): "warmth" = quantos °C esquentam no frio.
+            void Clothing(string id, string name, string shortName, ClothingSlot slot, float warmth, int w, int h, float kg, Color color, string description) =>
+                Item(id, name, shortName, ItemCategory.Roupa, w, h, kg, 1, color, description, d => { d.clothingSlot = slot; d.warmth = warmth; });
+            Clothing("gorro", "Gorro de lã", "GORRO", ClothingSlot.Cabeca, 3f, 1, 1, 0.2f, new Color(0.7f, 0.25f, 0.25f), "Esquenta a cabeça.");
+            Clothing("jaqueta", "Jaqueta", "JAQUETA", ClothingSlot.Tronco, 7f, 2, 2, 1.2f, new Color(0.35f, 0.4f, 0.5f), "Agasalho leve.");
+            Clothing("casaco_inverno", "Casaco de inverno", "CASACO", ClothingSlot.Tronco, 13f, 2, 3, 2.5f, new Color(0.2f, 0.3f, 0.45f), "Muito quente. No calor incomoda.");
+            Clothing("calca_jeans", "Calça jeans", "JEANS", ClothingSlot.Pernas, 3f, 2, 2, 0.8f, new Color(0.25f, 0.35f, 0.6f), "Calça comum.");
+            Clothing("calca_termica", "Calça térmica", "TÉRMICA", ClothingSlot.Pernas, 6f, 2, 2, 1.0f, new Color(0.3f, 0.3f, 0.3f), "Calça para o frio.");
+
             r.Database = GetOrCreateAsset<ItemDatabase>(DataFolder + "/ItemDatabase.asset");
             List<ItemDefinition> all = new List<ItemDefinition>(r.Database.Items);
             foreach (ItemDefinition d in items.Values)
@@ -115,12 +125,26 @@ namespace ZombieSurvival.EditorTools
                 EditorUtility.SetDirty(s);
             }
 
+            if (r.InventorySettings.debugClothes == null || r.InventorySettings.debugClothes.Count == 0)
+            {
+                r.InventorySettings.debugClothes = new List<ItemDefinition> { items["gorro"], items["jaqueta"], items["calca_jeans"], items["casaco_inverno"] };
+                EditorUtility.SetDirty(r.InventorySettings);
+            }
+
             // ---------------------------------------------------------- Loot
             r.LootCidade = GetOrCreateLoot("Loot_Cidade", new[]
             {
                 Entry(items["lata_feijao"], 5, 1, 1), Entry(items["garrafa_agua"], 5, 1, 1), Entry(items["bandagem"], 3, 1, 3),
                 Entry(items["madeira"], 4, 2, 5), Entry(items["pedra"], 3, 1, 4), Entry(items["taco"], 1.5f, 1, 1),
                 Entry(items["faca"], 1.5f, 1, 1), Entry(items["mochila_pequena"], 1.5f, 1, 1), Entry(items["sucata_metal"], 1, 1, 2),
+            });
+            // Roupas aparecem nas casas da cidade (tabelas antigas ganham as linhas que faltam).
+            AddMissing(r.LootCidade, Entry(items["gorro"], 1.5f, 1, 1), Entry(items["jaqueta"], 1.5f, 1, 1), Entry(items["calca_jeans"], 1.5f, 1, 1),
+                Entry(items["casaco_inverno"], 0.7f, 1, 1), Entry(items["calca_termica"], 0.7f, 1, 1));
+            r.LootRoupas = GetOrCreateLoot("Loot_Roupas", new[]
+            {
+                Entry(items["gorro"], 2, 1, 1), Entry(items["jaqueta"], 2, 1, 1), Entry(items["casaco_inverno"], 1, 1, 1),
+                Entry(items["calca_jeans"], 2, 1, 1), Entry(items["calca_termica"], 1, 1, 1),
             });
             r.LootHospital = GetOrCreateLoot("Loot_Hospital", new[]
             {
@@ -225,6 +249,20 @@ namespace ZombieSurvival.EditorTools
             table.entries = new List<LootTable.Entry>(entries);
             EditorUtility.SetDirty(table);
             return table;
+        }
+
+        private static void AddMissing(LootTable table, params LootTable.Entry[] entries)
+        {
+            bool changed = false;
+            foreach (LootTable.Entry e in entries)
+            {
+                if (e.item == null || table.entries.Exists(x => x.item == e.item))
+                    continue;
+                table.entries.Add(e);
+                changed = true;
+            }
+            if (changed)
+                EditorUtility.SetDirty(table);
         }
 
         private static ZombieDefinition GetOrCreateZombie(string name, Action<ZombieDefinition> init)

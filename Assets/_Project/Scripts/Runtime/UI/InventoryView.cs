@@ -61,6 +61,8 @@ namespace ZombieSurvival.UI
         private Text _backpackTitle;
         private Text _backpackGridTitle;
         private RectTransform _slotBox;
+        private Text _clothingTitle;
+        private readonly RectTransform[] _clothingBoxes = new RectTransform[3];
         private RectTransform _itemsLayer;
         private Image _ghost;
         private Text _ghostLabel;
@@ -259,7 +261,19 @@ namespace ZombieSurvival.UI
 
             UiFactory.Text("Titulo_Bolsos", _window, new Vector2(leftX, 84f), new Vector2(300f, 22f), 16, TextAnchor.UpperLeft).text = "Bolsos";
             _backpackTitle = UiFactory.Text("Titulo_Mochila", _window, new Vector2(leftX, 250f), new Vector2(320f, 22f), 16, TextAnchor.UpperLeft);
-            _slotBox = UiFactory.Image("Espaco_Mochila", _window, new Vector2(leftX, 275f), new Vector2(4 * cellSize, 4 * cellSize), new Color(1f, 1f, 1f, 0.05f)).rectTransform;
+            _slotBox = UiFactory.Image("Espaco_Mochila", _window, new Vector2(leftX, 275f), new Vector2(3 * cellSize, 3 * cellSize), new Color(1f, 1f, 1f, 0.05f)).rectTransform;
+
+            // Roupas vestidas (Sistema 10): cabeça, tronco e pernas.
+            _clothingTitle = UiFactory.Text("Titulo_Roupas", _window, new Vector2(leftX, 436f), new Vector2(pocketsW, 22f), 16, TextAnchor.UpperLeft);
+            float boxSize = 1.8f * cellSize;
+            float gap = (pocketsW - 3 * boxSize) / 2f;
+            for (int i = 0; i < 3; i++)
+            {
+                Vector2 pos = new Vector2(leftX + i * (boxSize + gap), 462f);
+                _clothingBoxes[i] = UiFactory.Image("Espaco_Roupa_" + i, _window, pos, new Vector2(boxSize, boxSize), new Color(1f, 1f, 1f, 0.05f)).rectTransform;
+                UiFactory.Text("Nome", _clothingBoxes[i], new Vector2(4f, boxSize - 20f), new Vector2(boxSize - 8f, 18f), 12, TextAnchor.LowerCenter,
+                    new Color(1f, 1f, 1f, 0.35f)).text = InventoryText.SlotName(InventoryModel.ClothingSlots[i]);
+            }
             _backpackGridTitle = UiFactory.Text("Titulo_ConteudoMochila", _window, new Vector2(rightX, 84f), new Vector2(gridW, 22f), 16, TextAnchor.UpperLeft);
 
             _pockets = new GridArea { Container = ContainerId.Pockets, Origin = new Vector2(leftX, 110f) };
@@ -276,7 +290,7 @@ namespace ZombieSurvival.UI
 
             UiFactory.Text("Ajuda", _window, new Vector2(Pad, size.y - 76f), new Vector2(lootX - Pad * 2, 70f), 14, TextAnchor.UpperLeft,
                 new Color(0.75f, 0.75f, 0.75f)).text =
-                "Arrastar: mover   |   R (arrastando): girar   |   Clique direito: comer/beber/curar, segurar arma, vestir mochila\n" +
+                "Arrastar: mover   |   R (arrastando): girar   |   Clique direito: comer/beber/curar, segurar arma, vestir mochila/roupa\n" +
                 "Soltar em cima de item igual: juntar pilha   |   Soltar fora da janela: largar no chão\n" +
                 "Ctrl+clique: passar o item entre o inventário e o armário/chão";
 
@@ -315,13 +329,7 @@ namespace ZombieSurvival.UI
                 DrawGrid(ref _backpack, model.BackpackGrid);
 
                 // Mochila no espaço dela, encolhida para caber no quadro.
-                Vector2 slot = _slotBox.sizeDelta;
-                Vector2Int fp = InventoryGrid.Footprint(backpack.Definition, false);
-                float scale = Mathf.Min(1f, slot.x / (fp.x * cellSize), slot.y / (fp.y * cellSize));
-                Vector2 itemSize = new Vector2(fp.x, fp.y) * cellSize * scale;
-                Vector2 slotPos = new Vector2(_slotBox.anchoredPosition.x, -_slotBox.anchoredPosition.y);
-                Rect area = new Rect(slotPos + (slot - itemSize) * 0.5f, itemSize);
-                DrawItem(backpack, ContainerId.BackpackSlot, area, model.HeldUid);
+                DrawInBox(backpack, ContainerId.BackpackSlot, _slotBox, model.HeldUid);
             }
             else
             {
@@ -331,7 +339,28 @@ namespace ZombieSurvival.UI
                     _backpack.Root.gameObject.SetActive(false);
             }
 
+            float warmth = model.ClothingWarmth;
+            _clothingTitle.text = warmth > 0f ? $"Roupas  <color=#ffb070>(+{warmth:0} °C no frio)</color>" : "Roupas  <color=#888888>(nenhuma)</color>";
+            for (int i = 0; i < _clothingBoxes.Length; i++)
+            {
+                ItemInstance c = model.GetClothing(InventoryModel.ClothingSlots[i]);
+                if (c != null)
+                    DrawInBox(c, ContainerId.Clothing, _clothingBoxes[i], model.HeldUid);
+            }
+
             DrawLoot();
+        }
+
+        /// <summary>Desenha um item dentro de um quadro (mochila/roupa), encolhido para caber.</summary>
+        private void DrawInBox(ItemInstance item, ContainerId container, RectTransform box, int heldUid)
+        {
+            Vector2 slot = box.sizeDelta;
+            Vector2Int fp = InventoryGrid.Footprint(item.Definition, false);
+            float scale = Mathf.Min(1f, slot.x / (fp.x * cellSize), slot.y / (fp.y * cellSize));
+            Vector2 itemSize = new Vector2(fp.x, fp.y) * cellSize * scale;
+            Vector2 slotPos = new Vector2(box.anchoredPosition.x, -box.anchoredPosition.y);
+            Rect area = new Rect(slotPos + (slot - itemSize) * 0.5f, itemSize);
+            DrawItem(item, container, area, heldUid);
         }
 
         private void DrawGrid(ref GridArea area, InventoryGrid grid)
@@ -695,6 +724,20 @@ namespace ZombieSurvival.UI
                 return !_dragFromLoot || model.Backpack == null ? DropKind.Equip : DropKind.Invalid;
             }
 
+            for (int i = 0; i < _clothingBoxes.Length; i++)
+            {
+                RectTransform box = _clothingBoxes[i];
+                Rect boxRect = new Rect(new Vector2(box.anchoredPosition.x, -box.anchoredPosition.y), box.sizeDelta);
+                if (!boxRect.Contains(p))
+                    continue;
+                ClothingSlot slot = InventoryModel.ClothingSlots[i];
+                target = ContainerId.Clothing;
+                x = (int)slot;
+                if (!_dragDef.IsClothing || _dragDef.clothingSlot != slot)
+                    return DropKind.Invalid;
+                return !_dragFromLoot || model.GetClothing(slot) == null ? DropKind.Equip : DropKind.Invalid;
+            }
+
             foreach (GridArea area in new[] { _pockets, _backpack })
             {
                 if (area.Width <= 0)
@@ -738,7 +781,7 @@ namespace ZombieSurvival.UI
                 {
                     case DropKind.Place: _looting.RequestTake(_dragUid, target, x, y, _dragRotated); break;
                     case DropKind.Merge: _looting.RequestTakeToStack(_dragUid, mergeUid); break;
-                    case DropKind.Equip: _looting.RequestTake(_dragUid, ContainerId.BackpackSlot, 0, 0, false); break;
+                    case DropKind.Equip: _looting.RequestTake(_dragUid, target, x, 0, false); break;
                     case DropKind.LootPlace: _looting.RequestMoveInLoot(_dragUid, x, y, _dragRotated); break;
                     case DropKind.Invalid: ShowMessage("Não cabe aí"); break;
                 }
@@ -749,7 +792,7 @@ namespace ZombieSurvival.UI
                 {
                     case DropKind.Place: _inventory.RequestMove(_dragUid, target, x, y, _dragRotated); break;
                     case DropKind.Merge: _inventory.RequestMerge(_dragUid, mergeUid); break;
-                    case DropKind.Equip: _inventory.RequestMove(_dragUid, ContainerId.BackpackSlot, 0, 0, false); break;
+                    case DropKind.Equip: _inventory.RequestMove(_dragUid, target, x, 0, false); break;
                     case DropKind.Drop: _inventory.RequestDrop(_dragUid); break;
                     case DropKind.LootPlace: _looting.RequestPut(_dragUid, x, y, _dragRotated); break;
                     case DropKind.LootMerge: _looting.RequestPutToStack(_dragUid, mergeUid); break;
@@ -842,6 +885,7 @@ namespace ZombieSurvival.UI
                     use = d.IsConsumable ? "Clique direito: usar"
                         : d.IsMeleeWeapon ? (item.Uid == _inventory.Model.HeldUid ? "Clique direito: guardar arma" : "Clique direito: segurar")
                         : d.IsBackpack && h.Container != ContainerId.BackpackSlot ? "Clique direito: vestir"
+                        : d.IsClothing ? (h.Container == ContainerId.Clothing ? "Clique direito: tirar" : "Clique direito: vestir")
                         : string.Empty;
                     if (LootOpen)
                     {
@@ -856,6 +900,7 @@ namespace ZombieSurvival.UI
                 if (d.heal > 0f) effects += $" +{d.heal:0} vida";
                 if (d.IsMeleeWeapon) effects += $" dano {d.meleeDamage:0}";
                 if (d.IsBackpack) effects += $" espaço {d.backpackWidth}x{d.backpackHeight}";
+                if (d.IsClothing) effects += $" {InventoryText.SlotName(d.clothingSlot).ToLowerInvariant()}, +{d.warmth:0} °C no frio";
 
                 _tooltip.text = $"<b>{d.displayName}</b>{(count > 1 ? " x" + count : "")}\n" +
                                 $"{d.width}x{d.height}  |  {weight:0.00} kg{effects}\n" +
