@@ -17,7 +17,7 @@ MonoBehaviour:
   scale: 1.6
   isBoss: 1
   maxHealth: 400
-  walkSpeed: 1
+  walkSpeed: 0.5
   chaseSpeed: 3.2
   sightRange: 22
   fieldOfView: 120

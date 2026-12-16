@@ -169,7 +169,7 @@ namespace ZombieSurvival.EditorTools
                 z.color = new Color(0.75f, 0.7f, 0.25f);
                 z.scale = 0.9f;
                 z.maxHealth = 60f;
-                z.walkSpeed = 1.6f;
+                z.walkSpeed = 0.8f;
                 z.chaseSpeed = 6.2f;
                 z.attackDamage = 8f;
                 z.attackCooldown = 0.9f;
@@ -182,7 +182,7 @@ namespace ZombieSurvival.EditorTools
                 z.scale = 1.6f;
                 z.isBoss = true;
                 z.maxHealth = 400f;
-                z.walkSpeed = 1.0f;
+                z.walkSpeed = 0.5f;
                 z.chaseSpeed = 3.2f;
                 z.attackRange = 2.4f;
                 z.attackDamage = 30f;
@@ -200,9 +200,13 @@ namespace ZombieSurvival.EditorTools
                 GetOrCreateMaterial("M_Armario", new Color(0.5f, 0.33f, 0.2f)), GetOrCreateMaterial("M_Armario_Porta", new Color(0.35f, 0.22f, 0.12f)));
             r.CaixaPrefab = CreateContainerPrefab("Caixa_Militar", new Vector3(1.4f, 0.7f, 0.8f),
                 GetOrCreateMaterial("M_Caixa_Militar", new Color(0.3f, 0.38f, 0.22f)), GetOrCreateMaterial("M_Caixa_Militar_Tampa", new Color(0.2f, 0.26f, 0.15f)));
-            r.ZumbiComum = CreateZombiePrefab("Zumbi_Comum", comum, zombieMat, eyeMat);
-            r.ZumbiCorredor = CreateZombiePrefab("Zumbi_Corredor", corredor, zombieMat, eyeMat);
-            r.ZumbiChefe = CreateZombiePrefab("Zumbi_Chefe", chefe, zombieMat, eyeMat);
+            // Modelo 3D animado (Art/Models/Zumbi). Se não estiver no projeto, usa o boneco de formas simples.
+            bool hasModel = ZombieModelAssets.TryPrepare(out ZombieModelAssets.Parts model);
+            if (!hasModel)
+                Debug.LogWarning("[Zombie Survival] Modelo do zumbi não encontrado; usando o boneco simples.");
+            r.ZumbiComum = CreateZombiePrefab("Zumbi_Comum", comum, zombieMat, eyeMat, hasModel, model);
+            r.ZumbiCorredor = CreateZombiePrefab("Zumbi_Corredor", corredor, zombieMat, eyeMat, hasModel, model);
+            r.ZumbiChefe = CreateZombiePrefab("Zumbi_Chefe", chefe, zombieMat, eyeMat, hasModel, model);
 
             r.NetworkPrefabs = new List<NetworkObject>
             {
@@ -355,7 +359,8 @@ namespace ZombieSurvival.EditorTools
             }
         }
 
-        private static ZombieController CreateZombiePrefab(string name, ZombieDefinition def, Material bodyMat, Material eyeMat)
+        private static ZombieController CreateZombiePrefab(string name, ZombieDefinition def, Material bodyMat, Material eyeMat,
+            bool useModel, ZombieModelAssets.Parts model)
         {
             float s = def.scale;
             GameObject root = new GameObject(name);
@@ -379,6 +384,22 @@ namespace ZombieSurvival.EditorTools
 
                 GameObject visual = new GameObject("Visual");
                 visual.transform.SetParent(root.transform, false);
+
+                if (useModel)
+                {
+                    ZombieAnimator za = ZombieModelAssets.AddModel(model, root, visual.transform, s, out Renderer skin);
+                    SetSerialized(zc, "definition", def);
+                    SetSerialized(zc, "bodyRenderer", skin);
+                    SetSerialized(zc, "visualRoot", visual.transform);
+                    SetSerialized(zc, "modelAnimator", za);
+                    SerializedObject so = new SerializedObject(zc);
+                    so.FindProperty("colorTint").floatValue = 0.3f; // só um tom da cor do tipo por cima da textura
+                    so.ApplyModifiedPropertiesWithoutUndo();
+
+                    EnsureFolder(PrefabsFolder);
+                    GameObject savedModel = PrefabUtility.SaveAsPrefabAsset(root, PrefabsFolder + "/" + name + ".prefab");
+                    return savedModel.GetComponent<ZombieController>();
+                }
 
                 GameObject body = GameObject.CreatePrimitive(PrimitiveType.Capsule);
                 body.name = "Corpo";

@@ -19,7 +19,7 @@ namespace ZombieSurvival.Zombies
         [Min(1f)] public float maxHealth = 100f;
 
         [Header("Movimento (m/s)")]
-        [Min(0.1f)] public float walkSpeed = 1.2f;
+        [Min(0.1f)] public float walkSpeed = 0.6f;
         [Min(0.1f)] public float chaseSpeed = 4.2f;
 
         [Header("Sentidos")]
@@ -39,6 +39,12 @@ namespace ZombieSurvival.Zombies
         [Range(0.1f, 1f)] public float nightSightMultiplier = 0.6f;
         [Tooltip("À noite corre esta vez mais rápido ao perseguir. 1 = igual ao dia.")]
         [Range(0.5f, 2f)] public float nightChaseSpeedMultiplier = 1.15f;
+
+        [Header("Grito")]
+        [Tooltip("Segundos parado gritando quando vê o jogador, antes de correr atrás. 0 = não grita.")]
+        [Min(0f)] public float screamSeconds = 1.6f;
+        [Tooltip("Depois de gritar, só grita de novo depois deste tempo (s).")]
+        [Min(0f)] public float screamCooldown = 12f;
 
         [Header("Ataque")]
         [Min(0.5f)] public float attackRange = 1.6f;
