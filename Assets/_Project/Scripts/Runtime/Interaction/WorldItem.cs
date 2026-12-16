@@ -112,6 +112,35 @@ namespace ZombieSurvival.Interaction
             }
         }
 
+        /// <summary>
+        /// (Servidor) Tira unidades de UMA pilha deste item no chão (usado pela aba "Chão" do inventário).
+        /// Confere se a pilha ainda é o item esperado (outro jogador pode ter pego antes). Devolve quantas saíram.
+        /// </summary>
+        public int ServerTakeFromStack(int index, string itemId, int count)
+        {
+            if (!IsServerInitialized || index < 0 || index >= _stacks.Count || _stacks[index].ItemId != itemId || count <= 0)
+                return 0;
+
+            ItemStackData stack = _stacks[index];
+            int taken = Mathf.Min(count, stack.Count);
+            stack.Count -= taken;
+            if (stack.Count <= 0)
+                _stacks.RemoveAt(index);
+            else
+                _stacks[index] = stack;
+
+            if (_stacks.Count == 0)
+            {
+                ServerEmptied?.Invoke(this);
+                Despawn();
+            }
+            else
+            {
+                UpdateSyncedInfo();
+            }
+            return taken;
+        }
+
         private void UpdateSyncedInfo()
         {
             if (_isBag.Value)

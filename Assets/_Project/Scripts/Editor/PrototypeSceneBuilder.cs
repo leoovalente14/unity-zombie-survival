@@ -58,7 +58,7 @@ namespace ZombieSurvival.EditorTools
         private const string HelpInventory =
             "<b>INVENTÁRIO</b>\nTab/I abrir  |  F6 kit de itens  |  F7 mochila\nF8 sucata pesada (6 kg)  |  F9 esvaziar\n";
         private const string HelpLoot =
-            "<b>LOOT</b>\nE pegar item na mira\nCinza = cidade, branco = hospital, verde = militar\n";
+            "<b>LOOT</b>\nE pegar item na mira  |  E no armário: abrir\nArmário: itens são identificados aos poucos\nTab: aba Chão (itens no chão e mesas)\nCinza = cidade, branco = hospital, verde = militar\n";
         private const string HelpZombies =
             "<b>ZUMBIS</b>\nClique = golpe (segure uma arma: clique direito nela)\nZ zumbi na frente  |  X chefe na frente\nF10 barulho alto  |  C agachar = silencioso\n";
         private const string HelpSave =
@@ -117,6 +117,18 @@ namespace ZombieSurvival.EditorTools
             LootTable lootHospital = LoadLoot("Loot_Hospital");
             LootTable lootMilitar = LoadLoot("Loot_Militar");
             GameObject lootRoot = loot ? new GameObject("Loot") : null;
+            LootContainer armario = loot ? LoadPrefab<LootContainer>("Armario") : null;
+            LootContainer caixa = loot ? LoadPrefab<LootContainer>("Caixa_Militar") : null;
+            WorldItem worldItem = loot ? LoadPrefab<WorldItem>("ItemNoChao") : null;
+            Material table = GetOrCreateMaterial("M_Mesa", new Color(0.6f, 0.45f, 0.3f));
+
+            if (loot)
+            {
+                // Perto do nascimento, para testar rápido: um armário (de frente para o jogador) e uma mesa com itens.
+                ContainerPoint(lootRoot, "Armário", new Vector3(3f, 0f, -20f), 180f, armario, lootCidade, 5, 5, 3, 5, 60f);
+                Table(level, lootRoot, new Vector3(-3f, 0f, -20f), table, lootCidade, worldItem, 2);
+                LootPoint(lootRoot, new Vector3(-1f, 0f, -21.5f), lootCidade, worldItem, 30f);
+            }
 
             if (loot || zombies)
             {
@@ -128,8 +140,10 @@ namespace ZombieSurvival.EditorTools
                     House($"Casa_{i + 1}", level, houses[i], new Vector2(8f, 7f), wall);
                     if (loot)
                     {
-                        LootPoint(lootRoot, houses[i] + new Vector3(-2f, 0f, 1.5f), lootCidade, proto.WorldItemPrefab, 45f);
-                        LootPoint(lootRoot, houses[i] + new Vector3(2f, 0f, 1.5f), lootCidade, proto.WorldItemPrefab, 45f);
+                        LootPoint(lootRoot, houses[i] + new Vector3(-2f, 0f, 1.5f), lootCidade, worldItem, 45f);
+                        LootPoint(lootRoot, houses[i] + new Vector3(2f, 0f, 1.5f), lootCidade, worldItem, 45f);
+                        ContainerPoint(lootRoot, "Armário", houses[i] + new Vector3(-2.5f, 0f, 3f), 180f, armario, lootCidade, 5, 5, 2, 4, 120f);
+                        Table(level, lootRoot, houses[i] + new Vector3(2.5f, 0f, -1.2f), table, lootCidade, worldItem, 1);
                     }
                 }
 
@@ -139,7 +153,9 @@ namespace ZombieSurvival.EditorTools
                 if (loot)
                 {
                     for (int i = 0; i < 6; i++)
-                        LootPoint(lootRoot, new Vector3(36f + (i % 2) * 8f, 0f, 4f + (i / 2) * 5f), lootHospital, proto.WorldItemPrefab, 60f);
+                        LootPoint(lootRoot, new Vector3(36f + (i % 2) * 8f, 0f, 4f + (i / 2) * 5f), lootHospital, worldItem, 60f);
+                    ContainerPoint(lootRoot, "Armário de remédios", new Vector3(36f, 0f, 18.5f), 180f, armario, lootHospital, 5, 4, 2, 4, 150f);
+                    ContainerPoint(lootRoot, "Armário de remédios", new Vector3(44f, 0f, 18.5f), 180f, armario, lootHospital, 5, 4, 2, 4, 150f);
                 }
 
                 // Área militar: muro com caixas a oeste (loot melhor, mais perigoso).
@@ -152,7 +168,9 @@ namespace ZombieSurvival.EditorTools
                 if (loot)
                 {
                     for (int i = 0; i < 6; i++)
-                        LootPoint(lootRoot, new Vector3(-50f + (i % 3) * 7f, 0f, 6f + (i / 3) * 12f), lootMilitar, proto.WorldItemPrefab, 90f);
+                        LootPoint(lootRoot, new Vector3(-50f + (i % 3) * 7f, 0f, 6f + (i / 3) * 12f), lootMilitar, worldItem, 90f);
+                    ContainerPoint(lootRoot, "Caixa militar", new Vector3(-36f, 0f, 20f), 180f, caixa, lootMilitar, 6, 4, 2, 3, 180f);
+                    ContainerPoint(lootRoot, "Caixa militar", new Vector3(-44f, 0f, 3f), 0f, caixa, lootMilitar, 6, 4, 2, 3, 180f);
                 }
             }
 
@@ -221,6 +239,55 @@ namespace ZombieSurvival.EditorTools
 
             EditorSceneManager.SaveScene(scene, scenePath);
             AddSceneToBuild(scenePath);
+        }
+
+        private static T LoadPrefab<T>(string name) where T : Component
+        {
+            GameObject go = AssetDatabase.LoadAssetAtPath<GameObject>(PrefabsFolder + "/" + name + ".prefab");
+            T comp = go != null ? go.GetComponent<T>() : null;
+            if (comp == null)
+                Debug.LogWarning($"[Zombie Survival] Prefab '{name}' não encontrado em Prefabs.");
+            return comp;
+        }
+
+        /// <summary>Ponto onde nasce um armário/caixa de rede. yaw = para onde a frente aponta.</summary>
+        private static void ContainerPoint(GameObject parent, string title, Vector3 position, float yaw, LootContainer prefab, LootTable table,
+            int width, int height, int minRolls, int maxRolls, float respawn)
+        {
+            GameObject go = new GameObject("Ponto_" + title.Replace(' ', '_'));
+            go.transform.SetParent(parent.transform, false);
+            go.transform.SetPositionAndRotation(position, Quaternion.Euler(0f, yaw, 0f));
+            LootContainerPoint p = go.AddComponent<LootContainerPoint>();
+            SerializedObject so = new SerializedObject(p);
+            so.FindProperty("prefab").objectReferenceValue = prefab;
+            so.FindProperty("title").stringValue = title;
+            so.FindProperty("width").intValue = width;
+            so.FindProperty("height").intValue = height;
+            so.FindProperty("table").objectReferenceValue = table;
+            so.FindProperty("minRolls").intValue = minRolls;
+            so.FindProperty("maxRolls").intValue = maxRolls;
+            so.FindProperty("respawnSeconds").floatValue = respawn;
+            so.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        /// <summary>Mesa simples com pontos de loot em cima (os itens caem no tampo).</summary>
+        private static void Table(GameObject level, GameObject lootRoot, Vector3 position, Material mat, LootTable table, WorldItem prefab, int points)
+        {
+            const float h = 0.8f;
+            GameObject mesa = new GameObject("Mesa");
+            mesa.transform.SetParent(level.transform, false);
+            mesa.transform.position = position;
+            Block("Tampo", mesa, position + new Vector3(0f, h - 0.04f, 0f), new Vector3(1.6f, 0.08f, 0.9f), Vector3.zero, mat);
+            for (int i = 0; i < 4; i++)
+            {
+                float x = (i % 2 == 0 ? -1f : 1f) * 0.7f, z = (i < 2 ? -1f : 1f) * 0.35f;
+                Block("Perna", mesa, position + new Vector3(x, (h - 0.08f) * 0.5f, z), new Vector3(0.08f, h - 0.08f, 0.08f), Vector3.zero, mat);
+            }
+            for (int i = 0; i < points; i++)
+            {
+                float x = points == 1 ? 0f : -0.4f + i * 0.8f / (points - 1);
+                LootPoint(lootRoot, position + new Vector3(x, h + 0.3f, 0f), table, prefab, 45f);
+            }
         }
 
         private static LootTable LoadLoot(string name)
