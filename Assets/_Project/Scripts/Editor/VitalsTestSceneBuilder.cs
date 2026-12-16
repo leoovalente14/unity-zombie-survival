@@ -118,7 +118,7 @@ namespace ZombieSurvival.EditorTools
 
         // ------------------------------------------------------------------ HUD
 
-        private static void CreateHud()
+        internal static GameObject CreateHud()
         {
             Font font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
 
@@ -184,6 +184,7 @@ namespace ZombieSurvival.EditorTools
             so.FindProperty("timeScaleLabel").objectReferenceValue = timeLabel;
             so.FindProperty("debugHelp").objectReferenceValue = help.gameObject;
             so.ApplyModifiedPropertiesWithoutUndo();
+            return canvasGo;
         }
 
         private static HudBar CreateBar(Transform parent, string name, string title, Color color, int row, Font font)

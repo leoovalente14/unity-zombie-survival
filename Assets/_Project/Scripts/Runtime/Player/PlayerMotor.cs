@@ -1,7 +1,10 @@
+using FishNet.Connection;
+using FishNet.Object;
 using FishNet.Object.Prediction;
 using FishNet.Transporting;
 using FishNet.Utility.Template;
 using UnityEngine;
+using ZombieSurvival.Items;
 using ZombieSurvival.Vitals;
 
 namespace ZombieSurvival.Player
@@ -72,6 +75,7 @@ namespace ZombieSurvival.Player
         private CharacterController _controller;
         private PlayerInputReader _input;
         private PlayerVitals _vitals;
+        private PlayerInventory _inventory;
         private MotorState _state;
 
         private void Awake()
@@ -79,6 +83,7 @@ namespace ZombieSurvival.Player
             _controller = GetComponent<CharacterController>();
             _input = GetComponent<PlayerInputReader>();
             _vitals = GetComponent<PlayerVitals>();
+            _inventory = GetComponent<PlayerInventory>();
             _state.Stamina = StaminaLogic.Full(staminaSettings);
             // Só o dono lê os controles; liga em OnStartClient.
             if (_input != null)
@@ -180,7 +185,9 @@ namespace ZombieSurvival.Player
             transform.rotation = Quaternion.Euler(0f, cmd.Yaw, 0f);
 
             bool wasCrouching = _state.Crouching;
-            Vector3 displacement = MovementLogic.Step(ref _state, cmd, settings, staminaSettings, CanStandUp(), delta);
+            // Peso carregado (Sistema 3): mais lento, gasta mais stamina, sobrecarregado não corre/pula.
+            CarryModifiers carry = _inventory != null ? _inventory.Carry : CarryModifiers.None;
+            Vector3 displacement = MovementLogic.Step(ref _state, cmd, settings, staminaSettings, carry, CanStandUp(), delta);
             if (wasCrouching != _state.Crouching)
                 ApplyBodyHeight();
 
@@ -201,6 +208,29 @@ namespace ZombieSurvival.Player
             _controller.enabled = false;
             transform.SetPositionAndRotation(rd.Position, Quaternion.Euler(0f, rd.Yaw, 0f));
             _controller.enabled = true;
+        }
+
+        /// <summary>
+        /// Leva o jogador para outro lugar (renascer, carregar save). Só o servidor decide;
+        /// o cliente recebe a posição nova pela correção normal (Reconcile) e o ângulo da câmera por TargetRpc.
+        /// </summary>
+        [Server]
+        public void ServerTeleport(Vector3 position, float yaw)
+        {
+            _state.Velocity = Vector3.zero;
+            _state.Stamina = StaminaLogic.Full(staminaSettings);
+            _controller.enabled = false;
+            transform.SetPositionAndRotation(position, Quaternion.Euler(0f, yaw, 0f));
+            _controller.enabled = true;
+            if (Owner.IsValid)
+                TargetSetLook(Owner, yaw);
+        }
+
+        [TargetRpc]
+        private void TargetSetLook(NetworkConnection conn, float yaw)
+        {
+            if (_input != null)
+                _input.SetLook(yaw, 0f);
         }
 
         /// <summary>Ajusta a cápsula de colisão para a altura de pé ou agachado (os pés ficam no lugar).</summary>

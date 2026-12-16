@@ -1,0 +1,448 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace ZombieSurvival.Items
+{
+    /// <summary>Onde um item está no inventário do jogador.</summary>
+    public enum ContainerId : byte
+    {
+        /// <summary>Bolsos (grade fixa, sempre existe).</summary>
+        Pockets,
+        /// <summary>Espaço da mochila vestida (1 item).</summary>
+        BackpackSlot,
+        /// <summary>Grade dentro da mochila vestida.</summary>
+        Backpack,
+    }
+
+    /// <summary>Resultado de uma ação no inventário (a UI mostra o motivo quando falha).</summary>
+    public enum InventoryResult : byte
+    {
+        Ok,
+        ItemNaoEncontrado,
+        SemEspaco,
+        PesadoDemais,
+        MochilaNaoVazia,
+        NaoEMochila,
+        SemMochila,
+        DestinoInvalido,
+        NaoConsumivel,
+        NaoEmpilha,
+        NaoEArma,
+        Morto,
+    }
+
+    /// <summary>Um item na "foto" do inventário que o servidor envia ao dono.</summary>
+    [System.Serializable]
+    public struct InventoryItemData
+    {
+        public int Uid;
+        public string ItemId;
+        public int Count;
+        public ContainerId Container;
+        public byte X;
+        public byte Y;
+        public bool Rotated;
+    }
+
+    /// <summary>"Foto" completa do inventário (servidor -> dono). No futuro, também é o que vai no salvamento.</summary>
+    [System.Serializable]
+    public struct InventorySnapshot
+    {
+        public InventoryItemData[] Items;
+        /// <summary>Uid da arma na mão (0 = mãos livres).</summary>
+        public int HeldUid;
+    }
+
+    /// <summary>
+    /// Inventário do jogador em C# puro (sem rede, sem tela), fácil de testar:
+    /// bolsos (grade fixa) + mochila vestida (a grade dela depende do modelo da mochila).
+    ///
+    /// Regras:
+    /// - Itens ocupam um retângulo de células e podem ser girados.
+    /// - Itens iguais empilham até maxStack.
+    /// - Há um peso máximo absoluto para pegar coisas (o peso também deixa o jogador lento, ver CarryLogic).
+    /// - Mochila com coisas dentro não pode ser guardada em outra grade nem trocada: esvazie antes.
+    /// </summary>
+    public sealed class InventoryModel
+    {
+        public InventoryGrid Pockets { get; }
+        /// <summary>Mochila vestida (null = sem mochila).</summary>
+        public ItemInstance Backpack { get; private set; }
+        public InventoryGrid BackpackGrid => Backpack?.Contents;
+
+        /// <summary>Arma corpo a corpo na mão (0 = soco). O item continua guardado na grade.</summary>
+        public int HeldUid { get; private set; }
+        public ItemInstance HeldItem => HeldUid != 0 ? Find(HeldUid) : null;
+
+        private int _nextUid = 1;
+
+        public InventoryModel(int pocketsWidth, int pocketsHeight)
+        {
+            Pockets = new InventoryGrid(pocketsWidth, pocketsHeight);
+        }
+
+        public float TotalWeight => Pockets.TotalWeight + (Backpack?.TotalWeight ?? 0f);
+
+        public InventoryGrid GetGrid(ContainerId container)
+        {
+            switch (container)
+            {
+                case ContainerId.Pockets: return Pockets;
+                case ContainerId.Backpack: return BackpackGrid;
+                default: return null;
+            }
+        }
+
+        // ------------------------------------------------------------------ Consultas
+
+        /// <summary>Acha um item pelo número único (bolsos, mochila vestida ou dentro dela).</summary>
+        public ItemInstance Find(int uid, out ContainerId container)
+        {
+            container = ContainerId.BackpackSlot;
+            if (Backpack != null && Backpack.Uid == uid)
+                return Backpack;
+
+            foreach (GridEntry e in Pockets.Entries)
+            {
+                if (e.Item.Uid == uid)
+                {
+                    container = ContainerId.Pockets;
+                    return e.Item;
+                }
+            }
+
+            if (BackpackGrid != null)
+            {
+                foreach (GridEntry e in BackpackGrid.Entries)
+                {
+                    if (e.Item.Uid == uid)
+                    {
+                        container = ContainerId.Backpack;
+                        return e.Item;
+                    }
+                }
+            }
+            return null;
+        }
+
+        public ItemInstance Find(int uid) => Find(uid, out _);
+
+        /// <summary>Quantas unidades deste item o jogador tem no total.</summary>
+        public int CountOf(ItemDefinition def)
+        {
+            int total = 0;
+            if (Backpack != null && Backpack.Definition == def)
+                total += Backpack.Count;
+            foreach (InventoryGrid grid in Grids())
+            {
+                foreach (GridEntry e in grid.Entries)
+                {
+                    if (e.Item.Definition == def)
+                        total += e.Item.Count;
+                }
+            }
+            return total;
+        }
+
+        // ------------------------------------------------------------------ Ações
+
+        /// <summary>
+        /// Coloca itens novos onde couber (primeiro completa pilhas, depois procura espaço; mochila antes dos bolsos).
+        /// Uma mochila sem outra vestida é vestida direto.
+        /// </summary>
+        /// <param name="maxWeight">Peso máximo total (0 = sem limite).</param>
+        /// <returns>Quantas unidades entraram (pode ser menos que o pedido, por espaço ou peso).</returns>
+        public int TryAdd(ItemDefinition def, int count, float maxWeight = 0f)
+        {
+            if (def == null || count <= 0)
+                return 0;
+
+            if (maxWeight > 0f && def.weight > 0f)
+            {
+                int allowed = Mathf.FloorToInt((maxWeight - TotalWeight) / def.weight + 0.0001f);
+                count = Mathf.Min(count, Mathf.Max(0, allowed));
+            }
+
+            int remaining = count;
+
+            // 1) Completa pilhas que já existem.
+            if (def.IsStackable)
+            {
+                foreach (InventoryGrid grid in Grids())
+                {
+                    foreach (GridEntry e in grid.Entries)
+                    {
+                        if (remaining <= 0)
+                            break;
+                        if (e.Item.Definition != def || e.Item.Count >= def.maxStack)
+                            continue;
+                        int moved = Mathf.Min(remaining, def.maxStack - e.Item.Count);
+                        e.Item.Count += moved;
+                        remaining -= moved;
+                    }
+                }
+            }
+
+            // 2) Pilhas novas no primeiro espaço livre.
+            while (remaining > 0)
+            {
+                int amount = Mathf.Min(remaining, def.maxStack);
+                ItemInstance item = new ItemInstance(_nextUid, def, amount);
+
+                bool placed;
+                if (def.IsBackpack && Backpack == null)
+                {
+                    Backpack = item;
+                    placed = true;
+                }
+                else
+                {
+                    placed = (BackpackGrid != null && BackpackGrid.TryAutoPlace(item)) || Pockets.TryAutoPlace(item);
+                }
+
+                if (!placed)
+                    break;
+
+                _nextUid++;
+                remaining -= amount;
+            }
+
+            return count - remaining;
+        }
+
+        /// <summary>Move (e/ou gira) um item para uma posição de uma grade, ou veste uma mochila.</summary>
+        public InventoryResult TryMove(int uid, ContainerId target, int x, int y, bool rotated)
+        {
+            ItemInstance item = Find(uid, out ContainerId from);
+            if (item == null)
+                return InventoryResult.ItemNaoEncontrado;
+
+            if (target == ContainerId.BackpackSlot)
+                return EquipBackpack(item, from);
+
+            InventoryGrid targetGrid = GetGrid(target);
+            if (targetGrid == null)
+                return InventoryResult.SemMochila;
+
+            if (item == Backpack && target == ContainerId.Backpack)
+                return InventoryResult.DestinoInvalido; // mochila dentro dela mesma
+            if (item.HasContents)
+                return InventoryResult.MochilaNaoVazia;
+
+            if (!targetGrid.CanPlace(item.Definition, x, y, rotated, ignore: item))
+                return InventoryResult.SemEspaco;
+
+            RemoveFromContainer(item, from);
+            targetGrid.TryPlace(item, x, y, rotated);
+            return InventoryResult.Ok;
+        }
+
+        /// <summary>Junta a pilha de origem na pilha de destino (mesmo item). O que não couber fica na origem.</summary>
+        public InventoryResult TryMerge(int sourceUid, int targetUid)
+        {
+            if (sourceUid == targetUid)
+                return InventoryResult.DestinoInvalido;
+
+            ItemInstance source = Find(sourceUid, out ContainerId from);
+            ItemInstance target = Find(targetUid);
+            if (source == null || target == null)
+                return InventoryResult.ItemNaoEncontrado;
+            if (source.Definition != target.Definition || !source.Definition.IsStackable)
+                return InventoryResult.NaoEmpilha;
+
+            int free = target.Definition.maxStack - target.Count;
+            if (free <= 0)
+                return InventoryResult.SemEspaco;
+
+            int moved = Mathf.Min(free, source.Count);
+            target.Count += moved;
+            source.Count -= moved;
+            if (source.Count <= 0)
+                RemoveFromContainer(source, from);
+            return InventoryResult.Ok;
+        }
+
+        /// <summary>Gasta 1 unidade de um consumível. Quem chama aplica o efeito (comer/beber/curar).</summary>
+        public InventoryResult TryConsume(int uid, out ItemDefinition consumed)
+        {
+            consumed = null;
+            ItemInstance item = Find(uid, out ContainerId from);
+            if (item == null)
+                return InventoryResult.ItemNaoEncontrado;
+            if (!item.Definition.IsConsumable)
+                return InventoryResult.NaoConsumivel;
+
+            consumed = item.Definition;
+            item.Count--;
+            if (item.Count <= 0)
+                RemoveFromContainer(item, from);
+            return InventoryResult.Ok;
+        }
+
+        /// <summary>Tira o item do inventário (some). No Sistema 4 vai cair no chão em vez de sumir.</summary>
+        public InventoryResult Discard(int uid)
+        {
+            ItemInstance item = Find(uid, out ContainerId from);
+            if (item == null)
+                return InventoryResult.ItemNaoEncontrado;
+            RemoveFromContainer(item, from);
+            return InventoryResult.Ok;
+        }
+
+        /// <summary>Segura a arma (ou guarda, se já estiver na mão).</summary>
+        public InventoryResult ToggleHold(int uid)
+        {
+            ItemInstance item = Find(uid);
+            if (item == null)
+                return InventoryResult.ItemNaoEncontrado;
+            if (!item.Definition.IsMeleeWeapon)
+                return InventoryResult.NaoEArma;
+            HeldUid = HeldUid == uid ? 0 : uid;
+            return InventoryResult.Ok;
+        }
+
+        /// <summary>Todas as pilhas (inclusive a mochila e o que tem dentro), para largar tudo ao morrer.</summary>
+        public List<ItemInstance> AllItems()
+        {
+            List<ItemInstance> list = new List<ItemInstance>();
+            if (Backpack != null)
+                list.Add(Backpack);
+            foreach (InventoryGrid grid in Grids())
+            {
+                foreach (GridEntry e in grid.Entries)
+                    list.Add(e.Item);
+            }
+            return list;
+        }
+
+        public void Clear()
+        {
+            HeldUid = 0;
+            Backpack = null;
+            foreach (GridEntry e in new List<GridEntry>(Pockets.Entries))
+                Pockets.Remove(e.Item);
+        }
+
+        // ------------------------------------------------------------------ Foto (rede / salvamento)
+
+        public InventorySnapshot ToSnapshot()
+        {
+            List<InventoryItemData> list = new List<InventoryItemData>();
+            if (Backpack != null)
+                list.Add(ToData(Backpack, ContainerId.BackpackSlot, 0, 0, false));
+            foreach (GridEntry e in Pockets.Entries)
+                list.Add(ToData(e.Item, ContainerId.Pockets, e.X, e.Y, e.Rotated));
+            if (BackpackGrid != null)
+            {
+                foreach (GridEntry e in BackpackGrid.Entries)
+                    list.Add(ToData(e.Item, ContainerId.Backpack, e.X, e.Y, e.Rotated));
+            }
+            return new InventorySnapshot { Items = list.ToArray(), HeldUid = HeldUid };
+        }
+
+        /// <summary>Recria o inventário a partir de uma foto (o cliente faz isso ao receber do servidor).</summary>
+        public void Load(InventorySnapshot snapshot, ItemDatabase database)
+        {
+            Clear();
+            if (snapshot.Items == null)
+                return;
+
+            int maxUid = 0;
+            // A mochila vem primeiro, porque a grade dela precisa existir antes do que vai dentro.
+            for (int pass = 0; pass < 2; pass++)
+            {
+                foreach (InventoryItemData d in snapshot.Items)
+                {
+                    bool isSlot = d.Container == ContainerId.BackpackSlot;
+                    if (isSlot != (pass == 0))
+                        continue;
+
+                    ItemDefinition def = database != null ? database.Get(d.ItemId) : null;
+                    if (def == null)
+                    {
+                        Debug.LogWarning($"[Inventário] Item desconhecido '{d.ItemId}' (falta no ItemDatabase?).");
+                        continue;
+                    }
+
+                    ItemInstance item = new ItemInstance(d.Uid, def, d.Count);
+                    maxUid = Mathf.Max(maxUid, d.Uid);
+                    if (isSlot)
+                        Backpack = item;
+                    else
+                        GetGrid(d.Container)?.TryPlace(item, d.X, d.Y, d.Rotated);
+                }
+            }
+            _nextUid = maxUid + 1;
+            HeldUid = Find(snapshot.HeldUid) != null ? snapshot.HeldUid : 0;
+        }
+
+        // ------------------------------------------------------------------ Interno
+
+        private InventoryResult EquipBackpack(ItemInstance item, ContainerId from)
+        {
+            if (!item.Definition.IsBackpack)
+                return InventoryResult.NaoEMochila;
+            if (from == ContainerId.BackpackSlot)
+                return InventoryResult.Ok;
+
+            ItemInstance old = Backpack;
+            if (old != null && old.HasContents)
+                return InventoryResult.MochilaNaoVazia;
+
+            InventoryGrid fromGrid = GetGrid(from);
+            fromGrid.TryGetEntry(item, out GridEntry entry);
+            fromGrid.Remove(item);
+
+            if (old != null)
+            {
+                // A mochila antiga (vazia) vai para onde a nova estava, ou para qualquer espaço livre.
+                bool placed = fromGrid.TryPlace(old, entry.X, entry.Y, entry.Rotated) || fromGrid.TryAutoPlace(old);
+                if (!placed)
+                {
+                    fromGrid.TryPlace(item, entry.X, entry.Y, entry.Rotated);
+                    return InventoryResult.SemEspaco;
+                }
+            }
+
+            Backpack = item;
+            return InventoryResult.Ok;
+        }
+
+        private void RemoveFromContainer(ItemInstance item, ContainerId from)
+        {
+            if (item.Uid == HeldUid)
+                HeldUid = 0;
+            if (from == ContainerId.BackpackSlot)
+            {
+                if (Backpack == item)
+                    Backpack = null;
+            }
+            else
+            {
+                GetGrid(from)?.Remove(item);
+            }
+        }
+
+        /// <summary>Grades onde itens ficam, na ordem de preferência para guardar (mochila, depois bolsos).</summary>
+        private IEnumerable<InventoryGrid> Grids()
+        {
+            if (BackpackGrid != null)
+                yield return BackpackGrid;
+            yield return Pockets;
+        }
+
+        private static InventoryItemData ToData(ItemInstance item, ContainerId container, int x, int y, bool rotated)
+        {
+            return new InventoryItemData
+            {
+                Uid = item.Uid,
+                ItemId = item.Definition.id,
+                Count = item.Count,
+                Container = container,
+                X = (byte)x,
+                Y = (byte)y,
+                Rotated = rotated,
+            };
+        }
+    }
+}

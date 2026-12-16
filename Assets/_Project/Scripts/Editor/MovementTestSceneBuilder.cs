@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using FishNet.Component.Spawning;
@@ -10,7 +11,13 @@ using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
 using UnityEngine.SceneManagement;
+using ZombieSurvival.Combat;
+using ZombieSurvival.Debugging;
+using ZombieSurvival.Interaction;
+using ZombieSurvival.Items;
 using ZombieSurvival.Networking;
+using ZombieSurvival.Noise;
+using ZombieSurvival.Persistence;
 using ZombieSurvival.Player;
 using ZombieSurvival.Vitals;
 using Object = UnityEngine.Object;
@@ -87,6 +94,7 @@ namespace ZombieSurvival.EditorTools
         {
             public NetworkObject Prefab;
             public PrefabObjects SpawnablePrefabs;
+            public PrototypeAssets.Result Proto;
         }
 
         /// <summary>
@@ -107,13 +115,18 @@ namespace ZombieSurvival.EditorTools
             StaminaSettings staminaSettings = GetOrCreateAsset<StaminaSettings>(StaminaSettingsPath);
             VitalsSettings vitalsSettings = GetOrCreateAsset<VitalsSettings>(VitalsSettingsPath);
 
+            EditorUtility.DisplayProgressBar("Zombie Survival", "Criando itens, loot e zumbis...", 0.45f);
+            PrototypeAssets.Result proto = PrototypeAssets.Prepare();
+
             EditorUtility.DisplayProgressBar("Zombie Survival", "Criando prefab do jogador...", 0.5f);
-            NetworkObject playerPrefab = CreatePlayerPrefab(movementSettings, staminaSettings, vitalsSettings, player, visor);
+            NetworkObject playerPrefab = CreatePlayerPrefab(movementSettings, staminaSettings, vitalsSettings, player, visor, proto);
 
-            EditorUtility.DisplayProgressBar("Zombie Survival", "Registrando prefab na rede (FishNet)...", 0.6f);
-            PrefabObjects spawnablePrefabs = GetDefaultPrefabObjects(playerPrefab);
+            EditorUtility.DisplayProgressBar("Zombie Survival", "Registrando prefabs na rede (FishNet)...", 0.6f);
+            List<NetworkObject> networkPrefabs = new List<NetworkObject> { playerPrefab };
+            networkPrefabs.AddRange(proto.NetworkPrefabs);
+            PrefabObjects spawnablePrefabs = GetDefaultPrefabObjects(networkPrefabs);
 
-            return new PlayerAssets { Prefab = playerPrefab, SpawnablePrefabs = spawnablePrefabs };
+            return new PlayerAssets { Prefab = playerPrefab, SpawnablePrefabs = spawnablePrefabs, Proto = proto };
         }
 
         // ------------------------------------------------------------------ Input System
@@ -212,9 +225,9 @@ namespace ZombieSurvival.EditorTools
         }
 
         /// <summary>Carrega um ScriptableObject de dados; se não existir, cria com os valores padrão.</summary>
-        private static T GetOrCreateAsset<T>(string path) where T : ScriptableObject
+        internal static T GetOrCreateAsset<T>(string path) where T : ScriptableObject
         {
-            EnsureFolder(DataFolder);
+            EnsureFolder(Path.GetDirectoryName(path)?.Replace('\\', '/'));
             T asset = AssetDatabase.LoadAssetAtPath<T>(path);
             if (asset != null)
                 return asset;
@@ -226,7 +239,7 @@ namespace ZombieSurvival.EditorTools
         }
 
         private static NetworkObject CreatePlayerPrefab(MovementSettings settings, StaminaSettings staminaSettings,
-            VitalsSettings vitalsSettings, Material bodyMat, Material visorMat)
+            VitalsSettings vitalsSettings, Material bodyMat, Material visorMat, PrototypeAssets.Result proto)
         {
             EnsureFolder(PrefabsFolder);
 
@@ -247,6 +260,16 @@ namespace ZombieSurvival.EditorTools
                 PlayerMotor motor = root.AddComponent<PlayerMotor>();
                 PlayerVitals vitals = root.AddComponent<PlayerVitals>();
                 root.AddComponent<VitalsDebugCommands>();
+                PlayerInventory inventory = root.AddComponent<PlayerInventory>();
+                root.AddComponent<PlayerInteractor>();
+                root.AddComponent<PlayerCombat>();
+                root.AddComponent<PlayerNoise>();
+                root.AddComponent<PlayerLife>();
+                root.AddComponent<PlayerPersistence>();
+                root.AddComponent<PrototypeDebugCommands>();
+                SetSerialized(inventory, "settings", proto.InventorySettings);
+                SetSerialized(inventory, "database", proto.Database);
+                SetSerialized(inventory, "worldItemPrefab", proto.WorldItemPrefab);
 
                 // Visual (é ele que a rede suaviza e a câmera segue).
                 GameObject visual = new GameObject("Visual");
@@ -294,7 +317,7 @@ namespace ZombieSurvival.EditorTools
             }
         }
 
-        private static PrefabObjects GetDefaultPrefabObjects(NetworkObject playerPrefab)
+        private static PrefabObjects GetDefaultPrefabObjects(List<NetworkObject> prefabs)
         {
             // Pede ao FishNet para atualizar a lista de prefabs de rede (inclui o Jogador).
             AssetDatabase.SaveAssets();
@@ -314,9 +337,16 @@ namespace ZombieSurvival.EditorTools
                 return null;
             }
 
-            if (collection.Prefabs.All(p => p != playerPrefab))
+            bool changed = false;
+            foreach (NetworkObject prefab in prefabs)
             {
-                collection.AddObject(playerPrefab, checkForDuplicates: true, initializeAdded: false);
+                if (prefab == null || collection.Prefabs.Any(p => p == prefab))
+                    continue;
+                collection.AddObject(prefab, checkForDuplicates: true, initializeAdded: false);
+                changed = true;
+            }
+            if (changed)
+            {
                 EditorUtility.SetDirty(collection);
                 AssetDatabase.SaveAssets();
             }

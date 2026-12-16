@@ -49,14 +49,15 @@ namespace ZombieSurvival.Vitals
         }
 
         /// <summary>Um passo da simulação: correndo gasta, parado/andando recupera (depois da espera).</summary>
-        public static void Tick(ref StaminaState state, bool running, StaminaSettings settings, float deltaTime)
+        /// <param name="costMultiplier">Multiplica o gasto da corrida (ex.: carregando peso).</param>
+        public static void Tick(ref StaminaState state, bool running, StaminaSettings settings, float deltaTime, float costMultiplier = 1f)
         {
             if (settings == null)
                 return;
 
             if (running)
             {
-                Spend(ref state, settings.runCostPerSecond * deltaTime, settings);
+                Spend(ref state, settings.runCostPerSecond * costMultiplier * deltaTime, settings);
             }
             else if (state.RegenDelay > 0f)
             {

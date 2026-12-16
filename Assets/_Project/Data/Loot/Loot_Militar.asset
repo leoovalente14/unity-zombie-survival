@@ -1,0 +1,39 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a092f1610173b874e90a458ac036b8b2, type: 3}
+  m_Name: Loot_Militar
+  m_EditorClassIdentifier: ZombieSurvival.Runtime::ZombieSurvival.Loot.LootTable
+  entries:
+  - item: {fileID: 11400000, guid: 17594eeb87cf7f545b0d02cf4d17b7ac, type: 2}
+    chance: 2
+    minCount: 1
+    maxCount: 1
+  - item: {fileID: 11400000, guid: c789ec3cbf42a9d419bc0dec713d4f1f, type: 2}
+    chance: 5
+    minCount: 10
+    maxCount: 30
+  - item: {fileID: 11400000, guid: 7668a0c6ced1c0349bf63392d4083d84, type: 2}
+    chance: 2
+    minCount: 1
+    maxCount: 1
+  - item: {fileID: 11400000, guid: baa645d4ec94c64439d1e769b77097d3, type: 2}
+    chance: 1.5
+    minCount: 1
+    maxCount: 1
+  - item: {fileID: 11400000, guid: 7845627e033ff8f4f8259281f45baf73, type: 2}
+    chance: 2
+    minCount: 1
+    maxCount: 1
+  - item: {fileID: 11400000, guid: bc2b225cedc1d6b4cabbb0d0a6cb8bea, type: 2}
+    chance: 2
+    minCount: 1
+    maxCount: 1

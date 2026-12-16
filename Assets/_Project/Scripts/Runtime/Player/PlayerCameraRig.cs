@@ -33,6 +33,8 @@ namespace ZombieSurvival.Player
         [SerializeField] private float viewSwitchSmoothing = 10f;
 
         public ViewMode Mode { get; private set; }
+        /// <summary>Alguma tela (ex.: inventário) está aberta: mouse solto e clique não prende de novo.</summary>
+        public bool MenuOpen { get; private set; }
 
         private PlayerMotor _target;
         private PlayerInputReader _input;
@@ -91,6 +93,13 @@ namespace ZombieSurvival.Player
             SetCursorLocked(false);
         }
 
+        /// <summary>Telas como o inventário chamam isto ao abrir/fechar.</summary>
+        public void SetMenuOpen(bool open)
+        {
+            MenuOpen = open;
+            SetCursorLocked(!open && _target != null);
+        }
+
         public void ToggleView()
         {
             Mode = Mode == ViewMode.FirstPerson ? ViewMode.ThirdPerson : ViewMode.FirstPerson;
@@ -104,7 +113,7 @@ namespace ZombieSurvival.Player
             Mouse mouse = Mouse.current;
             if (keyboard != null && keyboard.escapeKey.wasPressedThisFrame)
                 SetCursorLocked(false);
-            else if (_target != null && mouse != null && mouse.leftButton.wasPressedThisFrame && Cursor.lockState != CursorLockMode.Locked)
+            else if (!MenuOpen && _target != null && mouse != null && mouse.leftButton.wasPressedThisFrame && Cursor.lockState != CursorLockMode.Locked)
                 SetCursorLocked(true);
         }
 

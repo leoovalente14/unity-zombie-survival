@@ -196,6 +196,13 @@ GameObject:
   - component: {fileID: 6815468215114048208}
   - component: {fileID: 8132070332807322672}
   - component: {fileID: 8529537185845132847}
+  - component: {fileID: 6040543465763282953}
+  - component: {fileID: 5076756837672790953}
+  - component: {fileID: 4733988632647450947}
+  - component: {fileID: 557304597312358953}
+  - component: {fileID: 5698556368522226731}
+  - component: {fileID: 8548341334579248216}
+  - component: {fileID: 9197496169479063074}
   - component: {fileID: 4865496567664133490}
   m_Layer: 0
   m_Name: Jogador
@@ -374,6 +381,129 @@ MonoBehaviour:
   foodAmount: 25
   waterAmount: 25
   fastTimeScale: 20
+--- !u!114 &6040543465763282953
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8283708606450225047}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ad5287ced184f66499ac77587b50a3d8, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: ZombieSurvival.Runtime::ZombieSurvival.Items.PlayerInventory
+  _componentIndexCache: 255
+  _addedNetworkObject: {fileID: 7565206567909539766}
+  _networkObjectCache: {fileID: 0}
+  settings: {fileID: 11400000, guid: d76577738b576bc4c804e09023b4b823, type: 2}
+  database: {fileID: 11400000, guid: 3283b85da431b8840b33e60ea1b90b8b, type: 2}
+  worldItemPrefab: {fileID: 6460397198504485163, guid: caea93d586af6bf48aafd22d272aabb1, type: 3}
+--- !u!114 &5076756837672790953
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8283708606450225047}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a1b1f0563d2d250489c9f52c88f537f6, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: ZombieSurvival.Runtime::ZombieSurvival.Interaction.PlayerInteractor
+  _componentIndexCache: 255
+  _addedNetworkObject: {fileID: 7565206567909539766}
+  _networkObjectCache: {fileID: 0}
+  reach: 2.5
+  serverTolerance: 1.5
+--- !u!114 &4733988632647450947
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8283708606450225047}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ef67e77778f249146b84eb32ce912cb4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: ZombieSurvival.Runtime::ZombieSurvival.Combat.PlayerCombat
+  _componentIndexCache: 255
+  _addedNetworkObject: {fileID: 7565206567909539766}
+  _networkObjectCache: {fileID: 0}
+  fistDamage: 10
+  fistRange: 1.6
+  fistCooldown: 0.5
+  hitRadius: 0.35
+  hitNoiseRadius: 8
+  swingNoiseRadius: 3
+--- !u!114 &557304597312358953
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8283708606450225047}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4a01b6c4cee34454e8063cb4e7f93233, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: ZombieSurvival.Runtime::ZombieSurvival.Noise.PlayerNoise
+  _componentIndexCache: 255
+  _addedNetworkObject: {fileID: 7565206567909539766}
+  _networkObjectCache: {fileID: 0}
+  crouchRadius: 1.5
+  walkRadius: 6
+  runRadius: 16
+  landRadius: 9
+  stepInterval: 0.5
+--- !u!114 &5698556368522226731
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8283708606450225047}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2e798c65ea841ff4798dc481f3e1f7a7, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: ZombieSurvival.Runtime::ZombieSurvival.Persistence.PlayerLife
+  _componentIndexCache: 255
+  _addedNetworkObject: {fileID: 7565206567909539766}
+  _networkObjectCache: {fileID: 0}
+--- !u!114 &8548341334579248216
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8283708606450225047}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8d51b25644800554d857677d3cb290d2, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: ZombieSurvival.Runtime::ZombieSurvival.Persistence.PlayerPersistence
+  _componentIndexCache: 255
+  _addedNetworkObject: {fileID: 7565206567909539766}
+  _networkObjectCache: {fileID: 0}
+  autosaveSeconds: 30
+--- !u!114 &9197496169479063074
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8283708606450225047}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 07cb1795da8a8fb40afe04756cb525ac, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: ZombieSurvival.Runtime::ZombieSurvival.Debugging.PrototypeDebugCommands
+  _componentIndexCache: 255
+  _addedNetworkObject: {fileID: 7565206567909539766}
+  _networkObjectCache: {fileID: 0}
+  loudNoiseRadius: 35
 --- !u!114 &4865496567664133490
 MonoBehaviour:
   m_ObjectHideFlags: 0

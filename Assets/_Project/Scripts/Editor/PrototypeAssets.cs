@@ -1,0 +1,340 @@
+using System;
+using System.Collections.Generic;
+using FishNet.Component.Transforming;
+using FishNet.Object;
+using UnityEditor;
+using UnityEngine;
+using UnityEngine.AI;
+using ZombieSurvival.Interaction;
+using ZombieSurvival.Items;
+using ZombieSurvival.Loot;
+using ZombieSurvival.Zombies;
+using static ZombieSurvival.EditorTools.MovementTestSceneBuilder;
+using Object = UnityEngine.Object;
+
+namespace ZombieSurvival.EditorTools
+{
+    /// <summary>
+    /// Cria os dados e prefabs dos sistemas 3 a 8: itens (Data/Items), lista de itens, configurações do inventário,
+    /// tabelas de loot (Data/Loot), tipos de zumbi (Data/Zombies), prefab do item no chão e prefabs dos zumbis.
+    /// Os .asset de dados só são criados se não existirem (seus ajustes no Inspector são mantidos).
+    /// Os prefabs são recriados sempre (para acompanhar o código).
+    /// </summary>
+    internal static class PrototypeAssets
+    {
+        private const string ItemsFolder = DataFolder + "/Items";
+        private const string LootFolder = DataFolder + "/Loot";
+        private const string ZombiesFolder = DataFolder + "/Zombies";
+
+        internal struct Result
+        {
+            public ItemDatabase Database;
+            public InventorySettings InventorySettings;
+            public WorldItem WorldItemPrefab;
+            public LootTable LootCidade;
+            public LootTable LootHospital;
+            public LootTable LootMilitar;
+            public ZombieController ZumbiComum;
+            public ZombieController ZumbiCorredor;
+            public ZombieController ZumbiChefe;
+            public List<NetworkObject> NetworkPrefabs;
+        }
+
+        public static Result Prepare()
+        {
+            Result r = new Result();
+
+            // ---------------------------------------------------------- Itens
+            Dictionary<string, ItemDefinition> items = new Dictionary<string, ItemDefinition>();
+            void Item(string id, string name, string shortName, ItemCategory cat, int w, int h, float kg, int stack, Color color,
+                string description, Action<ItemDefinition> extra = null)
+            {
+                items[id] = GetOrCreateItem(id, d =>
+                {
+                    d.displayName = name;
+                    d.shortName = shortName;
+                    d.category = cat;
+                    d.width = w;
+                    d.height = h;
+                    d.weight = kg;
+                    d.maxStack = stack;
+                    d.color = color;
+                    d.description = description;
+                    extra?.Invoke(d);
+                });
+            }
+
+            Item("lata_feijao", "Lata de feijão", "FEIJÃO", ItemCategory.Comida, 1, 1, 0.4f, 1, new Color(0.75f, 0.45f, 0.2f), "Mata a fome.", d => d.food = 30f);
+            Item("garrafa_agua", "Garrafa de água", "ÁGUA", ItemCategory.Bebida, 1, 2, 0.6f, 1, new Color(0.25f, 0.55f, 0.95f), "Mata a sede.", d => d.water = 40f);
+            Item("bandagem", "Bandagem", "BAND.", ItemCategory.Medico, 1, 1, 0.1f, 5, new Color(0.9f, 0.85f, 0.8f), "Cura um pouco.", d => d.heal = 15f);
+            Item("kit_medico", "Kit médico", "KIT MÉD.", ItemCategory.Medico, 2, 2, 1.0f, 1, new Color(0.85f, 0.2f, 0.25f), "Cura bastante.", d => d.heal = 60f);
+            Item("madeira", "Tábua de madeira", "MADEIRA", ItemCategory.Recurso, 2, 1, 1.0f, 10, new Color(0.55f, 0.38f, 0.2f), "Para construir (Fase 3).");
+            Item("pedra", "Pedra", "PEDRA", ItemCategory.Recurso, 1, 1, 1.5f, 10, new Color(0.55f, 0.55f, 0.55f), "Para construir (Fase 3).");
+            Item("sucata_metal", "Sucata de metal", "SUCATA", ItemCategory.Recurso, 2, 2, 6.0f, 5, new Color(0.45f, 0.5f, 0.55f), "Pesada. Boa para testar o peso.");
+            Item("taco", "Taco de beisebol", "TACO", ItemCategory.Arma, 1, 3, 1.2f, 1, new Color(0.8f, 0.65f, 0.4f), "Arma corpo a corpo rápida.",
+                d => { d.meleeDamage = 25f; d.meleeRange = 2.0f; d.meleeCooldown = 0.6f; });
+            Item("machado", "Machado", "MACHADO", ItemCategory.Arma, 1, 3, 2.5f, 1, new Color(0.7f, 0.25f, 0.2f), "Arma corpo a corpo forte e lenta.",
+                d => { d.meleeDamage = 45f; d.meleeRange = 2.2f; d.meleeCooldown = 1.0f; });
+            Item("faca", "Faca", "FACA", ItemCategory.Arma, 1, 2, 0.3f, 1, new Color(0.75f, 0.75f, 0.8f), "Fraca, mas muito rápida.",
+                d => { d.meleeDamage = 15f; d.meleeRange = 1.6f; d.meleeCooldown = 0.35f; });
+            Item("rifle", "Rifle", "RIFLE", ItemCategory.Arma, 4, 2, 4.0f, 1, new Color(0.25f, 0.3f, 0.2f), "Armas de fogo vêm numa fase futura (ainda não atira).");
+            Item("municao_556", "Munição 5.56", "5.56", ItemCategory.Municao, 1, 1, 0.012f, 30, new Color(0.85f, 0.7f, 0.2f), "Para o rifle (futuro).");
+            Item("mochila_pequena", "Mochila pequena", "MOCHILA P", ItemCategory.Mochila, 2, 2, 0.5f, 1, new Color(0.4f, 0.45f, 0.3f), "Espaço 4x3.",
+                d => { d.backpackWidth = 4; d.backpackHeight = 3; });
+            Item("mochila_media", "Mochila de trilha", "MOCHILA M", ItemCategory.Mochila, 3, 3, 1.0f, 1, new Color(0.25f, 0.4f, 0.55f), "Espaço 5x5.",
+                d => { d.backpackWidth = 5; d.backpackHeight = 5; });
+            Item("mochila_militar", "Mochila militar", "MOCHILA G", ItemCategory.Mochila, 3, 4, 1.5f, 1, new Color(0.3f, 0.35f, 0.2f), "Espaço 7x6.",
+                d => { d.backpackWidth = 7; d.backpackHeight = 6; });
+
+            r.Database = GetOrCreateAsset<ItemDatabase>(DataFolder + "/ItemDatabase.asset");
+            List<ItemDefinition> all = new List<ItemDefinition>(r.Database.Items);
+            foreach (ItemDefinition d in items.Values)
+            {
+                if (!all.Contains(d))
+                    all.Add(d);
+            }
+            all.RemoveAll(d => d == null);
+            r.Database.SetItems(all);
+            EditorUtility.SetDirty(r.Database);
+
+            // ---------------------------------------------------------- Inventário
+            bool newSettings = AssetDatabase.LoadAssetAtPath<InventorySettings>(DataFolder + "/InventorySettings.asset") == null;
+            r.InventorySettings = GetOrCreateAsset<InventorySettings>(DataFolder + "/InventorySettings.asset");
+            if (newSettings)
+            {
+                InventorySettings s = r.InventorySettings;
+                s.debugKit = new List<InventorySettings.DebugKitEntry>
+                {
+                    Kit(items["lata_feijao"], 2), Kit(items["garrafa_agua"], 2), Kit(items["bandagem"], 3),
+                    Kit(items["kit_medico"], 1), Kit(items["taco"], 1), Kit(items["madeira"], 6), Kit(items["pedra"], 4),
+                };
+                s.debugBackpacks = new List<ItemDefinition> { items["mochila_pequena"], items["mochila_media"], items["mochila_militar"] };
+                s.debugHeavyItem = items["sucata_metal"];
+                EditorUtility.SetDirty(s);
+            }
+
+            // ---------------------------------------------------------- Loot
+            r.LootCidade = GetOrCreateLoot("Loot_Cidade", new[]
+            {
+                Entry(items["lata_feijao"], 5, 1, 1), Entry(items["garrafa_agua"], 5, 1, 1), Entry(items["bandagem"], 3, 1, 3),
+                Entry(items["madeira"], 4, 2, 5), Entry(items["pedra"], 3, 1, 4), Entry(items["taco"], 1.5f, 1, 1),
+                Entry(items["faca"], 1.5f, 1, 1), Entry(items["mochila_pequena"], 1.5f, 1, 1), Entry(items["sucata_metal"], 1, 1, 2),
+            });
+            r.LootHospital = GetOrCreateLoot("Loot_Hospital", new[]
+            {
+                Entry(items["bandagem"], 6, 2, 5), Entry(items["kit_medico"], 4, 1, 1), Entry(items["garrafa_agua"], 3, 1, 1),
+                Entry(items["faca"], 1, 1, 1), Entry(items["mochila_media"], 1, 1, 1),
+            });
+            r.LootMilitar = GetOrCreateLoot("Loot_Militar", new[]
+            {
+                Entry(items["rifle"], 2, 1, 1), Entry(items["municao_556"], 5, 10, 30), Entry(items["machado"], 2, 1, 1),
+                Entry(items["mochila_militar"], 1.5f, 1, 1), Entry(items["kit_medico"], 2, 1, 1), Entry(items["lata_feijao"], 2, 1, 1),
+            });
+
+            // ---------------------------------------------------------- Zumbis
+            ZombieDefinition comum = GetOrCreateZombie("Zumbi_Comum", z =>
+            {
+                z.displayName = "Zumbi comum";
+                z.color = new Color(0.35f, 0.6f, 0.3f);
+            });
+            ZombieDefinition corredor = GetOrCreateZombie("Zumbi_Corredor", z =>
+            {
+                z.displayName = "Zumbi corredor";
+                z.color = new Color(0.75f, 0.7f, 0.25f);
+                z.scale = 0.9f;
+                z.maxHealth = 60f;
+                z.walkSpeed = 1.6f;
+                z.chaseSpeed = 6.2f;
+                z.attackDamage = 8f;
+                z.attackCooldown = 0.9f;
+                z.hearingMultiplier = 1.3f;
+            });
+            ZombieDefinition chefe = GetOrCreateZombie("Zumbi_Chefe", z =>
+            {
+                z.displayName = "Brutamonte (chefe)";
+                z.color = new Color(0.55f, 0.15f, 0.15f);
+                z.scale = 1.6f;
+                z.isBoss = true;
+                z.maxHealth = 400f;
+                z.walkSpeed = 1.0f;
+                z.chaseSpeed = 3.2f;
+                z.attackRange = 2.4f;
+                z.attackDamage = 30f;
+                z.attackCooldown = 2f;
+                z.sightRange = 22f;
+            });
+
+            // ---------------------------------------------------------- Prefabs
+            Material itemMat = GetOrCreateMaterial("M_Item", Color.white);
+            Material zombieMat = GetOrCreateMaterial("M_Zumbi", Color.white);
+            Material eyeMat = GetOrCreateMaterial("M_Zumbi_Olhos", new Color(0.9f, 0.1f, 0.1f));
+
+            r.WorldItemPrefab = CreateWorldItemPrefab(r.Database, itemMat);
+            r.ZumbiComum = CreateZombiePrefab("Zumbi_Comum", comum, zombieMat, eyeMat);
+            r.ZumbiCorredor = CreateZombiePrefab("Zumbi_Corredor", corredor, zombieMat, eyeMat);
+            r.ZumbiChefe = CreateZombiePrefab("Zumbi_Chefe", chefe, zombieMat, eyeMat);
+
+            r.NetworkPrefabs = new List<NetworkObject>
+            {
+                r.WorldItemPrefab.GetComponent<NetworkObject>(),
+                r.ZumbiComum.GetComponent<NetworkObject>(),
+                r.ZumbiCorredor.GetComponent<NetworkObject>(),
+                r.ZumbiChefe.GetComponent<NetworkObject>(),
+            };
+
+            AssetDatabase.SaveAssets();
+            return r;
+        }
+
+        // ------------------------------------------------------------------ Dados
+
+        private static ItemDefinition GetOrCreateItem(string id, Action<ItemDefinition> init)
+        {
+            string path = ItemsFolder + "/" + id + ".asset";
+            ItemDefinition def = AssetDatabase.LoadAssetAtPath<ItemDefinition>(path);
+            if (def != null)
+                return def;
+
+            def = GetOrCreateAsset<ItemDefinition>(path);
+            def.id = id;
+            init(def);
+            EditorUtility.SetDirty(def);
+            return def;
+        }
+
+        private static LootTable GetOrCreateLoot(string name, LootTable.Entry[] entries)
+        {
+            string path = LootFolder + "/" + name + ".asset";
+            LootTable table = AssetDatabase.LoadAssetAtPath<LootTable>(path);
+            if (table != null)
+                return table;
+
+            table = GetOrCreateAsset<LootTable>(path);
+            table.entries = new List<LootTable.Entry>(entries);
+            EditorUtility.SetDirty(table);
+            return table;
+        }
+
+        private static ZombieDefinition GetOrCreateZombie(string name, Action<ZombieDefinition> init)
+        {
+            string path = ZombiesFolder + "/" + name + ".asset";
+            ZombieDefinition def = AssetDatabase.LoadAssetAtPath<ZombieDefinition>(path);
+            if (def != null)
+                return def;
+
+            def = GetOrCreateAsset<ZombieDefinition>(path);
+            init(def);
+            EditorUtility.SetDirty(def);
+            return def;
+        }
+
+        private static InventorySettings.DebugKitEntry Kit(ItemDefinition item, int count) =>
+            new InventorySettings.DebugKitEntry { item = item, count = count };
+
+        private static LootTable.Entry Entry(ItemDefinition item, float chance, int min, int max) =>
+            new LootTable.Entry { item = item, chance = chance, minCount = min, maxCount = max };
+
+        // ------------------------------------------------------------------ Prefabs
+
+        private static WorldItem CreateWorldItemPrefab(ItemDatabase database, Material mat)
+        {
+            GameObject root = new GameObject("ItemNoChao");
+            try
+            {
+                BoxCollider box = root.AddComponent<BoxCollider>();
+                box.isTrigger = true; // não atrapalha andar; o raio do "E" enxerga triggers
+                box.size = new Vector3(0.7f, 0.6f, 0.7f);
+                box.center = new Vector3(0f, 0.3f, 0f);
+
+                root.AddComponent<NetworkObject>();
+                WorldItem item = root.AddComponent<WorldItem>();
+
+                GameObject visual = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                visual.name = "Visual";
+                Object.DestroyImmediate(visual.GetComponent<Collider>());
+                visual.transform.SetParent(root.transform, false);
+                visual.transform.localScale = new Vector3(0.4f, 0.2f, 0.4f);
+                visual.transform.localPosition = new Vector3(0f, 0.1f, 0f);
+                visual.GetComponent<Renderer>().sharedMaterial = mat;
+
+                SetSerialized(item, "database", database);
+                SetSerialized(item, "visual", visual.transform);
+
+                EnsureFolder(PrefabsFolder);
+                GameObject saved = PrefabUtility.SaveAsPrefabAsset(root, PrefabsFolder + "/ItemNoChao.prefab");
+                return saved.GetComponent<WorldItem>();
+            }
+            finally
+            {
+                Object.DestroyImmediate(root);
+            }
+        }
+
+        private static ZombieController CreateZombiePrefab(string name, ZombieDefinition def, Material bodyMat, Material eyeMat)
+        {
+            float s = def.scale;
+            GameObject root = new GameObject(name);
+            try
+            {
+                CapsuleCollider col = root.AddComponent<CapsuleCollider>();
+                col.radius = 0.35f * s;
+                col.height = 1.8f * s;
+                col.center = new Vector3(0f, 0.9f * s, 0f);
+
+                NavMeshAgent agent = root.AddComponent<NavMeshAgent>();
+                agent.radius = 0.35f * s;
+                agent.height = 1.8f * s;
+                agent.acceleration = 20f;
+                agent.autoBraking = true;
+                agent.obstacleAvoidanceType = ObstacleAvoidanceType.LowQualityObstacleAvoidance;
+
+                root.AddComponent<NetworkObject>();
+                root.AddComponent<NetworkTransform>();
+                ZombieController zc = root.AddComponent<ZombieController>();
+
+                GameObject visual = new GameObject("Visual");
+                visual.transform.SetParent(root.transform, false);
+
+                GameObject body = GameObject.CreatePrimitive(PrimitiveType.Capsule);
+                body.name = "Corpo";
+                Object.DestroyImmediate(body.GetComponent<Collider>());
+                body.transform.SetParent(visual.transform, false);
+                body.transform.localPosition = new Vector3(0f, 0.9f * s, 0f);
+                body.transform.localScale = new Vector3(0.7f * s, 0.9f * s, 0.7f * s);
+                body.GetComponent<Renderer>().sharedMaterial = bodyMat;
+
+                // Braços esticados para frente (pose clássica de zumbi) e olhos vermelhos: mostram para onde ele olha.
+                for (int side = -1; side <= 1; side += 2)
+                {
+                    GameObject arm = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                    arm.name = side < 0 ? "Braco_E" : "Braco_D";
+                    Object.DestroyImmediate(arm.GetComponent<Collider>());
+                    arm.transform.SetParent(visual.transform, false);
+                    arm.transform.localPosition = new Vector3(0.28f * side * s, 1.3f * s, 0.35f * s);
+                    arm.transform.localScale = new Vector3(0.14f * s, 0.14f * s, 0.7f * s);
+                    arm.GetComponent<Renderer>().sharedMaterial = bodyMat;
+
+                    GameObject eye = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                    eye.name = "Olho";
+                    Object.DestroyImmediate(eye.GetComponent<Collider>());
+                    eye.transform.SetParent(visual.transform, false);
+                    eye.transform.localPosition = new Vector3(0.12f * side * s, 1.6f * s, 0.32f * s);
+                    eye.transform.localScale = new Vector3(0.1f * s, 0.06f * s, 0.05f * s);
+                    eye.GetComponent<Renderer>().sharedMaterial = eyeMat;
+                }
+
+                SetSerialized(zc, "definition", def);
+                SetSerialized(zc, "bodyRenderer", body.GetComponent<Renderer>());
+                SetSerialized(zc, "visualRoot", visual.transform);
+
+                EnsureFolder(PrefabsFolder);
+                GameObject saved = PrefabUtility.SaveAsPrefabAsset(root, PrefabsFolder + "/" + name + ".prefab");
+                return saved.GetComponent<ZombieController>();
+            }
+            finally
+            {
+                Object.DestroyImmediate(root);
+            }
+        }
+    }
+}
