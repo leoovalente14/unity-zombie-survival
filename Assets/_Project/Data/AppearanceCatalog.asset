@@ -20,6 +20,7 @@ MonoBehaviour:
     skinMaterialNames:
     - Pele
     - Skin
+    animatorController: {fileID: 9100000, guid: 329a8b387cf7d274289c712c9ba6baf1, type: 2}
     material: {fileID: 2100000, guid: b65a45b73070ee74b8bb4375e87493f2, type: 2}
     skinTextures:
     - {fileID: 2800000, guid: 6327304bd41b9d8409005fe9bc8abeb2, type: 3}
@@ -36,6 +37,7 @@ MonoBehaviour:
     skinMaterialNames:
     - Pele
     - Skin
+    animatorController: {fileID: 9100000, guid: b6fca67da576b054f8d38e4ecb2df750, type: 2}
     material: {fileID: 2100000, guid: 3b0b57bf3e17e044ea5cf8e286b8e7db, type: 2}
     skinTextures:
     - {fileID: 2800000, guid: 77faca045988f0a49b966d720486d453, type: 3}
@@ -117,7 +119,7 @@ MonoBehaviour:
     femaleOffset: {x: 0, y: 0, z: 0}
     femaleScale: 1
   placeholderMaterial: {fileID: 2100000, guid: 6774243292cc7bb47bfdda9f2441c7de, type: 2}
-  animatorController: {fileID: 9100000, guid: e9d2befaf03d8934fa92008db2e53acb, type: 2}
+  animatorController: {fileID: 9100000, guid: b6fca67da576b054f8d38e4ecb2df750, type: 2}
   modelHeadCenter: {x: 0, y: 0.11, z: 0.02}
   headBoneNames:
   - mixamorig:Head
