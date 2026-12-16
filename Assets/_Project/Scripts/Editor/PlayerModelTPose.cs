@@ -30,19 +30,36 @@ namespace ZombieSurvival.EditorTools
             (HumanBodyBones.LeftShoulder, HumanBodyBones.LeftUpperArm),
             (HumanBodyBones.LeftUpperArm, HumanBodyBones.LeftLowerArm),
             (HumanBodyBones.LeftLowerArm, HumanBodyBones.LeftHand),
+            (HumanBodyBones.LeftHand, HumanBodyBones.LeftMiddleProximal),
             (HumanBodyBones.RightShoulder, HumanBodyBones.RightUpperArm),
             (HumanBodyBones.RightUpperArm, HumanBodyBones.RightLowerArm),
             (HumanBodyBones.RightLowerArm, HumanBodyBones.RightHand),
+            (HumanBodyBones.RightHand, HumanBodyBones.RightMiddleProximal),
         };
+
+        /// <summary>
+        /// Graus que a pose de base dos braços fica acima da horizontal. Na animação o braço sai esse tanto
+        /// mais afastado do corpo: a animação foi feita num corpo mais fino, e sem isso a mão raspa na cintura.
+        /// </summary>
+        private const float ArmLift = 7f;
+
+        private static bool IsArm(HumanBodyBones b) =>
+            b == HumanBodyBones.LeftUpperArm || b == HumanBodyBones.LeftLowerArm || b == HumanBodyBones.LeftHand ||
+            b == HumanBodyBones.RightUpperArm || b == HumanBodyBones.RightLowerArm || b == HumanBodyBones.RightHand;
+
+        /// <summary>Ossos dos dedos: a mão da Meshy é uma "luva" só, e dobrar os dedos dobra a mão inteira (garra).</summary>
+        private static bool IsFinger(string humanName) =>
+            humanName.Contains("Proximal") || humanName.Contains("Intermediate") || humanName.Contains("Distal");
 
         /// <summary>Diferença (graus) abaixo da qual o osso já é considerado alinhado.</summary>
         private const float Tolerance = 1f;
 
         /// <summary>
         /// Alinha a pose de base de <paramref name="path"/> à de <paramref name="referencePath"/>.
+        /// <paramref name="liftArms"/>: só nos corpos (não nos arquivos de animação, que devem ficar em pose T exata).
         /// Devolve true se mudou (e reimportou) o arquivo.
         /// </summary>
-        internal static bool Match(string path, string referencePath)
+        internal static bool Match(string path, string referencePath, bool liftArms)
         {
             if (!TryPose(referencePath, out GameObject refInstance, out Dictionary<HumanBodyBones, Transform> refBones, out _, out _))
                 return false;
@@ -62,6 +79,8 @@ namespace ZombieSurvival.EditorTools
                         // Direções no espaço da raiz do modelo (as duas raízes ficam na origem, sem giro).
                         Vector3 current = instance.transform.InverseTransformDirection(b.position - a.position);
                         Vector3 target = refInstance.transform.InverseTransformDirection(rb.position - ra.position);
+                        if (liftArms && IsArm(bone) && target.sqrMagnitude > 1e-8f)
+                            target = Vector3.RotateTowards(target.normalized, Vector3.up, ArmLift * Mathf.Deg2Rad, 0f);
                         if (current.sqrMagnitude < 1e-8f || target.sqrMagnitude < 1e-8f || Vector3.Angle(current, target) < Tolerance)
                             continue;
 
@@ -69,6 +88,22 @@ namespace ZombieSurvival.EditorTools
                             instance.transform.TransformDirection(current),
                             instance.transform.TransformDirection(target));
                         a.rotation = turn * a.rotation;
+                        changed = true;
+                    }
+
+                    // Sem dedos no Avatar: a animação não fecha a "luva" da mão.
+                    int fingers = 0;
+                    var human = new List<HumanBone>();
+                    foreach (HumanBone hb in hd.human)
+                    {
+                        if (IsFinger(hb.humanName))
+                            fingers++;
+                        else
+                            human.Add(hb);
+                    }
+                    if (fingers > 0)
+                    {
+                        hd.human = human.ToArray();
                         changed = true;
                     }
 

@@ -34,9 +34,9 @@ namespace ZombieSurvival.EditorTools
             string reference = AnimFolder + "/Jogador@Andar.fbx";
             if (AssetDatabase.LoadAssetAtPath<GameObject>(reference) != null)
             {
-                PlayerModelTPose.Match(PlayerModelImporter.Folder + "/Masculino.fbx", reference);
-                PlayerModelTPose.Match(PlayerModelImporter.Folder + "/Feminino.fbx", reference);
-                PlayerModelTPose.Match(AnimFolder + "/Jogador@Parado.fbx", reference);
+                PlayerModelTPose.Match(PlayerModelImporter.Folder + "/Masculino.fbx", reference, liftArms: true);
+                PlayerModelTPose.Match(PlayerModelImporter.Folder + "/Feminino.fbx", reference, liftArms: true);
+                PlayerModelTPose.Match(AnimFolder + "/Jogador@Parado.fbx", reference, liftArms: false);
             }
 
             bool male = FillBody(catalog.masculino, "Masculino", 1.8f);
@@ -161,6 +161,8 @@ namespace ZombieSurvival.EditorTools
             Add(standTree, run, 0f, RunSpeed, RunClipScale);
             AnimatorState stand = sm.AddState("Em_Pe", new Vector3(300f, 100f));
             stand.motion = standTree;
+            // Foot IK: o pé vai para a posição/ângulo do clipe original (sem pé de bailarina ao adaptar o esqueleto).
+            stand.iKOnFeet = true;
             sm.defaultState = stand;
 
             // Agachado: parado e 4 direções.
@@ -175,6 +177,7 @@ namespace ZombieSurvival.EditorTools
                 Add(crouchTree, cR, CrouchSpeed, 0f, CrouchClipScale);
                 crouchState = sm.AddState("Agachado", new Vector3(300f, 240f));
                 crouchState.motion = crouchTree;
+                crouchState.iKOnFeet = true;
                 Link(stand, crouchState, 0.2f, ("Crouch", true));
                 Link(crouchState, stand, 0.2f, ("Crouch", false));
             }
@@ -185,6 +188,7 @@ namespace ZombieSurvival.EditorTools
             {
                 fallState = sm.AddState("Caindo", new Vector3(560f, 100f));
                 fallState.motion = fall;
+                fallState.iKOnFeet = true;
                 Link(stand, fallState, 0.2f, ("Airborne", true));
                 if (crouchState != null)
                     Link(crouchState, fallState, 0.2f, ("Airborne", true));
@@ -194,6 +198,7 @@ namespace ZombieSurvival.EditorTools
             {
                 AnimatorState jumpState = sm.AddState("Pular", new Vector3(560f, -20f));
                 jumpState.motion = jump;
+                jumpState.iKOnFeet = true;
                 AnimatorStateTransition enter = sm.AddAnyStateTransition(jumpState);
                 enter.AddCondition(AnimatorConditionMode.If, 0f, "Jump");
                 enter.AddCondition(AnimatorConditionMode.IfNot, 0f, "Dead");
