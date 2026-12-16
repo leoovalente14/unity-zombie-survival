@@ -29,6 +29,16 @@ namespace ZombieSurvival.EditorTools
         /// <summary>Preenche o catálogo com o que existir em Art/Models/Jogador. Devolve true se mudou algo.</summary>
         internal static bool Fill(AppearanceCatalog catalog)
         {
+            // Corpos (e a animação Parado, baixada junto com o corpo) foram riggados em pose A;
+            // as outras animações, em pose T. Alinha tudo à pose T antes de montar o resto.
+            string reference = AnimFolder + "/Jogador@Andar.fbx";
+            if (AssetDatabase.LoadAssetAtPath<GameObject>(reference) != null)
+            {
+                PlayerModelTPose.Match(PlayerModelImporter.Folder + "/Masculino.fbx", reference);
+                PlayerModelTPose.Match(PlayerModelImporter.Folder + "/Feminino.fbx", reference);
+                PlayerModelTPose.Match(AnimFolder + "/Jogador@Parado.fbx", reference);
+            }
+
             bool male = FillBody(catalog.masculino, "Masculino", 1.8f);
             bool female = FillBody(catalog.feminino, "Feminino", 1.7f);
             if (!male && !female)
