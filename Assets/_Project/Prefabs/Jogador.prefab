@@ -26,6 +26,7 @@ GameObject:
   - component: {fileID: 8704979857871724568}
   - component: {fileID: 3942889079003174766}
   - component: {fileID: 4865496567664133490}
+  - component: {fileID: 7942265923994685325}
   m_Layer: 0
   m_Name: Jogador
   m_TagString: Untagged
@@ -396,6 +397,24 @@ MonoBehaviour:
   motor: {fileID: 6815468215114048208}
   body: {fileID: 5970520166469786215}
   smoothing: 12
+  characterVisual: {fileID: 2726541038666936096}
+--- !u!114 &7942265923994685325
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8283708606450225047}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7f81a903452c48142b925f4ce5467231, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: ZombieSurvival.Runtime::ZombieSurvival.Character.PlayerAnimator
+  visual: {fileID: 2726541038666936096}
+  motor: {fileID: 6815468215114048208}
+  moveDamp: 0.1
+  airborneDelay: 0.25
+  hitThreshold: 2
 --- !u!1 &8530851633985266051
 GameObject:
   m_ObjectHideFlags: 0
