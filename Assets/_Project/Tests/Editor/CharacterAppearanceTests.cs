@@ -102,6 +102,8 @@ namespace ZombieSurvival.Tests
                 Transform head = new GameObject("mixamorig:Head").transform;
                 head.SetParent(hips);
                 Assert.AreEqual(head, CharacterVisual.FindBone(root.transform, new[] { "mixamorig:Head", "Head" }));
+                head.name = "mixamorig1:Head"; // outro prefixo do Mixamo
+                Assert.AreEqual(head, CharacterVisual.FindBone(root.transform, new[] { "mixamorig:Head", "Head" }));
             }
             finally
             {

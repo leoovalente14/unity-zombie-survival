@@ -25,9 +25,13 @@ namespace ZombieSurvival.Character
         public CharacterAppearance Current { get; private set; }
         public bool HasModel => _bodyRoot != null;
         public Transform Head => _head;
+        /// <summary>Animator do modelo 3D (null no boneco provisório de blocos).</summary>
+        public Animator Animator { get; private set; }
 
         private static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
         private static readonly int ColorId = Shader.PropertyToID("_Color");
+        private static readonly int BaseMapId = Shader.PropertyToID("_BaseMap");
+        private static readonly int MainTexId = Shader.PropertyToID("_MainTex");
 
         // Cores fixas das roupas provisórias (o sistema de roupas visuais vem depois).
         private static readonly Color ShirtColor = new Color(0.35f, 0.45f, 0.35f);
@@ -49,6 +53,11 @@ namespace ZombieSurvival.Character
         private readonly List<(Renderer renderer, int material)> _skin = new List<(Renderer, int)>();
         private readonly List<Renderer> _hairRenderers = new List<Renderer>();
         private readonly List<Renderer> _beardRenderers = new List<Renderer>();
+        /// <summary>Renderers do modelo 3D que trocam de textura conforme o tom de pele.</summary>
+        private readonly List<Renderer> _bodyRenderers = new List<Renderer>();
+        private Texture2D[] _skinTextures;
+        /// <summary>true quando a cabeça é um osso do Mixamo (as peças provisórias sobem até o centro da cabeça).</summary>
+        private bool _headIsBone;
 
         public void SetCatalog(AppearanceCatalog value) => catalog = value;
 
@@ -92,6 +101,10 @@ namespace ZombieSurvival.Character
             _head = null;
             _hair = _beard = null;
             _builtHair = _builtBeard = -1;
+            Animator = null;
+            _skinTextures = null;
+            _headIsBone = false;
+            _bodyRenderers.Clear();
             _skin.Clear();
             _hairRenderers.Clear();
             _beardRenderers.Clear();
@@ -121,6 +134,7 @@ namespace ZombieSurvival.Character
                 StripPhysics(_bodyRoot);
 
                 _head = FindBone(_bodyRoot.transform, catalog.headBoneNames);
+                _headIsBone = _head != null;
                 if (_head == null)
                 {
                     Debug.LogWarning($"[CharacterVisual] Não achei o osso da cabeça em '{def.model.name}'. " +
@@ -132,12 +146,35 @@ namespace ZombieSurvival.Character
 
                 foreach (Renderer r in _bodyRoot.GetComponentsInChildren<Renderer>())
                 {
+                    if (def.material != null)
+                    {
+                        Material[] list = r.sharedMaterials;
+                        for (int i = 0; i < list.Length; i++)
+                            list[i] = def.material;
+                        r.sharedMaterials = list;
+                    }
+                    if (r is SkinnedMeshRenderer smr)
+                        smr.updateWhenOffscreen = false;
+                    _bodyRenderers.Add(r);
+
                     Material[] mats = r.sharedMaterials;
                     for (int i = 0; i < mats.Length; i++)
                     {
                         if (mats[i] != null && IsSkinMaterial(mats[i].name, def.skinMaterialNames))
                             _skin.Add((r, i));
                     }
+                }
+                _skinTextures = def.skinTextures != null && def.skinTextures.Length > 0 ? def.skinTextures : null;
+
+                // Animações: o Animator vem no FBX (rig Generic); cada corpo tem seu controller (feito para o seu esqueleto).
+                Animator = _bodyRoot.GetComponent<Animator>();
+                if (Animator == null)
+                    Animator = _bodyRoot.GetComponentInChildren<Animator>();
+                if (Animator != null)
+                {
+                    Animator.runtimeAnimatorController = def.animatorController != null ? def.animatorController : catalog.animatorController;
+                    Animator.applyRootMotion = false;
+                    Animator.cullingMode = AnimatorCullingMode.CullUpdateTransforms;
                 }
                 return;
             }
@@ -221,6 +258,13 @@ namespace ZombieSurvival.Character
             {
                 go = new GameObject((hair ? "Cabelo_Provisorio_" : "Barba_Provisoria_") + style);
                 go.transform.SetParent(_head, false);
+                if (_headIsBone)
+                {
+                    // O osso pode ter escala (FBX em centímetros); as peças são medidas em metros.
+                    float boneScale = Mathf.Max(_head.lossyScale.x, 0.0001f);
+                    go.transform.localScale = Vector3.one / boneScale;
+                    go.transform.localPosition = (catalog != null ? catalog.modelHeadCenter : Vector3.zero) / boneScale;
+                }
                 if (hair)
                     BuildPlaceholderHair(go.transform, style);
                 else
@@ -296,6 +340,23 @@ namespace ZombieSurvival.Character
             Color skin = AppearancePalette.Skin(a.skinColor);
             Color hair = AppearancePalette.Hair(a.hairColor);
 
+            if (_skinTextures != null)
+            {
+                // Pele e roupa na mesma textura (Meshy): troca a textura inteira pela versão com o tom escolhido.
+                Texture2D tex = _skinTextures[Mathf.Clamp(a.skinColor, 0, _skinTextures.Length - 1)];
+                if (tex != null)
+                {
+                    foreach (Renderer r in _bodyRenderers)
+                    {
+                        if (r == null)
+                            continue;
+                        r.GetPropertyBlock(_block);
+                        _block.SetTexture(BaseMapId, tex);
+                        _block.SetTexture(MainTexId, tex);
+                        r.SetPropertyBlock(_block);
+                    }
+                }
+            }
             foreach ((Renderer r, int index) in _skin)
                 SetColor(r, index, skin);
             foreach (Renderer r in _hairRenderers)
@@ -393,7 +454,9 @@ namespace ZombieSurvival.Character
 
         private static Transform FindDeep(Transform t, string name)
         {
-            if (string.Equals(t.name, name, StringComparison.OrdinalIgnoreCase))
+            // "mixamorig:Head", "mixamorig1:Head"... (o prefixo muda conforme o upload no Mixamo).
+            if (string.Equals(t.name, name, StringComparison.OrdinalIgnoreCase) ||
+                (name.IndexOf(':') < 0 && t.name.EndsWith(":" + name, StringComparison.OrdinalIgnoreCase)))
                 return t;
             for (int i = 0; i < t.childCount; i++)
             {

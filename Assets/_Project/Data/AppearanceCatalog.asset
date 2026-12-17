@@ -14,20 +14,38 @@ MonoBehaviour:
   m_EditorClassIdentifier: ZombieSurvival.Runtime::ZombieSurvival.Character.AppearanceCatalog
   masculino:
     name: Masculino
-    model: {fileID: 0}
-    scale: 1
+    model: {fileID: 919132149155446097, guid: 73c03e896cbd1ae4d8e94ac3a29d7c0b, type: 3}
+    scale: 0.99999976
     rotation: {x: 0, y: 0, z: 0}
     skinMaterialNames:
     - Pele
     - Skin
+    animatorController: {fileID: 9100000, guid: 329a8b387cf7d274289c712c9ba6baf1, type: 2}
+    material: {fileID: 2100000, guid: b65a45b73070ee74b8bb4375e87493f2, type: 2}
+    skinTextures:
+    - {fileID: 2800000, guid: 6327304bd41b9d8409005fe9bc8abeb2, type: 3}
+    - {fileID: 2800000, guid: a0f878087005a064593188c5e6e01bcf, type: 3}
+    - {fileID: 2800000, guid: b704fce6da5606245962ba85b715988e, type: 3}
+    - {fileID: 2800000, guid: 0db9210dc738ba444886c47987f00d90, type: 3}
+    - {fileID: 2800000, guid: 341fdd62b91e4c046be64498ed15c773, type: 3}
+    - {fileID: 2800000, guid: ee54a26ba04834145a26d93c4e9ce657, type: 3}
   feminino:
     name: Feminino
-    model: {fileID: 0}
-    scale: 1
+    model: {fileID: 919132149155446097, guid: ec7fec8cfc527f34fbc71e0fa568bc15, type: 3}
+    scale: 100
     rotation: {x: 0, y: 0, z: 0}
     skinMaterialNames:
     - Pele
     - Skin
+    animatorController: {fileID: 9100000, guid: b6fca67da576b054f8d38e4ecb2df750, type: 2}
+    material: {fileID: 2100000, guid: 3b0b57bf3e17e044ea5cf8e286b8e7db, type: 2}
+    skinTextures:
+    - {fileID: 2800000, guid: 77faca045988f0a49b966d720486d453, type: 3}
+    - {fileID: 2800000, guid: 243544c9952dd5b4c961cfb6c09f0300, type: 3}
+    - {fileID: 2800000, guid: 1d276cdb07f9ab74892f539cfd0f6c50, type: 3}
+    - {fileID: 2800000, guid: ff5986b344bcfb3429ee84a4161a3c26, type: 3}
+    - {fileID: 2800000, guid: ededcd5a38edd534f98acb154f8ab757, type: 3}
+    - {fileID: 2800000, guid: d816733c0d080a54181c7e9aa6a25318, type: 3}
   hairs:
   - name: Curto
     model: {fileID: 0}
@@ -101,6 +119,8 @@ MonoBehaviour:
     femaleOffset: {x: 0, y: 0, z: 0}
     femaleScale: 1
   placeholderMaterial: {fileID: 2100000, guid: 6774243292cc7bb47bfdda9f2441c7de, type: 2}
+  animatorController: {fileID: 9100000, guid: b6fca67da576b054f8d38e4ecb2df750, type: 2}
+  modelHeadCenter: {x: 0, y: 0.11, z: 0.02}
   headBoneNames:
   - mixamorig:Head
   - Head

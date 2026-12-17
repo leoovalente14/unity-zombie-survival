@@ -90,7 +90,7 @@ namespace ZombieSurvival.EditorTools
             return za;
         }
 
-        private static float MeshHeight(SkinnedMeshRenderer[] skins, Transform space)
+        internal static float MeshHeight(SkinnedMeshRenderer[] skins, Transform space)
         {
             // Altura do corpo visível (vértices reais da pose atual), medida no espaço de "space" (o root do
             // prefab). Não usa smr.bounds nem sharedMesh.bounds: os bounds do Mixamo têm folga e a malha pode

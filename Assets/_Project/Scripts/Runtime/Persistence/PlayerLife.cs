@@ -23,6 +23,7 @@ namespace ZombieSurvival.Persistence
         private PlayerVitals _vitals;
         private PlayerMotor _motor;
         private PlayerInventory _inventory;
+        private bool _wasDead;
 
         /// <summary>Segundos vivo nesta vida.</summary>
         public float TimeAlive => _timeAlive.Value;
@@ -52,8 +53,15 @@ namespace ZombieSurvival.Persistence
 
         private void Update()
         {
-            if (IsServerInitialized && _vitals != null && !_vitals.IsDead)
-                _timeAlive.Value += Time.deltaTime;
+            if (IsServerInitialized && _vitals != null)
+            {
+                bool dead = _vitals.IsDead;
+                if (!dead)
+                    _timeAlive.Value += Time.deltaTime;
+                else if (!_wasDead)
+                    _lastLifeSeconds.Value = _timeAlive.Value; // guardado aqui: pelo evento Died o valor chegava 0 na tela
+                _wasDead = dead;
+            }
 
             if (IsOwner && _vitals != null && _vitals.IsDead)
             {
@@ -68,7 +76,6 @@ namespace ZombieSurvival.Persistence
             if (!IsServerInitialized)
                 return;
 
-            _lastLifeSeconds.Value = _timeAlive.Value;
             if (_inventory != null)
                 _inventory.ServerDropAllAsBag(transform.position, "Seus itens");
         }
