@@ -253,6 +253,16 @@ namespace ZombieSurvival.Character
                 go.transform.localPosition = offset / boneScale;
                 go.transform.localRotation = Quaternion.Euler(part.rotation);
                 go.transform.localScale = Vector3.one * (scale / boneScale);
+
+                // Material branco: a cor do cabelo/barba é pintada por código.
+                Material white = PlaceholderMaterial();
+                foreach (Renderer r in go.GetComponentsInChildren<Renderer>())
+                {
+                    Material[] mats = new Material[Mathf.Max(1, r.sharedMaterials.Length)];
+                    for (int i = 0; i < mats.Length; i++)
+                        mats[i] = white;
+                    r.sharedMaterials = mats;
+                }
             }
             else
             {

@@ -35,6 +35,9 @@ namespace ZombieSurvival.EditorTools
             AssetDatabase.DeleteAsset(PlayerModelImporter.Folder + "/Jogador.controller");
             AssetDatabase.DeleteAsset(PlayerModelImporter.Folder + "/Jogador_MeiaParte.mask");
 
+            FillParts(catalog.hairs, CharacterPartImporter.HairFolder);
+            FillParts(catalog.beards, CharacterPartImporter.BeardFolder);
+
             bool male = FillBody(catalog.masculino, "Masculino", 1.8f);
             bool female = FillBody(catalog.feminino, "Feminino", 1.7f);
             if (!male && !female)
@@ -50,6 +53,32 @@ namespace ZombieSurvival.EditorTools
             EditorUtility.SetDirty(catalog);
             AssetDatabase.SaveAssets();
             return true;
+        }
+
+        /// <summary>
+        /// Cabelos/barbas: Art/Models/Cabelos/{nome}.fbx (nome = o do espaço no catálogo, ex.: "Curto").
+        /// Só preenche espaços vazios, para não apagar ajustes feitos à mão no catálogo.
+        /// O feminino tem a cabeça ~11% menor e a base do crânio um pouco mais alta em relação ao osso.
+        /// </summary>
+        private static void FillParts(AppearanceCatalog.Part[] parts, string folder)
+        {
+            if (parts == null)
+                return;
+            foreach (AppearanceCatalog.Part part in parts)
+            {
+                if (part == null || part.model != null)
+                    continue;
+                GameObject model = AssetDatabase.LoadAssetAtPath<GameObject>($"{folder}/{part.name}.fbx");
+                if (model == null)
+                    continue;
+                part.model = model;
+                part.offset = Vector3.zero;
+                part.rotation = Vector3.zero;
+                part.scale = 1f;
+                part.femaleOffset = new Vector3(0f, 0.017f, 0f);
+                part.femaleScale = 0.89f;
+                Debug.Log($"[Zombie Survival] Peça '{part.name}' encaixada ({folder}).");
+            }
         }
 
         private static bool FillBody(AppearanceCatalog.Body body, string name, float height)
