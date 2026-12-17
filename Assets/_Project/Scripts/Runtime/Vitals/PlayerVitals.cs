@@ -92,7 +92,8 @@ namespace ZombieSurvival.Vitals
 
             bool running = _motor != null && _motor.State.Running;
             float delta = (float)TimeManager.TickDelta * _timeScale.Value;
-            VitalsLogic.Tick(ref _state, settings, running, delta, ThirstMultiplier);
+            VitalsLogic.Tick(ref _state, settings, running, delta, ThirstMultiplier * DiseaseThirstMultiplier,
+                DiseaseHungerMultiplier, !DiseaseBlocksRegen);
             PushState();
         }
 
@@ -136,6 +137,11 @@ namespace ZombieSurvival.Vitals
 
         /// <summary>(Servidor) multiplicador da sede, ajustado pela temperatura (calor = mais sede).</summary>
         public float ThirstMultiplier { get; set; } = 1f;
+
+        /// <summary>(Servidor) multiplicadores e bloqueio de regeneração vindos das doenças (Sistema 11).</summary>
+        public float DiseaseThirstMultiplier { get; set; } = 1f;
+        public float DiseaseHungerMultiplier { get; set; } = 1f;
+        public bool DiseaseBlocksRegen { get; set; }
 
         /// <summary>Estado completo (servidor). Usado pelo salvamento.</summary>
         public VitalsState ServerState => _state;

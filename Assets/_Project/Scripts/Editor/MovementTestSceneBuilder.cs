@@ -21,6 +21,7 @@ using ZombieSurvival.Networking;
 using ZombieSurvival.Noise;
 using ZombieSurvival.Persistence;
 using ZombieSurvival.Player;
+using ZombieSurvival.Diseases;
 using ZombieSurvival.Temperature;
 using ZombieSurvival.Vitals;
 using Object = UnityEngine.Object;
@@ -52,6 +53,7 @@ namespace ZombieSurvival.EditorTools
         private const string StaminaSettingsPath = DataFolder + "/StaminaSettings.asset";
         private const string VitalsSettingsPath = DataFolder + "/VitalsSettings.asset";
         private const string TemperatureSettingsPath = DataFolder + "/TemperatureSettings.asset";
+        private const string DiseaseSettingsPath = DataFolder + "/DiseaseSettings.asset";
         private const string PlayerPrefabPath = PrefabsFolder + "/Jogador.prefab";
         private const string ScenePath = ScenesFolder + "/Teste_Movimento.unity";
 
@@ -274,6 +276,8 @@ namespace ZombieSurvival.EditorTools
                 root.AddComponent<PrototypeDebugCommands>();
                 PlayerTemperature temperature = root.AddComponent<PlayerTemperature>();
                 SetSerialized(temperature, "settings", GetOrCreateAsset<TemperatureSettings>(TemperatureSettingsPath));
+                PlayerDisease disease = root.AddComponent<PlayerDisease>();
+                SetSerialized(disease, "settings", GetOrCreateAsset<DiseaseSettings>(DiseaseSettingsPath));
                 SetSerialized(inventory, "settings", proto.InventorySettings);
                 SetSerialized(inventory, "database", proto.Database);
                 SetSerialized(inventory, "worldItemPrefab", proto.WorldItemPrefab);

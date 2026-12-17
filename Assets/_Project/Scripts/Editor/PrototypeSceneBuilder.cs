@@ -26,6 +26,7 @@ namespace ZombieSurvival.EditorTools
     /// - Teste_Prototipo (Sistemas 3 a 9): tudo junto, com morte/renascimento, salvamento e dia/noite.
     /// - Teste_DiaNoite (Sistema 9): cidade com zumbis começando no fim da tarde, com relógio e atalhos de tempo.
     /// - Teste_Temperatura (Sistema 10): noite fria com fogueira, casa (abrigo), lago, câmara fria, sauna e roupas.
+    /// - Teste_Doencas (Sistema 11): zumbis que infectam, mesa com comida estragada, água suja e remédios.
     /// </summary>
     public static class PrototypeSceneBuilder
     {
@@ -39,6 +40,9 @@ namespace ZombieSurvival.EditorTools
         public static void BuildTemperature() => Build("Teste_Temperatura", loot: false, zombies: false, HelpTemperature + HelpDayNight + HelpInventory,
             dayNight: true, startHour: 23f, temperatureArea: true);
 
+        [MenuItem("Zombie Survival/Montar cena de teste de doenças", priority = 8)]
+        public static void BuildDiseases() => Build("Teste_Doencas", loot: false, zombies: true, HelpDiseases + HelpZombies + HelpInventory, diseaseArea: true);
+
         [MenuItem("Zombie Survival/Montar cena de teste de loot", priority = 3)]
         public static void BuildLoot() => Build("Teste_Loot", loot: true, zombies: false, HelpInventory + HelpLoot);
 
@@ -46,7 +50,7 @@ namespace ZombieSurvival.EditorTools
         public static void BuildZombies() => Build("Teste_Zumbis", loot: false, zombies: true, HelpZombies + HelpInventory);
 
         [MenuItem("Zombie Survival/Montar cena do protótipo completo", priority = 5)]
-        public static void BuildPrototype() => Build("Teste_Prototipo", loot: true, zombies: true, HelpInventory + HelpLoot + HelpZombies + HelpSave + HelpDayNight + HelpTemperatureShort, dayNight: true);
+        public static void BuildPrototype() => Build("Teste_Prototipo", loot: true, zombies: true, HelpInventory + HelpLoot + HelpZombies + HelpSave + HelpDayNight + HelpTemperatureShort + HelpDiseasesShort, dayNight: true);
 
         /// <summary>Monta todas as cenas (usado na compilação automática).</summary>
         public static void BuildAll()
@@ -60,6 +64,7 @@ namespace ZombieSurvival.EditorTools
             BuildPrototype();
             BuildDayNight();
             BuildTemperature();
+            BuildDiseases();
         }
 
         [MenuItem("Zombie Survival/Apagar todos os saves", priority = 20)]
@@ -87,10 +92,17 @@ namespace ZombieSurvival.EditorTools
         private const string HelpTemperatureShort =
             "<b>TEMPERATURA</b>\nNoite fria: roupas (K), fogueira e casas esquentam\n";
 
+        private const string HelpDiseases =
+            "<b>DOENÇAS</b>\nGolpe de zumbi pode infectar  |  B mordida de teste\nJ kit: comida estragada, água suja, remédios\n" +
+            "Antibiótico trata infecção  |  carvão trata intoxicação\nF4 tempo x20  |  F5 reviver  |  mesa à frente = itens\n";
+        private const string HelpDiseasesShort =
+            "<b>DOENÇAS</b>\nZumbis infectam, comida estragada intoxica\nJ kit de remédios  |  B mordida de teste\n";
+
         private const string DayNightSettingsPath = DataFolder + "/DayNightSettings.asset";
         private const string SkyboxPath = MaterialsFolder + "/M_Ceu.mat";
 
-        private static void Build(string sceneName, bool loot, bool zombies, string help, bool dayNight = false, float startHour = -1f, bool temperatureArea = false)
+        private static void Build(string sceneName, bool loot, bool zombies, string help, bool dayNight = false, float startHour = -1f, bool temperatureArea = false,
+            bool diseaseArea = false)
         {
             if (!EnsureNewInputSystemEnabled())
                 return;
@@ -102,7 +114,7 @@ namespace ZombieSurvival.EditorTools
             {
                 PlayerAssets player = PreparePlayerAssets();
                 EditorUtility.DisplayProgressBar("Zombie Survival", "Montando a cena...", 0.8f);
-                CreateScene(scenePath, player, loot, zombies, help, dayNight, startHour, temperatureArea);
+                CreateScene(scenePath, player, loot, zombies, help, dayNight, startHour, temperatureArea, diseaseArea);
             }
             finally
             {
@@ -117,7 +129,8 @@ namespace ZombieSurvival.EditorTools
             }
         }
 
-        private static void CreateScene(string scenePath, PlayerAssets player, bool loot, bool zombies, string help, bool dayNight, float startHour, bool temperatureArea)
+        private static void CreateScene(string scenePath, PlayerAssets player, bool loot, bool zombies, string help, bool dayNight, float startHour, bool temperatureArea,
+            bool diseaseArea)
         {
             EnsureFolder(ScenesFolder);
             Scene scene = EditorSceneManager.NewScene(NewSceneSetup.DefaultGameObjects, NewSceneMode.Single);
@@ -203,6 +216,13 @@ namespace ZombieSurvival.EditorTools
             if (temperatureArea)
                 BuildTemperatureArea(level, LoadLoot("Loot_Roupas"), LoadPrefab<WorldItem>("ItemNoChao"), wall, table);
 
+            if (diseaseArea)
+            {
+                // Sistema 11: mesa na frente do nascimento com comida estragada, água suja e remédios (reaparecem).
+                GameObject diseaseRoot = new GameObject("Doencas");
+                Table(level, diseaseRoot, new Vector3(0f, 0f, -21f), table, LoadLoot("Loot_Doencas"), LoadPrefab<WorldItem>("ItemNoChao"), 3);
+            }
+
             if (zombies)
             {
                 GameObject zRoot = new GameObject("Zumbis");
@@ -263,6 +283,13 @@ namespace ZombieSurvival.EditorTools
             SerializedObject hudSo = new SerializedObject(gameHud);
             hudSo.FindProperty("helpText").stringValue = help.TrimEnd('\n');
             hudSo.ApplyModifiedPropertiesWithoutUndo();
+
+            // Sistema 11: doenças na HUD (vazio enquanto o jogador está saudável).
+            RectTransform diseaseRt = new GameObject("HUD_Doencas", typeof(RectTransform)).GetComponent<RectTransform>();
+            diseaseRt.SetParent(hud.transform, false);
+            UiFactory.Stretch(diseaseRt);
+            diseaseRt.SetSiblingIndex(invRt.GetSiblingIndex()); // inventário fica por cima
+            diseaseRt.gameObject.AddComponent<DiseaseHud>();
 
             if (dayNight)
             {

@@ -21,6 +21,10 @@ namespace ZombieSurvival.Persistence
         public bool hasTemperature;
         public float bodyTemperature;
         public float wetness;
+        /// <summary>Sistema 11 (saves antigos ficam com 0 = sem doenças).</summary>
+        public float infection;
+        public float poison;
+        public float infectionHold;
     }
 
     /// <summary>Tudo o que é salvo do mundo (por enquanto, a hora do ciclo de dia e noite).</summary>

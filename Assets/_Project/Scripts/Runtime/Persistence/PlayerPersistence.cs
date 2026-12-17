@@ -1,4 +1,5 @@
 using FishNet.Object;
+using ZombieSurvival.Diseases;
 using UnityEngine;
 using ZombieSurvival.Items;
 using ZombieSurvival.Player;
@@ -8,7 +9,7 @@ using ZombieSurvival.Vitals;
 namespace ZombieSurvival.Persistence
 {
     /// <summary>
-    /// Salva e carrega o jogador (posição, vida/fome/sede, temperatura, inventário, tempo vivo). Só no servidor.
+    /// Salva e carrega o jogador (posição, vida/fome/sede, temperatura, doenças, inventário, tempo vivo). Só no servidor.
     /// Salva sozinho a cada autosaveSeconds, ao renascer e ao fechar o jogo.
     /// Um save por cena por enquanto (cada cena de teste tem o seu).
     /// </summary>
@@ -24,6 +25,7 @@ namespace ZombieSurvival.Persistence
         private PlayerInventory _inventory;
         private PlayerLife _life;
         private PlayerTemperature _temperature;
+        private PlayerDisease _disease;
         private float _timer;
         private bool _loaded;
 
@@ -34,6 +36,7 @@ namespace ZombieSurvival.Persistence
             _inventory = GetComponent<PlayerInventory>();
             _life = GetComponent<PlayerLife>();
             _temperature = GetComponent<PlayerTemperature>();
+            _disease = GetComponent<PlayerDisease>();
         }
 
         /// <summary>Nome do arquivo. No multiplayer de verdade vai usar a conta do jogador.</summary>
@@ -98,6 +101,13 @@ namespace ZombieSurvival.Persistence
                 data.bodyTemperature = t.Body;
                 data.wetness = t.Wetness;
             }
+            if (_disease != null)
+            {
+                DiseaseState d = _disease.ServerState;
+                data.infection = d.Infection;
+                data.poison = d.Poison;
+                data.infectionHold = d.InfectionHold;
+            }
             SaveSystem.Save(Slot, data);
             Saved?.Invoke();
         }
@@ -134,6 +144,8 @@ namespace ZombieSurvival.Persistence
                 t.Wetness = data.wetness;
                 _temperature.ServerLoadState(t);
             }
+            if (_disease != null)
+                _disease.ServerLoadState(new DiseaseState { Infection = data.infection, Poison = data.poison, InfectionHold = data.infectionHold });
             if (_motor != null)
                 _motor.ServerTeleport(data.position, data.yaw);
 

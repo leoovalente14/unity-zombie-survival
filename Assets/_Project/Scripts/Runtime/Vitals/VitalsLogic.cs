@@ -34,14 +34,17 @@ namespace ZombieSurvival.Vitals
         /// Um passo da simulação: fome e sede caem com o tempo (mais rápido correndo);
         /// zeradas, tiram vida; bem alimentado e sem levar dano, a vida regenera.
         /// </summary>
-        /// <param name="thirstMultiplier">Multiplica a queda da sede (ex.: calor do Sistema 10).</param>
-        public static void Tick(ref VitalsState state, VitalsSettings settings, bool running, float deltaTime, float thirstMultiplier = 1f)
+        /// <param name="thirstMultiplier">Multiplica a queda da sede (ex.: calor do Sistema 10, intoxicação do Sistema 11).</param>
+        /// <param name="hungerMultiplier">Multiplica a queda da fome (ex.: intoxicação do Sistema 11).</param>
+        /// <param name="allowRegen">false = a vida não regenera (ex.: infecção moderada, intoxicação).</param>
+        public static void Tick(ref VitalsState state, VitalsSettings settings, bool running, float deltaTime, float thirstMultiplier = 1f,
+            float hungerMultiplier = 1f, bool allowRegen = true)
         {
             if (IsDead(state) || deltaTime <= 0f)
                 return;
 
             float drain = running ? settings.runningDrainMultiplier : 1f;
-            state.Hunger = Mathf.Max(0f, state.Hunger - settings.hungerPerMinute / 60f * drain * deltaTime);
+            state.Hunger = Mathf.Max(0f, state.Hunger - settings.hungerPerMinute / 60f * drain * Mathf.Max(0f, hungerMultiplier) * deltaTime);
             state.Thirst = Mathf.Max(0f, state.Thirst - settings.thirstPerMinute / 60f * drain * Mathf.Max(0f, thirstMultiplier) * deltaTime);
 
             float damage = 0f;
@@ -64,7 +67,7 @@ namespace ZombieSurvival.Vitals
 
             bool wellFed = state.Hunger >= settings.maxHunger * settings.regenMinHunger
                            && state.Thirst >= settings.maxThirst * settings.regenMinThirst;
-            if (wellFed)
+            if (wellFed && allowRegen)
                 state.Health = Mathf.Min(settings.maxHealth, state.Health + settings.healthRegenPerSecond * deltaTime);
         }
 

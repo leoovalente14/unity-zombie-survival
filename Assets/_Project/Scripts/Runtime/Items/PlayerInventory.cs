@@ -4,6 +4,7 @@ using FishNet.Connection;
 using FishNet.Object;
 using FishNet.Object.Synchronizing;
 using UnityEngine;
+using ZombieSurvival.Diseases;
 using ZombieSurvival.Interaction;
 using ZombieSurvival.Vitals;
 
@@ -36,6 +37,7 @@ namespace ZombieSurvival.Items
         private InventoryModel _server;
         private InventoryModel _client;
         private PlayerVitals _vitals;
+        private PlayerDisease _disease;
 
         public InventorySettings Settings => settings;
         public ItemDatabase Database => database;
@@ -53,6 +55,7 @@ namespace ZombieSurvival.Items
             _server = new InventoryModel(w, h);
             _client = new InventoryModel(w, h);
             _vitals = GetComponent<PlayerVitals>();
+            _disease = GetComponent<PlayerDisease>();
         }
 
         public override void OnStartClient()
@@ -122,6 +125,8 @@ namespace ZombieSurvival.Items
                     if (def.water > 0f) _vitals.Drink(def.water);
                     if (def.heal > 0f) _vitals.Heal(def.heal);
                 }
+                if (r == InventoryResult.Ok && _disease != null)
+                    _disease.ServerConsume(def);
                 Finish(r);
             }
             else if (def.IsMeleeWeapon)
