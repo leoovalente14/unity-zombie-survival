@@ -4,6 +4,7 @@ using FishNet.Object.Synchronizing;
 using UnityEngine;
 using UnityEngine.AI;
 using ZombieSurvival.Combat;
+using ZombieSurvival.Diseases;
 using ZombieSurvival.Noise;
 using ZombieSurvival.Player;
 using ZombieSurvival.Vitals;
@@ -253,7 +254,13 @@ namespace ZombieSurvival.Zombies
             delta.y = 0f;
             float reach = definition.attackRange * 1.25f; // um pouco de folga: o jogador pode ter dado um passo
             if (delta.sqrMagnitude <= reach * reach)
+            {
                 victim.ApplyDamage(definition.attackDamage);
+                // Sistema 11: cada golpe que acerta pode infectar.
+                PlayerDisease disease = victim.GetComponent<PlayerDisease>();
+                if (disease != null && !victim.IsDead)
+                    disease.ServerBite(definition.infectionChance, definition.infectionAmount);
+            }
         }
 
         /// <summary>

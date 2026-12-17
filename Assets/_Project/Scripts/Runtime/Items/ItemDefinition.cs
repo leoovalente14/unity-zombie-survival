@@ -61,6 +61,16 @@ namespace ZombieSurvival.Items
         [Min(0f)] public float water;
         [Min(0f)] public float heal;
 
+        [Header("Doenças (Sistema 11)")]
+        [Tooltip("Quanto de infecção (%) este remédio tira (antibiótico). Também segura a infecção por alguns minutos.")]
+        [Min(0f)] public float cureInfection;
+        [Tooltip("Quanto de intoxicação (%) este remédio tira (carvão ativado).")]
+        [Min(0f)] public float curePoison;
+        [Tooltip("Chance (0 a 1) de intoxicar ao consumir (comida estragada, água suja).")]
+        [Range(0f, 1f)] public float poisonChance;
+        [Tooltip("Quanto de intoxicação (%) dá, se o sorteio acontecer.")]
+        [Min(0f)] public float poison;
+
         [Header("Arma corpo a corpo (dano 0 = não é arma)")]
         [Min(0f)] public float meleeDamage;
         [Tooltip("Alcance do golpe, em metros.")]
@@ -79,7 +89,7 @@ namespace ZombieSurvival.Items
         [Min(0f)] public float warmth;
 
         public bool IsClothing => clothingSlot != ClothingSlot.Nenhum;
-        public bool IsConsumable => food > 0f || water > 0f || heal > 0f;
+        public bool IsConsumable => food > 0f || water > 0f || heal > 0f || cureInfection > 0f || curePoison > 0f;
         public bool IsBackpack => backpackWidth > 0 && backpackHeight > 0;
         public bool IsMeleeWeapon => meleeDamage > 0f;
         public bool IsStackable => maxStack > 1;

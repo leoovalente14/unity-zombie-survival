@@ -98,6 +98,16 @@ namespace ZombieSurvival.EditorTools
             Clothing("calca_jeans", "Calça jeans", "JEANS", ClothingSlot.Pernas, 3f, 2, 2, 0.8f, new Color(0.25f, 0.35f, 0.6f), "Calça comum.");
             Clothing("calca_termica", "Calça térmica", "TÉRMICA", ClothingSlot.Pernas, 6f, 2, 2, 1.0f, new Color(0.3f, 0.3f, 0.3f), "Calça para o frio.");
 
+            // Doenças (Sistema 11): comida estragada e água suja podem intoxicar; remédios curam.
+            Item("comida_estragada", "Comida estragada", "ESTRAG.", ItemCategory.Comida, 1, 1, 0.4f, 1, new Color(0.45f, 0.5f, 0.25f),
+                "Mata a fome, mas pode fazer mal.", d => { d.food = 25f; d.poisonChance = 0.7f; d.poison = 45f; });
+            Item("agua_suja", "Garrafa de água suja", "ÁGUA SUJA", ItemCategory.Bebida, 1, 2, 0.6f, 1, new Color(0.45f, 0.5f, 0.35f),
+                "Mata a sede, mas pode fazer mal.", d => { d.water = 35f; d.poisonChance = 0.5f; d.poison = 35f; });
+            Item("antibiotico", "Antibióticos", "ANTIBIÓT.", ItemCategory.Medico, 1, 1, 0.05f, 4, new Color(0.95f, 0.95f, 0.95f),
+                "Trata a infecção de zumbi e a segura por alguns minutos.", d => d.cureInfection = 50f);
+            Item("carvao_ativado", "Carvão ativado", "CARVÃO", ItemCategory.Medico, 1, 1, 0.05f, 4, new Color(0.2f, 0.2f, 0.22f),
+                "Trata a intoxicação.", d => d.curePoison = 60f);
+
             r.Database = GetOrCreateAsset<ItemDatabase>(DataFolder + "/ItemDatabase.asset");
             List<ItemDefinition> all = new List<ItemDefinition>(r.Database.Items);
             foreach (ItemDefinition d in items.Values)
@@ -131,6 +141,13 @@ namespace ZombieSurvival.EditorTools
                 EditorUtility.SetDirty(r.InventorySettings);
             }
 
+            if (r.InventorySettings.debugDiseaseKit == null || r.InventorySettings.debugDiseaseKit.Count == 0)
+            {
+                r.InventorySettings.debugDiseaseKit = new List<ItemDefinition>
+                    { items["comida_estragada"], items["agua_suja"], items["antibiotico"], items["carvao_ativado"] };
+                EditorUtility.SetDirty(r.InventorySettings);
+            }
+
             // ---------------------------------------------------------- Loot
             r.LootCidade = GetOrCreateLoot("Loot_Cidade", new[]
             {
@@ -141,6 +158,8 @@ namespace ZombieSurvival.EditorTools
             // Roupas aparecem nas casas da cidade (tabelas antigas ganham as linhas que faltam).
             AddMissing(r.LootCidade, Entry(items["gorro"], 1.5f, 1, 1), Entry(items["jaqueta"], 1.5f, 1, 1), Entry(items["calca_jeans"], 1.5f, 1, 1),
                 Entry(items["casaco_inverno"], 0.7f, 1, 1), Entry(items["calca_termica"], 0.7f, 1, 1));
+            AddMissing(r.LootCidade, Entry(items["comida_estragada"], 3f, 1, 1), Entry(items["agua_suja"], 2.5f, 1, 1),
+                Entry(items["carvao_ativado"], 0.8f, 1, 2), Entry(items["antibiotico"], 0.5f, 1, 1));
             r.LootRoupas = GetOrCreateLoot("Loot_Roupas", new[]
             {
                 Entry(items["gorro"], 2, 1, 1), Entry(items["jaqueta"], 2, 1, 1), Entry(items["casaco_inverno"], 1, 1, 1),
@@ -151,10 +170,18 @@ namespace ZombieSurvival.EditorTools
                 Entry(items["bandagem"], 6, 2, 5), Entry(items["kit_medico"], 4, 1, 1), Entry(items["garrafa_agua"], 3, 1, 1),
                 Entry(items["faca"], 1, 1, 1), Entry(items["mochila_media"], 1, 1, 1),
             });
+            AddMissing(r.LootHospital, Entry(items["antibiotico"], 4f, 1, 3), Entry(items["carvao_ativado"], 3f, 1, 3));
             r.LootMilitar = GetOrCreateLoot("Loot_Militar", new[]
             {
                 Entry(items["rifle"], 2, 1, 1), Entry(items["municao_556"], 5, 10, 30), Entry(items["machado"], 2, 1, 1),
                 Entry(items["mochila_militar"], 1.5f, 1, 1), Entry(items["kit_medico"], 2, 1, 1), Entry(items["lata_feijao"], 2, 1, 1),
+            });
+
+            AddMissing(r.LootMilitar, Entry(items["antibiotico"], 1.5f, 1, 2));
+            GetOrCreateLoot("Loot_Doencas", new[]
+            {
+                Entry(items["comida_estragada"], 2, 1, 1), Entry(items["agua_suja"], 2, 1, 1),
+                Entry(items["antibiotico"], 1.5f, 1, 2), Entry(items["carvao_ativado"], 1.5f, 1, 2),
             });
 
             // ---------------------------------------------------------- Zumbis
@@ -174,6 +201,8 @@ namespace ZombieSurvival.EditorTools
                 z.attackDamage = 8f;
                 z.attackCooldown = 0.9f;
                 z.hearingMultiplier = 1.3f;
+                z.infectionChance = 0.25f;
+                z.infectionAmount = 15f;
             });
             ZombieDefinition chefe = GetOrCreateZombie("Zumbi_Chefe", z =>
             {
@@ -188,6 +217,8 @@ namespace ZombieSurvival.EditorTools
                 z.attackDamage = 30f;
                 z.attackCooldown = 2f;
                 z.sightRange = 22f;
+                z.infectionChance = 0.6f;
+                z.infectionAmount = 35f;
             });
 
             // ---------------------------------------------------------- Prefabs

@@ -52,6 +52,12 @@ namespace ZombieSurvival.Zombies
         [Tooltip("Segundos entre ataques.")]
         [Min(0.1f)] public float attackCooldown = 1.2f;
 
+        [Header("Infecção (Sistema 11)")]
+        [Tooltip("Chance (0 a 1) de cada golpe que acerta infectar o jogador.")]
+        [Range(0f, 1f)] public float infectionChance = 0.3f;
+        [Tooltip("Quanto de infecção (%) cada golpe infectado dá.")]
+        [Min(0f)] public float infectionAmount = 20f;
+
         [Header("Comportamento")]
         [Tooltip("Segundos que continua perseguindo depois de perder o jogador de vista.")]
         [Min(0f)] public float loseTargetSeconds = 4f;

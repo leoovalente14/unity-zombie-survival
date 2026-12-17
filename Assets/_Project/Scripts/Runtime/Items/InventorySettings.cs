@@ -43,6 +43,8 @@ namespace ZombieSurvival.Items
         public ItemDefinition debugHeavyItem;
         [Tooltip("Roupas que K dá (Sistema 10).")]
         public List<ItemDefinition> debugClothes = new List<ItemDefinition>();
+        [Tooltip("Itens que J dá (Sistema 11): comida estragada, água suja e remédios.")]
+        public List<ItemDefinition> debugDiseaseKit = new List<ItemDefinition>();
 
         [System.Serializable]
         public struct DebugKitEntry

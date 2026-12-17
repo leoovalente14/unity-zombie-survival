@@ -1,6 +1,7 @@
 using FishNet.Object;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using ZombieSurvival.Diseases;
 using ZombieSurvival.Items;
 using ZombieSurvival.Noise;
 using ZombieSurvival.Persistence;
@@ -14,6 +15,7 @@ namespace ZombieSurvival.Debugging
     /// F6 kit de itens | F7 próxima mochila | F8 item pesado | F9 esvaziar inventário
     /// F10 barulho alto | F11 salvar agora | F12 apagar save | Z zumbi comum na frente | X chefe na frente
     /// N pular para o próximo amanhecer/anoitecer | T tempo do dia acelerado | K kit de roupas (Sistema 10)
+    /// J kit de doenças e remédios | B mordida de teste, +25% de infecção (Sistema 11)
     /// Desligue em InventorySettings.allowDebugCommands.
     /// </summary>
     public sealed class PrototypeDebugCommands : NetworkBehaviour
@@ -32,7 +34,11 @@ namespace ZombieSurvival.Debugging
             SkipDayPhase,
             ToggleFastDay,
             GiveClothes,
+            GiveDiseaseKit,
+            TestBite,
         }
+
+        [SerializeField] private float testBiteInfection = 25f;
 
         [SerializeField] private float loudNoiseRadius = 35f;
 
@@ -71,6 +77,8 @@ namespace ZombieSurvival.Debugging
                 if (kb.nKey.wasPressedThisFrame) ServerCommand(Command.SkipDayPhase);
                 if (kb.tKey.wasPressedThisFrame) ServerCommand(Command.ToggleFastDay);
                 if (kb.kKey.wasPressedThisFrame) ServerCommand(Command.GiveClothes);
+                if (kb.jKey.wasPressedThisFrame) ServerCommand(Command.GiveDiseaseKit);
+                if (kb.bKey.wasPressedThisFrame) ServerCommand(Command.TestBite);
             }
         }
 
@@ -107,6 +115,20 @@ namespace ZombieSurvival.Debugging
                         if (c != null)
                             Give(c, 1);
                     }
+                    break;
+                case Command.GiveDiseaseKit:
+                    foreach (ItemDefinition c in s.debugDiseaseKit)
+                    {
+                        if (c != null)
+                            Give(c, 2);
+                    }
+                    break;
+                case Command.TestBite:
+                    PlayerDisease disease = GetComponent<PlayerDisease>();
+                    if (disease == null || disease.Settings == null)
+                        TargetFeedback(Owner, "Este jogador não tem doenças");
+                    else
+                        disease.ServerAddInfection(testBiteInfection);
                     break;
                 case Command.ClearInventory:
                     _inventory.ServerClear();

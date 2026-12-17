@@ -32,4 +32,7 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/_Project/Scenes/Teste_Temperatura.unity
     guid: 29118f925a757a24281a4614f72c3279
+  - enabled: 1
+    path: Assets/_Project/Scenes/Teste_Doencas.unity
+    guid: 9ffc9ea07cd4214469b548723391ca14
   m_configObjects: {}

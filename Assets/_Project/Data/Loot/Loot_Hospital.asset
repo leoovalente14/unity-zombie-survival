@@ -33,3 +33,11 @@ MonoBehaviour:
     chance: 1
     minCount: 1
     maxCount: 1
+  - item: {fileID: 11400000, guid: 8e80405a313baad4dbf6ea9f7314f6f7, type: 2}
+    chance: 4
+    minCount: 1
+    maxCount: 3
+  - item: {fileID: 11400000, guid: 4afb6febb9b7d7946b99004029a56467, type: 2}
+    chance: 3
+    minCount: 1
+    maxCount: 3

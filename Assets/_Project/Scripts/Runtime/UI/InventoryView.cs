@@ -898,6 +898,9 @@ namespace ZombieSurvival.UI
                 if (d.food > 0f) effects += $" +{d.food:0} fome";
                 if (d.water > 0f) effects += $" +{d.water:0} sede";
                 if (d.heal > 0f) effects += $" +{d.heal:0} vida";
+                if (d.cureInfection > 0f) effects += $" <color=#9fe0a0>-{d.cureInfection:0}% infecção</color>";
+                if (d.curePoison > 0f) effects += $" <color=#9fe0a0>-{d.curePoison:0}% intoxicação</color>";
+                if (d.poison > 0f && d.poisonChance > 0f) effects += $" <color=#d0c060>{d.poisonChance * 100f:0}% de chance de intoxicar</color>";
                 if (d.IsMeleeWeapon) effects += $" dano {d.meleeDamage:0}";
                 if (d.IsBackpack) effects += $" espaço {d.backpackWidth}x{d.backpackHeight}";
                 if (d.IsClothing) effects += $" {InventoryText.SlotName(d.clothingSlot).ToLowerInvariant()}, +{d.warmth:0} °C no frio";
