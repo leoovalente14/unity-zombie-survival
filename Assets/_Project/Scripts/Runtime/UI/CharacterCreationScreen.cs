@@ -8,8 +8,9 @@ using ZombieSurvival.Character;
 namespace ZombieSurvival.UI
 {
     /// <summary>
-    /// Tela de criação de personagem (cena Criacao_Personagem, a primeira do jogo).
-    /// Escolhe corpo, cabelo, cor do cabelo, barba e pele; mostra o boneco girando; "Jogar" salva e abre o jogo.
+    /// Tela de seleção de personagem (cena Criacao_Personagem, a primeira do jogo).
+    /// Escolhe um dos personagens fixos do catálogo; mostra o boneco girando; "Jogar" salva e abre o jogo.
+    /// Personagens marcados como não liberados (free = false) aparecem com cadeado e não dá para jogar com eles.
     ///
     /// A tela é montada por código (como as outras HUDs do protótipo) e os cliques são lidos direto do mouse,
     /// sem EventSystem. A arte final da interface vem depois.
@@ -42,12 +43,9 @@ namespace ZombieSurvival.UI
 
         private readonly List<UiButton> _buttons = new List<UiButton>();
         private UiButton _play;
-        private Text _body, _hair, _hairColor, _beard, _skin, _status;
-        private Image _hairSwatch, _skinSwatch;
-        private UiButton _beardPrev, _beardNext;
+        private Text _name, _counter, _status;
         private RectTransform _panel;
         private CharacterAppearance _current;
-        private System.Random _rng;
         private bool _dragging;
         private bool _closeUp;
         private Vector3 _camFar, _camNear;
@@ -56,7 +54,6 @@ namespace ZombieSurvival.UI
 
         private void Awake()
         {
-            _rng = new System.Random();
             _current = AppearanceStore.Current;
             BuildUi();
             if (turntable == null && preview != null)
@@ -76,48 +73,24 @@ namespace ZombieSurvival.UI
 
         // ------------------------------------------------------------------ Escolhas
 
-        private void ChangeBody(int step)
+        private AppearanceCatalog Catalog => preview != null ? preview.Catalog : null;
+        private int Count => Catalog != null ? Catalog.Count : 0;
+
+        private void ChangeCharacter(int step)
         {
-            _current.body = (BodyType)CharacterAppearance.Cycle((int)_current.body, 2, step);
-            if (!_current.AllowsBeard)
-                _current.beard = 0;
+            _current.character = CharacterAppearance.Cycle(_current.character, Mathf.Max(Count, 1), step);
             Refresh();
         }
 
-        private void ChangeHair(int step)
-        {
-            _current.hair = CharacterAppearance.Cycle(_current.hair, CharacterAppearance.StyleCount + 1, step);
-            Refresh();
-        }
-
-        private void ChangeHairColor(int step)
-        {
-            _current.hairColor = CharacterAppearance.Cycle(_current.hairColor, AppearancePalette.HairColors.Length, step);
-            Refresh();
-        }
-
-        private void ChangeBeard(int step)
-        {
-            if (!_current.AllowsBeard)
-                return;
-            _current.beard = CharacterAppearance.Cycle(_current.beard, CharacterAppearance.StyleCount + 1, step);
-            Refresh();
-        }
-
-        private void ChangeSkin(int step)
-        {
-            _current.skinColor = CharacterAppearance.Cycle(_current.skinColor, AppearancePalette.SkinColors.Length, step);
-            Refresh();
-        }
-
-        private void Randomize()
-        {
-            _current = CharacterAppearance.Random(_rng);
-            Refresh();
-        }
+        private bool IsLocked => Catalog?.Get(_current.character) is { free: false };
 
         private void Play()
         {
+            if (IsLocked)
+            {
+                _status.text = "Este personagem ainda não está liberado.";
+                return;
+            }
             AppearanceStore.Save(_current);
             if (string.IsNullOrEmpty(gameScene) || !Application.CanStreamedLevelBeLoaded(gameScene))
             {
@@ -129,19 +102,13 @@ namespace ZombieSurvival.UI
 
         private void Refresh()
         {
-            _current = _current.Sanitized();
-            AppearanceCatalog catalog = preview != null ? preview.Catalog : null;
-
-            _body.text = _current.body == BodyType.Masculino ? "Masculino" : "Feminino";
-            _hair.text = catalog != null ? catalog.HairName(_current.hair) : (_current.hair == 0 ? "Sem cabelo" : $"Cabelo {_current.hair}");
-            _hairColor.text = AppearancePalette.HairColorNames[_current.hairColor];
-            _skin.text = AppearancePalette.SkinNames[_current.skinColor];
-            _hairSwatch.color = AppearancePalette.Hair(_current.hairColor);
-            _skinSwatch.color = AppearancePalette.Skin(_current.skinColor);
-
-            bool beard = _current.AllowsBeard;
-            _beard.text = beard ? (catalog != null ? catalog.BeardName(_current.beard) : $"Barba {_current.beard}") : "—";
-            _beardPrev.Enabled = _beardNext.Enabled = beard;
+            _current = _current.Sanitized(Count);
+            _name.text = Count > 0 ? Catalog.NameOf(_current.character) : "Provisório";
+            if (IsLocked)
+                _name.text += "  <color=#ffcc55>(bloqueado)</color>";
+            _counter.text = Count > 0 ? $"{_current.character + 1} de {Count}" : "Nenhum personagem no catálogo ainda";
+            _play.Enabled = !IsLocked;
+            _status.text = "";
 
             if (preview != null)
                 preview.Apply(_current);
@@ -191,6 +158,10 @@ namespace ZombieSurvival.UI
                     turntable.Rotate(0f, turn * keySpeed * dt, 0f, Space.World);
                 if (kb.enterKey.wasPressedThisFrame || kb.numpadEnterKey.wasPressedThisFrame)
                     Play();
+                if (kb.qKey.wasPressedThisFrame)
+                    ChangeCharacter(-1);
+                if (kb.eKey.wasPressedThisFrame)
+                    ChangeCharacter(1);
                 if (kb.f5Key.wasPressedThisFrame)
                     ReloadModels();
             }
@@ -203,12 +174,13 @@ namespace ZombieSurvival.UI
             }
         }
 
-        /// <summary>F5: remonta o boneco lendo o catálogo de novo (para ajustar cabelos/barbas com o jogo rodando).</summary>
+        /// <summary>F5: remonta o boneco lendo o catálogo de novo (para ajustar um personagem com o jogo rodando).</summary>
         private void ReloadModels()
         {
             if (preview == null)
                 return;
             preview.Clear();
+            _current = _current.Sanitized(Count);
             preview.Apply(_current);
             _status.text = "Modelos recarregados do catálogo.";
         }
@@ -241,27 +213,19 @@ namespace ZombieSurvival.UI
             bg.raycastTarget = false;
 
             UiFactory.Text("Titulo", _panel, new Vector2(30f, 25f), new Vector2(500f, 50f), 38, TextAnchor.MiddleLeft)
-                .text = "<b>CRIAR PERSONAGEM</b>";
+                .text = "<b>ESCOLHER PERSONAGEM</b>";
 
             float y = 110f;
-            _body = Row("Corpo", ref y, ChangeBody, out _, out _);
-            _hair = Row("Cabelo", ref y, ChangeHair, out _, out _);
-            _hairColor = Row("Cor do cabelo", ref y, ChangeHairColor, out _, out _);
-            _hairSwatch = Swatch(_hairColor);
-            _beard = Row("Barba", ref y, ChangeBeard, out _beardPrev, out _beardNext);
-            _skin = Row("Pele", ref y, ChangeSkin, out _, out _);
-            _skinSwatch = Swatch(_skin);
-
-            y += 20f;
-            AddButton(_panel, "Aleatório", new Vector2(30f, y), new Vector2(500f, 56f), 26, Randomize);
-            y += 76f;
+            _name = Row("Personagem", ref y, ChangeCharacter, out _, out _);
+            _counter = UiFactory.Text("Contador", _panel, new Vector2(30f, y - 10f), new Vector2(500f, 30f), 20, TextAnchor.MiddleCenter, new Color(1f, 1f, 1f, 0.6f));
+            y += 40f;
             _play = AddButton(_panel, "<b>JOGAR</b>", new Vector2(30f, y), new Vector2(500f, 80f), 34, Play);
             y += 100f;
 
             _status = UiFactory.Text("Status", _panel, new Vector2(30f, y), new Vector2(500f, 60f), 20, TextAnchor.UpperLeft, new Color(1f, 0.85f, 0.4f));
 
             UiFactory.Text("Ajuda", _panel, new Vector2(30f, 740f), new Vector2(500f, 70f), 19, TextAnchor.LowerLeft, new Color(1f, 1f, 1f, 0.7f))
-                .text = "Arraste o boneco ou A/D para girar  |  Rodinha: rosto/corpo\nEnter: jogar  |  F5: recarregar modelos do catálogo";
+                .text = "Arraste o boneco ou A/D para girar  |  Rodinha: rosto/corpo\nQ/E: trocar personagem  |  Enter: jogar  |  F5: recarregar";
         }
 
         private Text Row(string label, ref float y, Action<int> change, out UiButton prev, out UiButton next)
@@ -274,16 +238,6 @@ namespace ZombieSurvival.UI
             Text value = UiFactory.Text("Valor_" + label, _panel, new Vector2(104f, y), new Vector2(352f, 56f), 26, TextAnchor.MiddleCenter);
             y += 72f;
             return value;
-        }
-
-        /// <summary>Quadradinho com a cor escolhida, à esquerda do texto.</summary>
-        private Image Swatch(Text value)
-        {
-            RectTransform rt = (RectTransform)value.transform;
-            Image img = UiFactory.Image("Cor", _panel, new Vector2(118f, -rt.anchoredPosition.y + 14f), new Vector2(28f, 28f), Color.white);
-            Outline o = img.gameObject.AddComponent<Outline>();
-            o.effectColor = new Color(0f, 0f, 0f, 0.9f);
-            return img;
         }
 
         private UiButton AddButton(Transform parent, string text, Vector2 pos, Vector2 size, int fontSize, Action onClick)

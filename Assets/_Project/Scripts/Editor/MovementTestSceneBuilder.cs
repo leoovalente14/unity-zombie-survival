@@ -282,7 +282,7 @@ namespace ZombieSurvival.EditorTools
                 GameObject visual = new GameObject("Visual");
                 visual.transform.SetParent(root.transform, false);
 
-                // Boneco montado pela aparência (criação de personagem): blocos provisórios ou o modelo do catálogo.
+                // Boneco do personagem escolhido: o modelo do catálogo ou blocos provisórios.
                 GameObject character = new GameObject("Personagem");
                 character.transform.SetParent(visual.transform, false);
                 CharacterVisual characterVisual = character.AddComponent<CharacterVisual>();

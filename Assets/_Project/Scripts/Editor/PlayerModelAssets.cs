@@ -10,101 +10,85 @@ using Object = UnityEngine.Object;
 namespace ZombieSurvival.EditorTools
 {
     /// <summary>
-    /// Encaixa os modelos do Mixamo (Art/Models/Jogador) no catálogo de aparência:
-    /// corpo, material com a textura da Meshy, uma textura por tom de pele, escala e as animações.
-    /// Se os arquivos não existirem, o catálogo continua com o boneco provisório de blocos.
+    /// Encaixa os personagens de Art/Models/Personagens/&lt;Nome&gt;/ no catálogo:
+    /// modelo, material com a textura da Meshy (o .png da pasta), escala pela altura e o Animator Controller.
+    /// Personagens novos entram no fim da lista; ajustes feitos à mão no catálogo (altura, liberado) são mantidos.
     /// </summary>
     internal static class PlayerModelAssets
     {
-        private const string TexturesFolder = Root + "/Art/Textures/Jogador";
-        /// <summary>Animações baixadas no corpo feminino (Jogador@Nome.fbx).</summary>
-        private const string AnimFolder = PlayerModelImporter.Folder + "/Animacoes";
-        /// <summary>Animações baixadas no corpo masculino (Masculino@Nome.fbx). Faltando alguma, usa a feminina.</summary>
-        private const string MaleAnimFolder = PlayerModelImporter.Folder + "/Animacoes_Masculino";
-
         // Velocidades do jogo (MovementSettings) x das animações do Mixamo, para o pé não "patinar" demais.
         private const float WalkSpeed = 4f, RunSpeed = 7f, CrouchSpeed = 2f;
         private const float WalkClipScale = 1.6f, RunClipScale = 1.3f, CrouchClipScale = 1.3f;
         /// <summary>A morte (já recortada no importador) toca mais rápido: ~2 s até ficar no chão.</summary>
         private const float DeathSpeed = 1.8f;
 
-        /// <summary>Preenche o catálogo com o que existir em Art/Models/Jogador. Devolve true se mudou algo.</summary>
+        /// <summary>Preenche o catálogo com as pastas de Art/Models/Personagens. Devolve true se mudou algo.</summary>
         internal static bool Fill(AppearanceCatalog catalog)
         {
-            // Restos da versão Humanoid (um controller só para os dois corpos).
-            AssetDatabase.DeleteAsset(PlayerModelImporter.Folder + "/Jogador.controller");
-            AssetDatabase.DeleteAsset(PlayerModelImporter.Folder + "/Jogador_MeiaParte.mask");
+            catalog.characters ??= new System.Collections.Generic.List<AppearanceCatalog.Character>();
+            bool changed = catalog.characters.RemoveAll(c => c == null) > 0;
 
-            FillParts(catalog.hairs, CharacterPartImporter.HairFolder);
-            FillParts(catalog.beards, CharacterPartImporter.BeardFolder);
-
-            bool male = FillBody(catalog.masculino, "Masculino", 1.8f);
-            bool female = FillBody(catalog.feminino, "Feminino", 1.7f);
-            if (!male && !female)
-                return false;
-
-            if (male)
-                catalog.masculino.animatorController = CreateController("Masculino", catalog.masculino.model,
-                    name => Clip(MaleAnimFolder, "Masculino", name, warn: false) ?? Clip(AnimFolder, "Jogador", name));
-            if (female)
-                catalog.feminino.animatorController = CreateController("Feminino", catalog.feminino.model,
-                    name => Clip(AnimFolder, "Jogador", name));
-            catalog.animatorController = female ? catalog.feminino.animatorController : catalog.masculino.animatorController;
-            EditorUtility.SetDirty(catalog);
-            AssetDatabase.SaveAssets();
-            return true;
-        }
-
-        /// <summary>
-        /// Cabelos/barbas: Art/Models/Cabelos/{nome}.fbx (nome = o do espaço no catálogo, ex.: "Curto").
-        /// Só preenche espaços vazios, para não apagar ajustes feitos à mão no catálogo.
-        /// O feminino tem a cabeça ~11% menor e a base do crânio um pouco mais alta em relação ao osso.
-        /// </summary>
-        private static void FillParts(AppearanceCatalog.Part[] parts, string folder)
-        {
-            if (parts == null)
-                return;
-            foreach (AppearanceCatalog.Part part in parts)
+            if (AssetDatabase.IsValidFolder(PlayerModelImporter.Folder))
             {
-                if (part == null || part.model != null)
-                    continue;
-                GameObject model = AssetDatabase.LoadAssetAtPath<GameObject>($"{folder}/{part.name}.fbx");
-                if (model == null)
-                    continue;
-                part.model = model;
-                part.offset = Vector3.zero;
-                part.rotation = Vector3.zero;
-                part.scale = 1f;
-                part.femaleOffset = new Vector3(0f, 0.017f, 0f);
-                part.femaleScale = 0.89f;
-                Debug.Log($"[Zombie Survival] Peça '{part.name}' encaixada ({folder}).");
+                foreach (string folder in AssetDatabase.GetSubFolders(PlayerModelImporter.Folder))
+                {
+                    string name = System.IO.Path.GetFileName(folder);
+                    GameObject model = AssetDatabase.LoadAssetAtPath<GameObject>($"{folder}/{name}.fbx");
+                    if (model == null)
+                    {
+                        Debug.LogWarning($"[Zombie Survival] Pasta de personagem sem modelo: {folder}/{name}.fbx");
+                        continue;
+                    }
+
+                    AppearanceCatalog.Character c = catalog.Find(name);
+                    if (c == null)
+                    {
+                        c = new AppearanceCatalog.Character { name = name, height = DefaultHeight(name) };
+                        catalog.characters.Add(c);
+                    }
+                    c.model = model;
+                    c.rotation = Vector3.zero;
+                    c.scale = MeasureScale(model, c.height);
+                    c.material = GetOrCreateBodyMaterial(name, FindTexture(folder, name));
+                    c.animatorController = CreateController(folder, name, model, clip => Clip(folder, name, clip));
+                    changed = true;
+                    Debug.Log($"[Zombie Survival] Personagem {name} encaixado (altura {c.height} m, escala {c.scale:0.###}).");
+                }
             }
+
+            // Personagens cuja pasta sumiu saem da lista.
+            changed |= catalog.characters.RemoveAll(c => !AssetDatabase.IsValidFolder(FolderOf(c.name))) > 0;
+
+            if (changed)
+            {
+                EditorUtility.SetDirty(catalog);
+                AssetDatabase.SaveAssets();
+            }
+            return changed;
         }
 
-        private static bool FillBody(AppearanceCatalog.Body body, string name, float height)
+        private static string FolderOf(string name) => $"{PlayerModelImporter.Folder}/{name}";
+
+        /// <summary>Altura inicial de um personagem novo (dá para mudar no catálogo depois).</summary>
+        private static float DefaultHeight(string name) =>
+            name.IndexOf("Femin", StringComparison.OrdinalIgnoreCase) >= 0 ? 1.7f : 1.8f;
+
+        /// <summary>A textura da Meshy: &lt;Nome&gt;.png, ou a primeira imagem que houver na pasta.</summary>
+        private static Texture2D FindTexture(string folder, string name)
         {
-            GameObject model = AssetDatabase.LoadAssetAtPath<GameObject>(PlayerModelImporter.Folder + "/" + name + ".fbx");
-            if (model == null)
-                return false;
-
-            Texture2D[] skins = new Texture2D[AppearancePalette.SkinColors.Length];
-            for (int i = 0; i < skins.Length; i++)
-                skins[i] = AssetDatabase.LoadAssetAtPath<Texture2D>($"{TexturesFolder}/{name}_Pele{i}.png");
-            if (skins.Any(t => t == null))
-                Debug.LogWarning($"[Zombie Survival] Faltam texturas de pele em {TexturesFolder} ({name}_Pele0..5.png).");
-
-            body.model = model;
-            body.skinTextures = skins;
-            body.material = GetOrCreateBodyMaterial(name, skins.FirstOrDefault(t => t != null));
-            body.rotation = Vector3.zero;
-            body.scale = MeasureScale(model, height);
-            Debug.Log($"[Zombie Survival] Corpo {name} encaixado (escala {body.scale:0.###}).");
-            return true;
+            Texture2D tex = AssetDatabase.LoadAssetAtPath<Texture2D>($"{folder}/{name}.png");
+            if (tex != null)
+                return tex;
+            string guid = AssetDatabase.FindAssets("t:Texture2D", new[] { folder }).FirstOrDefault();
+            tex = guid != null ? AssetDatabase.LoadAssetAtPath<Texture2D>(AssetDatabase.GUIDToAssetPath(guid)) : null;
+            if (tex == null)
+                Debug.LogWarning($"[Zombie Survival] Personagem {name} sem textura (.png) na pasta {folder}.");
+            return tex;
         }
 
         private static Material GetOrCreateBodyMaterial(string name, Texture2D tex)
         {
-            Material mat = GetOrCreateMaterial("M_Jogador_" + name, Color.white);
+            Material mat = GetOrCreateMaterial("M_Personagem_" + name, Color.white);
             if (tex != null)
             {
                 if (mat.HasProperty("_BaseMap"))
@@ -143,21 +127,21 @@ namespace ZombieSurvival.EditorTools
 
         // ------------------------------------------------------------------ Animator
 
-        private static AnimationClip Clip(string folder, string prefix, string name, bool warn = true)
+        private static AnimationClip Clip(string folder, string prefix, string name)
         {
             string path = $"{folder}/{prefix}@{name}.fbx";
             AnimationClip clip = AssetDatabase.LoadAllAssetsAtPath(path)
                 .OfType<AnimationClip>()
                 .FirstOrDefault(c => !c.name.StartsWith("__preview__"));
-            if (clip == null && warn)
-                Debug.LogWarning($"[Zombie Survival] Animação do jogador '{name}' não encontrada em {path}.");
+            if (clip == null)
+                Debug.LogWarning($"[Zombie Survival] Animação '{name}' não encontrada em {path}.");
             return clip;
         }
 
         /// <summary>Recria o Animator Controller do jogador (sempre, para acompanhar o código).</summary>
-        private static AnimatorController CreateController(string bodyName, GameObject model, Func<string, AnimationClip> clipFor)
+        private static AnimatorController CreateController(string folder, string bodyName, GameObject model, Func<string, AnimationClip> clipFor)
         {
-            string controllerPath = $"{PlayerModelImporter.Folder}/Jogador_{bodyName}.controller";
+            string controllerPath = $"{folder}/{bodyName}.controller";
             AnimationClip idle = clipFor("Parado"), walk = clipFor("Andar"), back = clipFor("Andar_Tras");
             AnimationClip left = clipFor("Andar_Esquerda"), right = clipFor("Andar_Direita"), run = clipFor("Correr");
             AnimationClip crouch = clipFor("Agachado"), cF = clipFor("Agachado_Frente"), cB = clipFor("Agachado_Tras");
@@ -193,8 +177,7 @@ namespace ZombieSurvival.EditorTools
             Add(standTree, run, 0f, RunSpeed, RunClipScale);
             AnimatorState stand = sm.AddState("Em_Pe", new Vector3(300f, 100f));
             stand.motion = standTree;
-            // Foot IK: o pé vai para a posição/ângulo do clipe original (sem pé de bailarina ao adaptar o esqueleto).
-            stand.iKOnFeet = true;
+
             sm.defaultState = stand;
 
             // Agachado: parado e 4 direções.
@@ -209,7 +192,6 @@ namespace ZombieSurvival.EditorTools
                 Add(crouchTree, cR, CrouchSpeed, 0f, CrouchClipScale);
                 crouchState = sm.AddState("Agachado", new Vector3(300f, 240f));
                 crouchState.motion = crouchTree;
-                crouchState.iKOnFeet = true;
                 Link(stand, crouchState, 0.2f, ("Crouch", true));
                 Link(crouchState, stand, 0.2f, ("Crouch", false));
             }
@@ -220,7 +202,6 @@ namespace ZombieSurvival.EditorTools
             {
                 fallState = sm.AddState("Caindo", new Vector3(560f, 100f));
                 fallState.motion = fall;
-                fallState.iKOnFeet = true;
                 Link(stand, fallState, 0.2f, ("Airborne", true));
                 if (crouchState != null)
                     Link(crouchState, fallState, 0.2f, ("Airborne", true));
@@ -230,7 +211,6 @@ namespace ZombieSurvival.EditorTools
             {
                 AnimatorState jumpState = sm.AddState("Pular", new Vector3(560f, -20f));
                 jumpState.motion = jump;
-                jumpState.iKOnFeet = true;
                 AnimatorStateTransition enter = sm.AddAnyStateTransition(jumpState);
                 enter.AddCondition(AnimatorConditionMode.If, 0f, "Jump");
                 enter.AddCondition(AnimatorConditionMode.IfNot, 0f, "Dead");
@@ -266,7 +246,7 @@ namespace ZombieSurvival.EditorTools
             }
 
             // Camada de cima (só tronco, braços e cabeça): golpes e dano, sem parar as pernas.
-            AvatarMask mask = CreateUpperBodyMask(bodyName, model);
+            AvatarMask mask = CreateUpperBodyMask(folder, bodyName, model);
             ac.AddLayer("Acoes");
             AnimatorControllerLayer[] layers = ac.layers;
             layers[1].avatarMask = mask;
@@ -342,11 +322,11 @@ namespace ZombieSurvival.EditorTools
         /// Máscara da camada de golpes (rig Generic = por ossos): da coluna (Spine) para cima.
         /// Quadril e pernas ficam com a camada de baixo (andar/correr).
         /// </summary>
-        private static AvatarMask CreateUpperBodyMask(string bodyName, GameObject model)
+        private static AvatarMask CreateUpperBodyMask(string folder, string bodyName, GameObject model)
         {
-            string maskPath = $"{PlayerModelImporter.Folder}/Jogador_{bodyName}_MeiaParte.mask";
+            string maskPath = $"{folder}/{bodyName}_MeiaParte.mask";
             AssetDatabase.DeleteAsset(maskPath);
-            AvatarMask mask = new AvatarMask { name = $"Jogador_{bodyName}_MeiaParte" };
+            AvatarMask mask = new AvatarMask { name = $"{bodyName}_MeiaParte" };
             GameObject instance = Object.Instantiate(model);
             try
             {

@@ -1,4 +1,3 @@
-using System.Linq;
 using NUnit.Framework;
 using UnityEngine;
 using ZombieSurvival.Character;
@@ -8,20 +7,14 @@ namespace ZombieSurvival.Tests
     public sealed class CharacterAppearanceTests
     {
         [Test]
-        public void PackAndUnpack_AllCombinations_RoundTrip()
+        public void PackAndUnpack_RoundTrip()
         {
-            for (int body = 0; body < 2; body++)
-            for (int hair = 0; hair <= CharacterAppearance.StyleCount; hair++)
-            for (int beard = 0; beard <= CharacterAppearance.StyleCount; beard++)
-            for (int skin = 0; skin < AppearancePalette.SkinColors.Length; skin++)
-            for (int hc = 0; hc < AppearancePalette.HairColors.Length; hc++)
+            foreach (int i in new[] { 0, 1, 2, 7, 300, CharacterAppearance.MaxCharacters - 1 })
             {
-                CharacterAppearance a = new CharacterAppearance
-                {
-                    body = (BodyType)body, hair = hair, beard = beard, skinColor = skin, hairColor = hc,
-                }.Sanitized();
+                CharacterAppearance a = new CharacterAppearance(i);
                 Assert.IsTrue(CharacterAppearance.TryUnpack(a.Pack(), out CharacterAppearance b));
                 Assert.AreEqual(a, b, a.ToString());
+                Assert.AreEqual(i, b.character);
             }
         }
 
@@ -33,25 +26,12 @@ namespace ZombieSurvival.Tests
         }
 
         [Test]
-        public void Female_NeverHasBeard()
+        public void Sanitized_ClampsToCatalogSize()
         {
-            CharacterAppearance a = new CharacterAppearance { body = BodyType.Feminino, beard = 3 }.Sanitized();
-            Assert.AreEqual(0, a.beard);
-            Assert.IsFalse(a.AllowsBeard);
-        }
-
-        [Test]
-        public void Sanitized_ClampsOutOfRangeValues()
-        {
-            CharacterAppearance a = new CharacterAppearance
-            {
-                body = (BodyType)7, hair = 99, beard = -4, skinColor = 50, hairColor = -1,
-            }.Sanitized();
-            Assert.AreEqual(BodyType.Masculino, a.body);
-            Assert.AreEqual(CharacterAppearance.StyleCount, a.hair);
-            Assert.AreEqual(0, a.beard);
-            Assert.AreEqual(AppearancePalette.SkinColors.Length - 1, a.skinColor);
-            Assert.AreEqual(0, a.hairColor);
+            Assert.AreEqual(0, new CharacterAppearance(-5).Sanitized().character);
+            Assert.AreEqual(2, new CharacterAppearance(9).Sanitized(3).character);
+            Assert.AreEqual(1, new CharacterAppearance(1).Sanitized(3).character);
+            Assert.AreEqual(0, new CharacterAppearance(4).Sanitized(0).character);
         }
 
         [Test]
@@ -63,32 +43,20 @@ namespace ZombieSurvival.Tests
         }
 
         [Test]
-        public void Random_AlwaysValid()
-        {
-            System.Random rng = new System.Random(42);
-            for (int i = 0; i < 500; i++)
-            {
-                CharacterAppearance a = CharacterAppearance.Random(rng);
-                Assert.AreEqual(a, a.Sanitized());
-            }
-        }
-
-        [Test]
         public void Json_RoundTrip()
         {
-            CharacterAppearance a = new CharacterAppearance { body = BodyType.Feminino, hair = 4, skinColor = 3, hairColor = 5 };
+            CharacterAppearance a = new CharacterAppearance(3);
             Assert.IsTrue(AppearanceStore.TryFromJson(AppearanceStore.ToJson(a), out CharacterAppearance b));
-            Assert.AreEqual(a.Sanitized(), b);
+            Assert.AreEqual(a, b);
             Assert.IsFalse(AppearanceStore.TryFromJson("", out _));
         }
 
         [Test]
-        public void SkinMaterial_MatchesByName()
+        public void Json_OldSaveWithHairAndBeard_FallsBackToFirstCharacter()
         {
-            string[] names = { "Pele", "Skin" };
-            Assert.IsTrue(CharacterVisual.IsSkinMaterial("M_Pele", names));
-            Assert.IsTrue(CharacterVisual.IsSkinMaterial("Body_skin_mat", names));
-            Assert.IsFalse(CharacterVisual.IsSkinMaterial("Camiseta", names));
+            const string old = "{\"version\":1,\"appearance\":{\"body\":1,\"hair\":4,\"beard\":0,\"skinColor\":3,\"hairColor\":5}}";
+            Assert.IsTrue(AppearanceStore.TryFromJson(old, out CharacterAppearance a));
+            Assert.AreEqual(0, a.character);
         }
 
         [Test]
@@ -112,27 +80,44 @@ namespace ZombieSurvival.Tests
         }
 
         [Test]
-        public void Visual_BuildsPlaceholderWithHairAndBeard()
+        public void Visual_WithoutCatalog_BuildsPlaceholderOnce()
         {
             GameObject go = new GameObject("Preview");
             try
             {
                 CharacterVisual v = go.AddComponent<CharacterVisual>();
-                v.Apply(new CharacterAppearance { body = BodyType.Masculino, hair = 2, beard = 5, skinColor = 1, hairColor = 4 });
+                int rebuilt = 0;
+                v.Rebuilt += () => rebuilt++;
+                v.Apply(new CharacterAppearance(5));
                 Assert.IsTrue(v.HasModel);
                 Assert.IsNotNull(v.Head);
-                Assert.IsNotNull(v.Head.Find("Cabelo_Provisorio_2"));
-                Assert.IsNotNull(v.Head.Find("Barba_Provisoria_5"));
-
-                v.Apply(new CharacterAppearance { body = BodyType.Feminino, hair = 0, beard = 5 });
-                Assert.IsNull(v.Head.Find("Cabelo_Provisorio_2"));
-                Assert.AreEqual(0, v.Current.beard);
-                Assert.AreEqual(0, v.Head.GetComponentsInChildren<Transform>()
-                    .Count(t => t.name.StartsWith("Barba")));
+                Assert.AreEqual(0, v.Current.character); // sem catálogo só existe o provisório
+                v.Apply(new CharacterAppearance(0));
+                Assert.AreEqual(1, rebuilt);
             }
             finally
             {
                 Object.DestroyImmediate(go);
+            }
+        }
+
+        [Test]
+        public void Catalog_GetAndNames()
+        {
+            AppearanceCatalog c = ScriptableObject.CreateInstance<AppearanceCatalog>();
+            try
+            {
+                c.characters.Add(new AppearanceCatalog.Character { name = "Ana" });
+                c.characters.Add(new AppearanceCatalog.Character { name = "Beto", free = false });
+                Assert.AreEqual(2, c.Count);
+                Assert.AreEqual("Beto", c.NameOf(1));
+                Assert.IsNull(c.Get(2));
+                Assert.AreEqual(c.characters[0], c.Find("ana"));
+                Assert.IsFalse(c.Get(1).free);
+            }
+            finally
+            {
+                Object.DestroyImmediate(c);
             }
         }
     }
