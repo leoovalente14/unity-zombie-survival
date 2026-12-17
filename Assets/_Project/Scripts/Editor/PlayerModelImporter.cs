@@ -107,21 +107,7 @@ namespace ZombieSurvival.EditorTools
             if (!IsPlayerAsset)
                 return;
             string clipName = ClipName(assetPath);
-            if (clipName == null)
-                return;
-
-            // O "Punching" baixado no corpo feminino vira a cabeça para a esquerda: deixa a cabeça reta (pose de base).
-            if (clipName == "Soco" && System.IO.Path.GetFileName(assetPath).StartsWith("Jogador@"))
-            {
-                foreach (EditorCurveBinding b in AnimationUtility.GetCurveBindings(clip))
-                {
-                    if (b.type == typeof(Transform) && (b.path.EndsWith("Head") || b.path.EndsWith("Neck"))
-                        && !b.propertyName.StartsWith("m_LocalPosition."))
-                        AnimationUtility.SetEditorCurve(clip, b, null);
-                }
-            }
-
-            if (clipName == "Morrer")
+            if (clipName == null || clipName == "Morrer")
                 return;
 
             foreach (EditorCurveBinding b in AnimationUtility.GetCurveBindings(clip))
