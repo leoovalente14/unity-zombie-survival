@@ -13,11 +13,11 @@ using Object = UnityEngine.Object;
 namespace ZombieSurvival.EditorTools
 {
     /// <summary>
-    /// Criação de personagem:
-    /// - Data/AppearanceCatalog.asset: onde os modelos (corpo, cabelos, barbas) são encaixados. Nunca é sobrescrito.
+    /// Seleção de personagem:
+    /// - Data/AppearanceCatalog.asset: a lista de personagens fixos (preenchida a partir de Art/Models/Personagens).
     /// - Cena Criacao_Personagem: a primeira do jogo; "Jogar" abre o protótipo.
     ///
-    /// Menu: Zombie Survival > Montar tela de criação de personagem
+    /// Menu: Zombie Survival > Montar tela de seleção de personagem
     /// </summary>
     public static class CharacterCreationBuilder
     {
@@ -25,7 +25,7 @@ namespace ZombieSurvival.EditorTools
         private const string ScenePath = ScenesFolder + "/Criacao_Personagem.unity";
         private const string GameScene = "Teste_Prototipo";
 
-        [MenuItem("Zombie Survival/Montar tela de criação de personagem", priority = 1)]
+        [MenuItem("Zombie Survival/Montar tela de seleção de personagem", priority = 1)]
         public static void Build()
         {
             if (!EnsureNewInputSystemEnabled())
@@ -37,7 +37,7 @@ namespace ZombieSurvival.EditorTools
             {
                 // Garante o prefab do jogador atualizado (com o boneco da aparência) e o protótipo na lista de Build.
                 PreparePlayerAssets();
-                EditorUtility.DisplayProgressBar("Zombie Survival", "Montando a tela de criação...", 0.8f);
+                EditorUtility.DisplayProgressBar("Zombie Survival", "Montando a tela de seleção...", 0.8f);
                 CreateScene();
             }
             finally
@@ -45,11 +45,11 @@ namespace ZombieSurvival.EditorTools
                 EditorUtility.ClearProgressBar();
             }
 
-            Debug.Log("[Zombie Survival] Tela de criação montada em " + ScenePath + ".");
+            Debug.Log("[Zombie Survival] Tela de seleção montada em " + ScenePath + ".");
             if (!Application.isBatchMode)
             {
                 EditorUtility.DisplayDialog("Zombie Survival",
-                    "Pronto! A cena 'Criacao_Personagem' foi criada e aberta.\n\nAperte Play, monte o personagem e clique em Jogar.\n" +
+                    "Pronto! A cena 'Criacao_Personagem' foi criada e aberta.\n\nAperte Play, escolha o personagem e clique em Jogar.\n" +
                     "(Se o protótipo ainda não foi montado, rode também 'Montar cena do protótipo completo'.)", "OK");
             }
         }
@@ -60,12 +60,12 @@ namespace ZombieSurvival.EditorTools
             AppearanceCatalog catalog = GetOrCreateAsset<AppearanceCatalog>(CatalogPath);
             if (catalog.placeholderMaterial == null)
             {
-                // Branco: a cor de cada peça vem por código (MaterialPropertyBlock).
+                // Branco: a cor de cada bloco do boneco provisório vem por código (MaterialPropertyBlock).
                 catalog.placeholderMaterial = GetOrCreateMaterial("M_Personagem", Color.white);
                 EditorUtility.SetDirty(catalog);
                 AssetDatabase.SaveAssets();
             }
-            // Modelos do Mixamo (se já estiverem no projeto) no lugar do boneco de blocos.
+            // Personagens de Art/Models/Personagens (sem nenhum, fica o boneco de blocos).
             PlayerModelAssets.Fill(catalog);
             return catalog;
         }
@@ -146,7 +146,7 @@ namespace ZombieSurvival.EditorTools
         public static void DeleteSavedAppearance()
         {
             AppearanceStore.Delete();
-            Debug.Log("[Zombie Survival] Aparência salva apagada (volta para a padrão).");
+            Debug.Log("[Zombie Survival] Personagem escolhido apagado (volta para o primeiro da lista).");
         }
     }
 }

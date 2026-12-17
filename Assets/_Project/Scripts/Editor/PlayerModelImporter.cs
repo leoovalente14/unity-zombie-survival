@@ -5,10 +5,9 @@ using UnityEngine;
 namespace ZombieSurvival.EditorTools
 {
     /// <summary>
-    /// Configura sozinho a importação dos FBX do jogador (Art/Models/Jogador), vindos do Mixamo.
-    /// - Masculino.fbx / Feminino.fbx: os corpos riggados ("With Skin").
-    /// - Animacoes/Jogador@Nome.fbx: animações baixadas no corpo feminino ("Without Skin").
-    /// - Animacoes_Masculino/Masculino@Nome.fbx: as mesmas, baixadas no corpo masculino.
+    /// Configura sozinho a importação dos personagens jogáveis (Art/Models/Personagens/&lt;Nome&gt;/), vindos do Mixamo.
+    /// - &lt;Nome&gt;.fbx: o modelo riggado ("With Skin").
+    /// - &lt;Nome&gt;@Animacao.fbx: animações baixadas no próprio rig desse personagem ("Without Skin").
     ///
     /// Rig Generic (igual ao zumbi): a animação toca exatamente como no Mixamo, no esqueleto em que foi baixada.
     /// O Humanoid tentava adaptar uma animação a outro esqueleto e entortava pés e mãos.
@@ -16,7 +15,7 @@ namespace ZombieSurvival.EditorTools
     /// </summary>
     internal sealed class PlayerModelImporter : AssetPostprocessor
     {
-        internal const string Folder = "Assets/_Project/Art/Models/Jogador";
+        internal const string Folder = "Assets/_Project/Art/Models/Personagens";
 
         /// <summary>Animações que repetem.</summary>
         private static readonly string[] LoopClips =
