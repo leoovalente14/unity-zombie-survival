@@ -69,3 +69,19 @@ MonoBehaviour:
     chance: 0.7
     minCount: 1
     maxCount: 1
+  - item: {fileID: 11400000, guid: 29a2540e98972bf4c84ee8db3874b00c, type: 2}
+    chance: 3
+    minCount: 1
+    maxCount: 1
+  - item: {fileID: 11400000, guid: c1e5090dff5574242b3351b985c81793, type: 2}
+    chance: 2.5
+    minCount: 1
+    maxCount: 1
+  - item: {fileID: 11400000, guid: 4afb6febb9b7d7946b99004029a56467, type: 2}
+    chance: 0.8
+    minCount: 1
+    maxCount: 2
+  - item: {fileID: 11400000, guid: 8e80405a313baad4dbf6ea9f7314f6f7, type: 2}
+    chance: 0.5
+    minCount: 1
+    maxCount: 1

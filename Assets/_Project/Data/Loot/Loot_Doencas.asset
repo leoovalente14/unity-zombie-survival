@@ -1,0 +1,31 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a092f1610173b874e90a458ac036b8b2, type: 3}
+  m_Name: Loot_Doencas
+  m_EditorClassIdentifier: ZombieSurvival.Runtime::ZombieSurvival.Loot.LootTable
+  entries:
+  - item: {fileID: 11400000, guid: 29a2540e98972bf4c84ee8db3874b00c, type: 2}
+    chance: 2
+    minCount: 1
+    maxCount: 1
+  - item: {fileID: 11400000, guid: c1e5090dff5574242b3351b985c81793, type: 2}
+    chance: 2
+    minCount: 1
+    maxCount: 1
+  - item: {fileID: 11400000, guid: 8e80405a313baad4dbf6ea9f7314f6f7, type: 2}
+    chance: 1.5
+    minCount: 1
+    maxCount: 2
+  - item: {fileID: 11400000, guid: 4afb6febb9b7d7946b99004029a56467, type: 2}
+    chance: 1.5
+    minCount: 1
+    maxCount: 2
