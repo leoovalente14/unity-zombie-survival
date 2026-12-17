@@ -3,8 +3,10 @@ using FishNet.Object;
 using FishNet.Object.Synchronizing;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using ZombieSurvival.Diseases;
 using ZombieSurvival.Items;
 using ZombieSurvival.Player;
+using ZombieSurvival.Temperature;
 using ZombieSurvival.Vitals;
 
 namespace ZombieSurvival.Persistence
@@ -78,6 +80,8 @@ namespace ZombieSurvival.Persistence
 
             if (_inventory != null)
                 _inventory.ServerDropAllAsBag(transform.position, "Seus itens");
+            // Morreu: as doenças acabam junto (não continuam na tela de morte nem passam para a próxima vida).
+            if (TryGetComponent(out PlayerDisease disease)) disease.ServerReset();
         }
 
         [ServerRpc]
@@ -93,6 +97,10 @@ namespace ZombieSurvival.Persistence
         public void ServerRespawn()
         {
             _vitals.RestoreAll();
+            // Vida nova começa limpa. Feito aqui direto (e não só pelo evento Revived, que no host chega
+            // depois do salvamento abaixo e às vezes não reseta a tempo).
+            if (TryGetComponent(out PlayerDisease disease)) disease.ServerReset();
+            if (TryGetComponent(out PlayerTemperature temperature)) temperature.ServerReset();
             _timeAlive.Value = 0f;
             if (_motor != null)
                 _motor.ServerTeleport(PickSpawnPoint(), Random.Range(0f, 360f));
