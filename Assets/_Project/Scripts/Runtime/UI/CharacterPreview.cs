@@ -109,8 +109,8 @@ namespace ZombieSurvival.UI
             _camera.fieldOfView = 18f;
             _camera.targetTexture = _texture;
 
-            AddLight("Luz_Principal", new Vector3(-1.8f, 2.6f, -2.6f), new Color(1f, 0.94f, 0.84f), 14f);
-            AddLight("Luz_Lateral", new Vector3(2.4f, 1.4f, -1.6f), new Color(0.75f, 0.85f, 1f), 5f);
+            AddLight("Luz_Principal", new Vector3(-1.8f, 2.6f, -2.6f), new Color(1f, 0.94f, 0.84f), 5f);
+            AddLight("Luz_Lateral", new Vector3(2.4f, 1.4f, -1.6f), new Color(0.75f, 0.85f, 1f), 1.6f);
         }
 
         private void AddLight(string lightName, Vector3 pos, Color color, float intensity)

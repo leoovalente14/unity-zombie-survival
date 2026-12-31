@@ -236,6 +236,7 @@ namespace ZombieSurvival.UI
             CancelDrag();
             _rotatingCharacter = false;
             _blur.enabled = open;
+            SetHudTextsVisible(!open);
             if (open)
                 _preview.Show(_inventory);
             else
@@ -253,6 +254,22 @@ namespace ZombieSurvival.UI
 
             if (open)
                 Redraw();
+        }
+
+        /// <summary>Textos do jogo que ficariam cortados atrás dos painéis (temperatura, doenças, ajuda de teste).</summary>
+        private void SetHudTextsVisible(bool visible)
+        {
+            Transform canvas = transform.parent;
+            if (canvas == null)
+                return;
+            foreach (Transform t in canvas)
+            {
+                if (t.name != "Ajuda_Atalhos" && t.GetComponent<TemperatureHud>() == null && t.GetComponent<DiseaseHud>() == null)
+                    continue;
+                if (!t.TryGetComponent(out CanvasGroup group))
+                    group = t.gameObject.AddComponent<CanvasGroup>();
+                group.alpha = visible ? 1f : 0f;
+            }
         }
 
         private void OnChanged() => _dirty = true;
