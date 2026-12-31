@@ -34,7 +34,7 @@ namespace ZombieSurvival.UI
         private const float SlotLabel = 26f; // faixa do nome embaixo dos espaços de roupa/mochila/mão
         private static readonly Vector2 WindowSize = new Vector2(LootX + LootW, Top + PanelH);
 
-        private static readonly Color GlassColor = new Color(0.07f, 0.086f, 0.094f, 0.62f);
+        private static readonly Color GlassColor = new Color(0.045f, 0.055f, 0.06f, 0.78f);
         private static readonly Color BorderColor = new Color(0.84f, 0.88f, 0.86f, 0.28f);
         private static readonly Color CellColor = new Color(0.03f, 0.04f, 0.045f, 0.42f);
         private static readonly Color SlotColor = new Color(0.03f, 0.04f, 0.045f, 0.5f);
@@ -315,6 +315,7 @@ namespace ZombieSurvival.UI
             UiFactory.Stretch((RectTransform)_root.transform);
             _blur = gameObject.AddComponent<BackgroundBlur>();
             _blur.enabled = false;
+            _blur.AddFullScreen(transform.parent != null ? transform.parent : transform);
 
             // Escurece um pouco o jogo em volta.
             Image dim = UiFactory.Image("Fundo", _root.transform, Vector2.zero, Vector2.zero, new Color(0.04f, 0.055f, 0.055f, 0.2f));

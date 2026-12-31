@@ -5,7 +5,7 @@ using UnityEngine.UI;
 namespace ZombieSurvival.UI
 {
     /// <summary>
-    /// "Vidro fosco": mostra o jogo borrado atrás dos painéis.
+    /// "Vidro fosco": mostra o jogo borrado na tela inteira e atrás dos painéis.
     /// Enquanto está ligado, uma segunda câmera copia a principal e desenha a cena numa imagem pequena;
     /// a imagem é reduzida e ampliada algumas vezes (isso borra) e cada painel mostra o seu pedaço dela.
     /// Desligado, não custa nada.
@@ -29,14 +29,28 @@ namespace ZombieSurvival.UI
             Image shape = UiShapes.Fill(name, parent, pos, size, Color.white, radius);
             shape.gameObject.AddComponent<Mask>().showMaskGraphic = false;
 
+            AddGlass(shape.transform);
+            return shape.rectTransform;
+        }
+
+        /// <summary>Cria o fundo borrado da tela inteira. Fica atrás de tudo no Canvas, então a HUD continua nítida.</summary>
+        public void AddFullScreen(Transform canvas)
+        {
+            RawImage raw = AddGlass(canvas);
+            raw.name = "Vidro_Tela_Inteira";
+            raw.transform.SetAsFirstSibling();
+        }
+
+        private RawImage AddGlass(Transform parent)
+        {
             RawImage raw = new GameObject("Vidro", typeof(RectTransform)).AddComponent<RawImage>();
-            raw.transform.SetParent(shape.transform, false);
+            raw.transform.SetParent(parent, false);
             UiFactory.Stretch(raw.rectTransform);
             raw.raycastTarget = false;
             raw.color = Color.white;
             raw.enabled = false; // só aparece quando existir imagem
             _panels.Add(raw);
-            return shape.rectTransform;
+            return raw;
         }
 
         private void OnDisable()
