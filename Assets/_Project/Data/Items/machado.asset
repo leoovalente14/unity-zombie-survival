@@ -20,13 +20,20 @@ MonoBehaviour:
   height: 3
   weight: 2.5
   maxStack: 1
+  icon: {fileID: 21300000, guid: e06e9dc9ed151a34f888a8b7f56e5646, type: 3}
   color: {r: 0.7, g: 0.25, b: 0.2, a: 1}
   shortName: MACHADO
   food: 0
   water: 0
   heal: 0
+  cureInfection: 0
+  curePoison: 0
+  poisonChance: 0
+  poison: 0
   meleeDamage: 45
   meleeRange: 2.2
   meleeCooldown: 1
   backpackWidth: 0
   backpackHeight: 0
+  clothingSlot: 0
+  warmth: 0
