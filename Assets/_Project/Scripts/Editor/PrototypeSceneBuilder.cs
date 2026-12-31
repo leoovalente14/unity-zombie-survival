@@ -157,6 +157,7 @@ namespace ZombieSurvival.EditorTools
             LootTable lootMilitar = LoadLoot("Loot_Militar");
             GameObject lootRoot = loot ? new GameObject("Loot") : null;
             LootContainer armario = loot ? LoadPrefab<LootContainer>("Armario") : null;
+            LootContainer armarioRemedios = loot ? LoadPrefab<LootContainer>("Armario_Remedios") : null;
             LootContainer caixa = loot ? LoadPrefab<LootContainer>("Caixa_Militar") : null;
             WorldItem worldItem = loot ? LoadPrefab<WorldItem>("ItemNoChao") : null;
             Material table = GetOrCreateMaterial("M_Mesa", new Color(0.6f, 0.45f, 0.3f));
@@ -193,8 +194,8 @@ namespace ZombieSurvival.EditorTools
                 {
                     for (int i = 0; i < 6; i++)
                         LootPoint(lootRoot, new Vector3(36f + (i % 2) * 8f, 0f, 4f + (i / 2) * 5f), lootHospital, worldItem, 60f);
-                    ContainerPoint(lootRoot, "Armário de remédios", new Vector3(36f, 0f, 18.5f), 180f, armario, lootHospital, 5, 4, 2, 4, 150f);
-                    ContainerPoint(lootRoot, "Armário de remédios", new Vector3(44f, 0f, 18.5f), 180f, armario, lootHospital, 5, 4, 2, 4, 150f);
+                    ContainerPoint(lootRoot, "Armário de remédios", new Vector3(36f, 0f, 18.5f), 180f, armarioRemedios, lootHospital, 5, 4, 2, 4, 150f);
+                    ContainerPoint(lootRoot, "Armário de remédios", new Vector3(44f, 0f, 18.5f), 180f, armarioRemedios, lootHospital, 5, 4, 2, 4, 150f);
                 }
 
                 // Área militar: muro com caixas a oeste (loot melhor, mais perigoso).

@@ -32,6 +32,7 @@ namespace ZombieSurvival.EditorTools
             public InventorySettings InventorySettings;
             public WorldItem WorldItemPrefab;
             public LootContainer ArmarioPrefab;
+            public LootContainer ArmarioRemediosPrefab;
             public LootContainer CaixaPrefab;
             public LootTable LootCidade;
             public LootTable LootHospital;
@@ -226,9 +227,11 @@ namespace ZombieSurvival.EditorTools
             Material zombieMat = GetOrCreateMaterial("M_Zumbi", Color.white);
             Material eyeMat = GetOrCreateMaterial("M_Zumbi_Olhos", new Color(0.9f, 0.1f, 0.1f));
 
-            r.WorldItemPrefab = CreateWorldItemPrefab(r.Database, itemMat);
+            r.WorldItemPrefab = CreateWorldItemPrefab(r.Database, ItemModelAssets.PrepareCatalog(), itemMat);
             r.ArmarioPrefab = CreateContainerPrefab("Armario", new Vector3(1.1f, 2.0f, 0.6f),
                 GetOrCreateMaterial("M_Armario", new Color(0.5f, 0.33f, 0.2f)), GetOrCreateMaterial("M_Armario_Porta", new Color(0.35f, 0.22f, 0.12f)));
+            r.ArmarioRemediosPrefab = CreateContainerPrefab("Armario_Remedios", new Vector3(1.0f, 1.95f, 0.5f),
+                GetOrCreateMaterial("M_Armario_Remedios", new Color(0.88f, 0.9f, 0.87f)), GetOrCreateMaterial("M_Armario_Remedios_Porta", new Color(0.53f, 0.71f, 0.77f)));
             r.CaixaPrefab = CreateContainerPrefab("Caixa_Militar", new Vector3(1.4f, 0.7f, 0.8f),
                 GetOrCreateMaterial("M_Caixa_Militar", new Color(0.3f, 0.38f, 0.22f)), GetOrCreateMaterial("M_Caixa_Militar_Tampa", new Color(0.2f, 0.26f, 0.15f)));
             // Modelo 3D animado (Art/Models/Zumbi). Se não estiver no projeto, usa o boneco de formas simples.
@@ -243,6 +246,7 @@ namespace ZombieSurvival.EditorTools
             {
                 r.WorldItemPrefab.GetComponent<NetworkObject>(),
                 r.ArmarioPrefab.GetComponent<NetworkObject>(),
+                r.ArmarioRemediosPrefab.GetComponent<NetworkObject>(),
                 r.CaixaPrefab.GetComponent<NetworkObject>(),
                 r.ZumbiComum.GetComponent<NetworkObject>(),
                 r.ZumbiCorredor.GetComponent<NetworkObject>(),
@@ -317,7 +321,7 @@ namespace ZombieSurvival.EditorTools
 
         // ------------------------------------------------------------------ Prefabs
 
-        private static WorldItem CreateWorldItemPrefab(ItemDatabase database, Material mat)
+        private static WorldItem CreateWorldItemPrefab(ItemDatabase database, ItemModelCatalog models, Material mat)
         {
             GameObject root = new GameObject("ItemNoChao");
             try
@@ -339,6 +343,7 @@ namespace ZombieSurvival.EditorTools
                 visual.GetComponent<Renderer>().sharedMaterial = mat;
 
                 SetSerialized(item, "database", database);
+                SetSerialized(item, "models", models);
                 SetSerialized(item, "visual", visual.transform);
 
                 EnsureFolder(PrefabsFolder);
@@ -351,7 +356,7 @@ namespace ZombieSurvival.EditorTools
             }
         }
 
-        /// <summary>Armário/caixa: bloco sólido (não dá para atravessar) com uma faixa mais escura na frente (lado +Z).</summary>
+        /// <summary>Armário/caixa: colisor sólido + modelo 3D com portas (frente = +Z). Sem o modelo, usa um bloco com uma faixa na frente.</summary>
         private static LootContainer CreateContainerPrefab(string name, Vector3 size, Material bodyMat, Material frontMat)
         {
             GameObject root = new GameObject(name);
@@ -363,6 +368,14 @@ namespace ZombieSurvival.EditorTools
 
                 root.AddComponent<NetworkObject>();
                 root.AddComponent<LootContainer>();
+
+                if (ItemModelAssets.TryAddFurniture(name, root))
+                {
+                    EnsureFolder(PrefabsFolder);
+                    GameObject savedModel = PrefabUtility.SaveAsPrefabAsset(root, PrefabsFolder + "/" + name + ".prefab");
+                    return savedModel.GetComponent<LootContainer>();
+                }
+                Debug.LogWarning($"[Zombie Survival] Modelo de '{name}' não encontrado; usando o bloco simples.");
 
                 GameObject body = GameObject.CreatePrimitive(PrimitiveType.Cube);
                 body.name = "Visual";
