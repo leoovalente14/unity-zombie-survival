@@ -544,7 +544,7 @@ namespace ZombieSurvival.UI
             if (area.Root == null)
                 area.Root = UiFactory.Rect("Grade_" + area.Container, _window, area.Origin, Vector2.zero);
             area.Root.gameObject.SetActive(true);
-            area.Root.SetSiblingIndex(_itemsLayer.GetSiblingIndex());
+            PlaceBehindItems(area.Root);
 
             // Células (recria tudo; é barato no protótipo).
             for (int i = area.Root.childCount - 1; i >= 0; i--)
@@ -558,6 +558,13 @@ namespace ZombieSurvival.UI
                 Rect r = new Rect(area.Origin.x + e.X * cellSize, area.Origin.y + e.Y * cellSize, s.x * cellSize, s.y * cellSize);
                 DrawItem(e.Item, area.Container, r, model.HeldUid, e.Rotated);
             }
+        }
+
+        /// <summary>Deixa a grade atrás dos itens. Se já está atrás, não mexe: mover de novo a jogaria para a frente.</summary>
+        private void PlaceBehindItems(RectTransform grid)
+        {
+            if (grid.GetSiblingIndex() > _itemsLayer.GetSiblingIndex())
+                grid.SetSiblingIndex(_itemsLayer.GetSiblingIndex());
         }
 
         /// <summary>Fundo da grade: um retângulo só, com linhas por cima (bem menos peças do que uma por célula).</summary>
@@ -619,7 +626,7 @@ namespace ZombieSurvival.UI
         {
             for (int i = _lootGridRoot.childCount - 1; i >= 0; i--)
                 Destroy(_lootGridRoot.GetChild(i).gameObject);
-            _lootGridRoot.SetSiblingIndex(_itemsLayer.GetSiblingIndex());
+            PlaceBehindItems(_lootGridRoot);
 
             LootSnapshot snap = _looting != null ? _looting.Current : default;
             bool container = snap.Kind == LootSourceKind.Container;
