@@ -432,9 +432,48 @@ namespace ZombieSurvival.Items
             if (!targetGrid.CanPlace(item.Definition, x, y, rotated, ignore: item))
                 return InventoryResult.SemEspaco;
 
+            // Só mudou de lugar no inventário: se estava na mão, continua na mão.
+            int held = HeldUid;
             RemoveFromContainer(item, from);
             targetGrid.TryPlace(item, x, y, rotated);
+            HeldUid = held;
             return InventoryResult.Ok;
+        }
+
+        /// <summary>Junta as pilhas iguais e arruma os bolsos e a mochila (cada um na sua grade; nada troca de grade).</summary>
+        public void Sort()
+        {
+            foreach (InventoryGrid grid in Grids())
+            {
+                MergeStacks(grid);
+                grid.Sort();
+            }
+        }
+
+        private static void MergeStacks(InventoryGrid grid)
+        {
+            List<GridEntry> entries = new List<GridEntry>(grid.Entries);
+            for (int i = 0; i < entries.Count; i++)
+            {
+                ItemInstance target = entries[i].Item;
+                int max = target.Definition.maxStack;
+                if (max <= 1 || target.Count <= 0)
+                    continue;
+                for (int j = i + 1; j < entries.Count && target.Count < max; j++)
+                {
+                    ItemInstance source = entries[j].Item;
+                    if (source.Definition != target.Definition)
+                        continue;
+                    int moved = Mathf.Min(max - target.Count, source.Count);
+                    target.Count += moved;
+                    source.Count -= moved;
+                }
+            }
+            foreach (GridEntry e in entries)
+            {
+                if (e.Item.Count <= 0)
+                    grid.Remove(e.Item);
+            }
         }
 
         /// <summary>Junta a pilha de origem na pilha de destino (mesmo item). O que não couber fica na origem.</summary>

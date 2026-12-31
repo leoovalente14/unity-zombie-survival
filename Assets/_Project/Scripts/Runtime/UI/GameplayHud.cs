@@ -186,13 +186,13 @@ namespace ZombieSurvival.UI
             }
             if (_life != null)
                 status += $"Tempo vivo: {FormatTime(_life.TimeAlive)}";
-            _status.text = status;
+            _status.text = menu ? string.Empty : status; // o inventário já mostra peso e arma
 
             _deathInfo.text = dead && _life != null
                 ? $"Você sobreviveu {FormatTime(_life.LastLifeSeconds)}.\n<b>Aperte R para renascer.</b>\n<size=18>Seus itens ficaram numa sacola onde você morreu.</size>"
                 : string.Empty;
 
-            _help.enabled = _inventory != null && _inventory.Settings != null && _inventory.Settings.allowDebugCommands;
+            _help.enabled = !menu && _inventory != null && _inventory.Settings != null && _inventory.Settings.allowDebugCommands;
         }
 
         private static string FormatTime(float seconds)
