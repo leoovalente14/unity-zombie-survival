@@ -12,10 +12,13 @@ namespace ZombieSurvival.EditorTools
     internal sealed class ItemIcons : AssetPostprocessor
     {
         internal const string Folder = "Assets/_Project/Art/Icons/Itens";
+        /// <summary>Ícones de status da HUD (brancos; a cor vem do código). Ver StatusRules.IconPath.</summary>
+        internal const string StatusFolder = "Assets/_Project/Resources/IconesStatus";
 
         private void OnPreprocessTexture()
         {
-            if (!assetPath.Replace('\\', '/').StartsWith(Folder + "/"))
+            string path = assetPath.Replace('\\', '/');
+            if (!path.StartsWith(Folder + "/") && !path.StartsWith(StatusFolder + "/"))
                 return;
             TextureImporter importer = (TextureImporter)assetImporter;
             importer.textureType = TextureImporterType.Sprite;

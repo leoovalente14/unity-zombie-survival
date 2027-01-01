@@ -25,6 +25,13 @@ namespace ZombieSurvival.UI
         private PlayerVitals _vitals;
         private PlayerMotor _motor;
 
+        private void Awake()
+        {
+            // Os ícones de status ficam logo depois das barras no Canvas, atrás do aviso de morte e do inventário.
+            int index = health != null ? health.transform.GetSiblingIndex() + 1 : transform.childCount;
+            StatusHud.Create(transform, index);
+        }
+
         private void Update()
         {
             if (_vitals != PlayerVitals.Local)
