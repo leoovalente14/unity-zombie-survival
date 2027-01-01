@@ -281,6 +281,7 @@ MonoBehaviour:
   hitRadius: 0.35
   hitNoiseRadius: 8
   swingNoiseRadius: 3
+  itemModels: {fileID: 11400000, guid: 13ecab9bde0076840b00f61e3e27101d, type: 2}
 --- !u!114 &557304597312358953
 MonoBehaviour:
   m_ObjectHideFlags: 0

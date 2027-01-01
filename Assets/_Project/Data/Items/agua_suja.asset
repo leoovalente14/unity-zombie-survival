@@ -20,6 +20,7 @@ MonoBehaviour:
   height: 2
   weight: 0.6
   maxStack: 1
+  icon: {fileID: 21300000, guid: 9a97dc3b713443a4eaacb119c3ee2b7c, type: 3}
   color: {r: 0.45, g: 0.5, b: 0.35, a: 1}
   shortName: "\xC1GUA SUJA"
   food: 0

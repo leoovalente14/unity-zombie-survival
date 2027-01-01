@@ -20,6 +20,7 @@ MonoBehaviour:
   height: 1
   weight: 0.4
   maxStack: 1
+  icon: {fileID: 21300000, guid: 961820f7bf313d94da0c7b5be83228d6, type: 3}
   color: {r: 0.45, g: 0.5, b: 0.25, a: 1}
   shortName: ESTRAG.
   food: 25

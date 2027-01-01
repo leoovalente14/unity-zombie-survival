@@ -113,6 +113,8 @@ namespace ZombieSurvival.Items
         public bool IsBandage => bandage != BandageKind.Nenhuma;
         public bool IsBackpack => backpackWidth > 0 && backpackHeight > 0;
         public bool IsMeleeWeapon => meleeDamage > 0f;
+        /// <summary>Pode ir para a mão. Inclui armas de fogo, que ainda não atiram.</summary>
+        public bool IsWeapon => IsMeleeWeapon || category == ItemCategory.Arma;
         public bool IsStackable => maxStack > 1;
         public string Label => string.IsNullOrEmpty(shortName) ? displayName : shortName;
     }

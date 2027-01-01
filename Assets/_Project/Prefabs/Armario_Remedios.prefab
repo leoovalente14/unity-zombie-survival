@@ -1,0 +1,266 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!1 &679727694244238191
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 4185166205864656286}
+  - component: {fileID: 8979410692075914660}
+  - component: {fileID: 1053660563969204787}
+  - component: {fileID: 6593440525566058312}
+  - component: {fileID: 160187821277727479}
+  m_Layer: 0
+  m_Name: Armario_Remedios
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &4185166205864656286
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 679727694244238191}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 243870839790048279}
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!65 &8979410692075914660
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 679727694244238191}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 1, y: 1.95, z: 0.5}
+  m_Center: {x: 0, y: 0.975, z: 0}
+--- !u!114 &1053660563969204787
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 679727694244238191}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 26b716c41e9b56b4baafaf13a523ba2e, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: FishNet.Runtime::FishNet.Object.NetworkObject
+  _localLevelOfDetailCalculationType: 0
+  _useLevelOfDetail: 0
+  _useRootLevelOfDetail: 1
+  NetworkObserver: {fileID: 0}
+  _enablePrediction: 0
+  _predictionType: 0
+  _localReconcileCorrectionType: 2
+  _graphicalObject: {fileID: 0}
+  _detachGraphicalObject: 0
+  _enableStateForwarding: 1
+  _networkTransform: {fileID: 0}
+  _ownerInterpolation: 1
+  _ownerSmoothedProperties: 255
+  _adaptiveInterpolation: 3
+  _spectatorSmoothedProperties: 255
+  _spectatorInterpolation: 2
+  _enableTeleport: 0
+  _teleportThreshold: 1
+  <PrefabId>k__BackingField: 65535
+  <SpawnableCollectionId>k__BackingField: 0
+  <AssetPathHash>k__BackingField: 15034427326295486398
+  SceneId: 0
+  SerializedTransformProperties:
+    Position: {x: 0, y: 0, z: 0}
+    Rotation: {x: 0, y: 0, z: 0, w: 0}
+    Scale: {x: 0, y: 0, z: 0}
+    IsValid: 0
+  <IsNested>k__BackingField: 0
+  WasActiveDuringEdit: 0
+  WasActiveDuringEdit_Set1: 1
+  <ComponentIndex>k__BackingField: 0
+  <PredictedSpawn>k__BackingField: {fileID: 0}
+  <PredictedOwner>k__BackingField: {fileID: 0}
+  NetworkBehaviours: []
+  InitializedParentNetworkBehaviour: {fileID: 0}
+  InitializedNestedNetworkObjects: []
+  RuntimeParentNetworkBehaviour: {fileID: 0}
+  RuntimeChildNetworkBehaviours: []
+  _isNetworked: 1
+  _isSpawnable: 1
+  _isGlobal: 0
+  _initializeOrder: 0
+  _preventDespawnOnDisconnect: 0
+  _defaultDespawnType: 0
+  _initializedTimestamp: 0
+--- !u!114 &6593440525566058312
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 679727694244238191}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6bac137dc41d459e908a13796d929978, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: ZombieSurvival.Runtime::ZombieSurvival.Loot.LootContainer
+  _componentIndexCache: 255
+  _addedNetworkObject: {fileID: 1053660563969204787}
+  _networkObjectCache: {fileID: 0}
+  title: "Arm\xE1rio"
+  width: 5
+  height: 4
+  timing:
+    baseSeconds: 0.8
+    secondsPerCell: 0.35
+    maxSeconds: 4
+  table: {fileID: 0}
+  minRolls: 2
+  maxRolls: 4
+  respawnSeconds: 120
+--- !u!114 &160187821277727479
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 679727694244238191}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: dafc7f1c3bd114740b422d6b39c63fdb, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: ZombieSurvival.Runtime::ZombieSurvival.Loot.ContainerDoors
+  doors:
+  - pivot: {fileID: 9137488639359309703}
+    openAngles: {x: 0, y: -105, z: 0}
+  - pivot: {fileID: 887364864428855920}
+    openAngles: {x: 0, y: 105, z: 0}
+  - pivot: {fileID: 5807660329409662302}
+    openAngles: {x: 0, y: -105, z: 0}
+  - pivot: {fileID: 7250784827523991998}
+    openAngles: {x: 0, y: 105, z: 0}
+  seconds: 0.45
+--- !u!1001 &353776945369871356
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 4185166205864656286}
+    m_Modifications:
+    - target: {fileID: -8679921383154817045, guid: 984a0f9d1fad79647b1f341949d1d6f8, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 984a0f9d1fad79647b1f341949d1d6f8, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 984a0f9d1fad79647b1f341949d1d6f8, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 984a0f9d1fad79647b1f341949d1d6f8, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 984a0f9d1fad79647b1f341949d1d6f8, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 984a0f9d1fad79647b1f341949d1d6f8, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 984a0f9d1fad79647b1f341949d1d6f8, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 984a0f9d1fad79647b1f341949d1d6f8, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 984a0f9d1fad79647b1f341949d1d6f8, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 984a0f9d1fad79647b1f341949d1d6f8, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -7957653463641218548, guid: 984a0f9d1fad79647b1f341949d1d6f8, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 57e9025b5f2140f488e72c182ac9c068, type: 2}
+    - target: {fileID: -7511558181221131132, guid: 984a0f9d1fad79647b1f341949d1d6f8, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 57e9025b5f2140f488e72c182ac9c068, type: 2}
+    - target: {fileID: -5626150815226849550, guid: 984a0f9d1fad79647b1f341949d1d6f8, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 57e9025b5f2140f488e72c182ac9c068, type: 2}
+    - target: {fileID: -127467684167780455, guid: 984a0f9d1fad79647b1f341949d1d6f8, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 57e9025b5f2140f488e72c182ac9c068, type: 2}
+    - target: {fileID: 919132149155446097, guid: 984a0f9d1fad79647b1f341949d1d6f8, type: 3}
+      propertyPath: m_Name
+      value: Visual
+      objectReference: {fileID: 0}
+    - target: {fileID: 4778088965911918899, guid: 984a0f9d1fad79647b1f341949d1d6f8, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 57e9025b5f2140f488e72c182ac9c068, type: 2}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 984a0f9d1fad79647b1f341949d1d6f8, type: 3}
+--- !u!4 &243870839790048279 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: 984a0f9d1fad79647b1f341949d1d6f8, type: 3}
+  m_PrefabInstance: {fileID: 353776945369871356}
+  m_PrefabAsset: {fileID: 0}
+--- !u!4 &887364864428855920 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: -8595027644011011700, guid: 984a0f9d1fad79647b1f341949d1d6f8, type: 3}
+  m_PrefabInstance: {fileID: 353776945369871356}
+  m_PrefabAsset: {fileID: 0}
+--- !u!4 &5807660329409662302 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: -3138962702925742430, guid: 984a0f9d1fad79647b1f341949d1d6f8, type: 3}
+  m_PrefabInstance: {fileID: 353776945369871356}
+  m_PrefabAsset: {fileID: 0}
+--- !u!4 &7250784827523991998 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: -2272303353962530238, guid: 984a0f9d1fad79647b1f341949d1d6f8, type: 3}
+  m_PrefabInstance: {fileID: 353776945369871356}
+  m_PrefabAsset: {fileID: 0}
+--- !u!4 &9137488639359309703 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: -421579418321574789, guid: 984a0f9d1fad79647b1f341949d1d6f8, type: 3}
+  m_PrefabInstance: {fileID: 353776945369871356}
+  m_PrefabAsset: {fileID: 0}

@@ -574,7 +574,7 @@ namespace ZombieSurvival.Items
             ItemInstance item = Find(uid);
             if (item == null)
                 return InventoryResult.ItemNaoEncontrado;
-            if (!item.Definition.IsMeleeWeapon)
+            if (!item.Definition.IsWeapon)
                 return InventoryResult.NaoEArma;
             HeldUid = HeldUid == uid ? 0 : uid;
             return InventoryResult.Ok;

@@ -148,7 +148,7 @@ namespace ZombieSurvival.Items
                     _bleeding.ServerCloseWound();
                 Finish(r);
             }
-            else if (def.IsMeleeWeapon)
+            else if (def.IsWeapon)
             {
                 Finish(_server.ToggleHold(uid));
             }
@@ -227,6 +227,33 @@ namespace ZombieSurvival.Items
             int added = _server.TryAdd(def, count, settings != null ? settings.maxWeight : 0f);
             if (added > 0)
                 Finish(InventoryResult.Ok);
+            return added;
+        }
+
+        /// <summary>Guarda uma arma vinda de fora (armário/chão) onde couber e já coloca na mão. Devolve quantas entraram.</summary>
+        [Server]
+        public int ServerAddAndHold(ItemDefinition def, int count)
+        {
+            if (!def.IsWeapon)
+            {
+                Finish(InventoryResult.NaoEArma);
+                return 0;
+            }
+            HashSet<int> before = new HashSet<int>();
+            foreach (ItemInstance i in _server.AllItems())
+                before.Add(i.Uid);
+
+            int added = ServerAdd(def, count);
+            if (added <= 0)
+                return 0;
+            foreach (ItemInstance i in _server.AllItems())
+            {
+                if (i.Definition == def && !before.Contains(i.Uid))
+                {
+                    Finish(_server.ToggleHold(i.Uid));
+                    break;
+                }
+            }
             return added;
         }
 

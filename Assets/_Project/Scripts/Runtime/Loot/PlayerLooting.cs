@@ -111,6 +111,8 @@ namespace ZombieSurvival.Loot
         public void RequestTakeToStack(int lootUid, int inventoryUid) => ServerTakeToStack(lootUid, inventoryUid);
         /// <summary>Clique direito / Ctrl+clique num item do painel: guarda onde couber.</summary>
         public void RequestQuickTake(int lootUid) => ServerQuickTake(lootUid);
+        /// <summary>Arrastou uma arma do painel para o espaço "Na mão": guarda onde couber e segura.</summary>
+        public void RequestTakeAndHold(int lootUid) => ServerTakeAndHold(lootUid);
         /// <summary>Arrastou do inventário para a grade do armário.</summary>
         public void RequestPut(int inventoryUid, int x, int y, bool rotated) =>
             ServerPut(inventoryUid, (byte)Mathf.Clamp(x, 0, 255), (byte)Mathf.Clamp(y, 0, 255), rotated);
@@ -220,10 +222,22 @@ namespace ZombieSurvival.Loot
         {
             if (!TryGetLootItem(lootUid, out ItemInstance item, out int available))
                 return;
-            int added = _inventory.ServerAdd(item.Definition, available);
+            FinishTake(lootUid, item.Definition, available, _inventory.ServerAdd(item.Definition, available));
+        }
+
+        [ServerRpc]
+        private void ServerTakeAndHold(int lootUid)
+        {
+            if (!TryGetLootItem(lootUid, out ItemInstance item, out int available))
+                return;
+            FinishTake(lootUid, item.Definition, available, _inventory.ServerAddAndHold(item.Definition, available));
+        }
+
+        private void FinishTake(int lootUid, ItemDefinition def, int available, int added)
+        {
             if (added < available)
-                _inventory.ServerReportFailure(_inventory.WouldExceedMaxWeight(item.Definition) ? InventoryResult.PesadoDemais : InventoryResult.SemEspaco);
-            RemoveFromSource(lootUid, item.Definition, added);
+                _inventory.ServerReportFailure(_inventory.WouldExceedMaxWeight(def) ? InventoryResult.PesadoDemais : InventoryResult.SemEspaco);
+            RemoveFromSource(lootUid, def, added);
         }
 
         [ServerRpc]
