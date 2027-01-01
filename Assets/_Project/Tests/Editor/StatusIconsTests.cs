@@ -6,18 +6,9 @@ using ZombieSurvival.UI;
 
 namespace ZombieSurvival.Tests
 {
-    /// <summary>Testes dos ícones de status: quando aparecem, cores e se todo ícone existe.</summary>
+    /// <summary>Testes dos ícones de status: cores e se todo ícone existe.</summary>
     public sealed class StatusIconsTests
     {
-        [TestCase(100f, StatusSeverity.Nenhuma)]
-        [TestCase(51f, StatusSeverity.Nenhuma)]
-        [TestCase(50f, StatusSeverity.Leve)]
-        [TestCase(25f, StatusSeverity.Moderada)]
-        [TestCase(10f, StatusSeverity.Grave)]
-        [TestCase(0f, StatusSeverity.Grave)]
-        public void FomeESede_PioramConformeCaem(float value, StatusSeverity expected) =>
-            Assert.AreEqual(expected, StatusRules.Need(value, 100f));
-
         [Test]
         public void TodoStatus_TemIcone()
         {

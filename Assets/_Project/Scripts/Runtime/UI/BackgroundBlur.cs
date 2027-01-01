@@ -33,10 +33,10 @@ namespace ZombieSurvival.UI
             return shape.rectTransform;
         }
 
-        /// <summary>Cria o fundo borrado da tela inteira. Fica atrás de tudo no Canvas, então a HUD continua nítida.</summary>
-        public void AddFullScreen(Transform canvas)
+        /// <summary>Cria o fundo borrado da tela inteira. Fica atrás dos outros filhos, que continuam nítidos.</summary>
+        public void AddFullScreen(Transform parent)
         {
-            RawImage raw = AddGlass(canvas);
+            RawImage raw = AddGlass(parent);
             raw.name = "Vidro_Tela_Inteira";
             raw.transform.SetAsFirstSibling();
         }

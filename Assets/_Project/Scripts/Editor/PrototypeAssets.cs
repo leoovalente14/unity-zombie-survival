@@ -86,6 +86,12 @@ namespace ZombieSurvival.EditorTools
                 d => { d.meleeDamage = 15f; d.meleeRange = 1.6f; d.meleeCooldown = 0.35f; });
             Item("rifle", "Rifle", "RIFLE", ItemCategory.Arma, 4, 2, 4.0f, 1, new Color(0.25f, 0.3f, 0.2f), "Armas de fogo vêm numa fase futura (ainda não atira).");
             Item("municao_556", "Munição 5.56", "5.56", ItemCategory.Municao, 1, 1, 0.012f, 30, new Color(0.85f, 0.7f, 0.2f), "Para o rifle (futuro).");
+            // Fora do Item(...): assim o rifle que já existia também ganha a munição.
+            if (items["rifle"].ammo == null)
+            {
+                items["rifle"].ammo = items["municao_556"];
+                EditorUtility.SetDirty(items["rifle"]);
+            }
             Item("mochila_pequena", "Mochila pequena", "MOCHILA P", ItemCategory.Mochila, 2, 2, 0.5f, 1, new Color(0.4f, 0.45f, 0.3f), "Espaço 4x3.",
                 d => { d.backpackWidth = 4; d.backpackHeight = 3; });
             Item("mochila_media", "Mochila de trilha", "MOCHILA M", ItemCategory.Mochila, 3, 3, 1.0f, 1, new Color(0.25f, 0.4f, 0.55f), "Espaço 5x5.",

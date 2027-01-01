@@ -252,20 +252,73 @@ namespace ZombieSurvival.Tests
             int uid = inv.Pockets.Entries[0].Item.Uid;
             Assert.AreEqual(InventoryResult.Ok, inv.ToggleHold(uid));
             Assert.AreEqual(uid, inv.HeldUid);
-            Assert.AreEqual(InventoryResult.NaoEArma, inv.ToggleHold(inv.Pockets.Entries[1].Item.Uid));
+            Assert.AreEqual(InventoryResult.NaoEArma, inv.ToggleHold(inv.Pockets.Entries[0].Item.Uid));
             Assert.AreEqual(uid, inv.HeldUid);
             Object.DestroyImmediate(rifle);
         }
 
         [Test]
-        public void MoverArmaNaMaoNaoGuarda()
+        public void ArmaNaMaoNaoOcupaAGrade()
         {
-            InventoryModel inv = new InventoryModel(6, 4);
+            InventoryModel inv = new InventoryModel(1, 3);
             inv.TryAdd(_machado, 1);
             int uid = inv.Pockets.Entries[0].Item.Uid;
-            inv.ToggleHold(uid);
-            Assert.AreEqual(InventoryResult.Ok, inv.TryMove(uid, ContainerId.Pockets, 3, 0, false));
+            float weight = inv.TotalWeight;
+            Assert.AreEqual(InventoryResult.Ok, inv.ToggleHold(uid));
+            Assert.IsTrue(inv.Pockets.IsEmpty);
+            Assert.AreEqual(weight, inv.TotalWeight, 0.001f, "na mão continua pesando");
+
+            inv.TryAdd(_lata, 3);
+            Assert.AreEqual(InventoryResult.SemEspacoParaArma, inv.ToggleHold(uid), "não há onde guardar");
             Assert.AreEqual(uid, inv.HeldUid);
+            inv.Discard(inv.Pockets.Entries[0].Item.Uid);
+            inv.Discard(inv.Pockets.Entries[0].Item.Uid);
+            inv.Discard(inv.Pockets.Entries[0].Item.Uid);
+            Assert.AreEqual(InventoryResult.Ok, inv.TryMove(uid, ContainerId.Pockets, 0, 0, false));
+            Assert.AreEqual(0, inv.HeldUid, "arrastar para a grade guarda");
+        }
+
+        [Test]
+        public void TrocarDeArmaTrocaDeLugar()
+        {
+            InventoryModel inv = new InventoryModel(2, 3);
+            inv.TryAdd(_machado, 2);
+            int a = inv.Pockets.Entries[0].Item.Uid, b = inv.Pockets.Entries[1].Item.Uid;
+            inv.ToggleHold(a);
+            inv.TryAdd(_lata, 3); // só cabe de volta no lugar da outra
+            Assert.AreEqual(InventoryResult.Ok, inv.ToggleHold(b));
+            Assert.AreEqual(b, inv.HeldUid);
+            Assert.IsNotNull(inv.Find(a, out ContainerId where));
+            Assert.AreEqual(ContainerId.Pockets, where);
+        }
+
+        [Test]
+        public void ArmaDeForaVaiParaAMaoComBolsosCheios()
+        {
+            InventoryModel inv = new InventoryModel(1, 1);
+            inv.TryAdd(_lata, 1);
+            Assert.AreEqual(InventoryResult.Ok, inv.TryAddToHand(_machado, 0f));
+            Assert.AreEqual(InventoryResult.SemEspacoParaArma, inv.TryAddToHand(_machado, 0f), "a da mão não tem para onde ir");
+            Assert.AreEqual(1, inv.CountOf(_machado));
+            Assert.AreEqual(InventoryResult.NaoEArma, inv.TryAddToHand(_lata, 0f));
+
+            InventoryModel other = new InventoryModel(1, 1);
+            Assert.AreEqual(InventoryResult.PesadoDemais, other.TryAddToHand(_machado, 1f));
+            Assert.AreEqual(1, other.TryAdd(_machado, 2), "ao pegar com E, vai para a mão livre e só uma");
+            Assert.AreEqual(_machado, other.HeldItem.Definition);
+        }
+
+        [Test]
+        public void SaveAntigoComArmaNaGradeVaiParaAMao()
+        {
+            InventoryModel inv = new InventoryModel(6, 4);
+            inv.Load(new InventorySnapshot
+            {
+                HeldUid = 2,
+                Items = new[] { new InventoryItemData { Uid = 2, ItemId = "machado", Count = 1, Container = ContainerId.Pockets } },
+            }, _db);
+            Assert.AreEqual(2, inv.HeldUid);
+            Assert.IsTrue(inv.Pockets.IsEmpty);
         }
 
         [Test]

@@ -25,6 +25,7 @@ namespace ZombieSurvival.Items
                 case InventoryResult.NaoERoupa: return "Isso não se veste aí";
                 case InventoryResult.SemFerimento: return "Você não está sangrando";
                 case InventoryResult.SemLimpeza: return "Precisa de álcool ou produto de limpeza";
+                case InventoryResult.SemEspacoParaArma: return "Sem espaço para guardar a arma da mão";
                 default: return result.ToString();
             }
         }

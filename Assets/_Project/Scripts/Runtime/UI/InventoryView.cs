@@ -6,7 +6,9 @@ using ZombieSurvival.Bleeding;
 using ZombieSurvival.Items;
 using ZombieSurvival.Loot;
 using ZombieSurvival.Player;
+using ZombieSurvival.Temperature;
 using ZombieSurvival.Vitals;
+using ZombieSurvival.World;
 
 namespace ZombieSurvival.UI
 {
@@ -100,6 +102,14 @@ namespace ZombieSurvival.UI
         private bool _rotatingCharacter;
         private CharacterPreview _preview;
         private BackgroundBlur _blur;
+        private Text _clockText;
+        private Text _healthText;
+        private Text _hungerText;
+        private Text _thirstText;
+        private Text _bodyText;
+        private Text _feltText;
+        private Text _problemsText;
+        private readonly System.Text.StringBuilder _problems = new System.Text.StringBuilder();
         private RectTransform _weightFill;
         private Image _weightImage;
         private Text _weightLevel;
@@ -198,6 +208,7 @@ namespace ZombieSurvival.UI
                 Redraw();
 
             UpdateWeight();
+            UpdateStats();
             UpdateSearchBar();
             HandleMouse(kb);
             UpdateButtons();
@@ -398,6 +409,13 @@ namespace ZombieSurvival.UI
             return t;
         }
 
+        /// <summary>"Vida      86" numa coluna estreita. Devolve o texto do valor.</summary>
+        private Text BuildStat(string name, float x, float y)
+        {
+            Label(name, x, y, 110f, 15, TextAnchor.UpperLeft, SoftText);
+            return Label(string.Empty, x, y, 110f, 15, TextAnchor.UpperRight, Color.white);
+        }
+
         private RectTransform BuildSlot(string label, float x, float y, float w, float h)
         {
             Image box = UiShapes.Fill("Espaco_" + label, _window, new Vector2(x, y), new Vector2(w, h), SlotColor, 6);
@@ -438,7 +456,17 @@ namespace ZombieSurvival.UI
             _slotBox = BuildSlot("Mochila", right, y, 110f, 160f);
             _handBox = BuildSlot("Na mão", right, y + 190f, 110f, 270f);
 
+            // Os números exatos do que a HUD mostra só com ícones.
+            _clockText = Label(string.Empty, left, Top + 26f, PanelW - Pad * 2f, 17, TextAnchor.UpperRight, SoftText);
+            float statsY = y + 476f;
+            _healthText = BuildStat("Vida", left, statsY);
+            _hungerText = BuildStat("Fome", left, statsY + 24f);
+            _thirstText = BuildStat("Sede", left, statsY + 48f);
+            _bodyText = BuildStat("Corpo", right, statsY);
+            _feltText = BuildStat("Sensação", right, statsY + 24f);
+
             float w = PanelW - Pad * 2f, barY = Top + PanelH - 86f;
+            _problemsText = Label(string.Empty, left, barY - 66f, w, 14, TextAnchor.UpperCenter, Color.white);
             Label("Peso", left, barY - 28f, w, 18, TextAnchor.UpperLeft, Color.white);
             _weightText = Label(string.Empty, left, barY - 28f, w, 17, TextAnchor.UpperRight, SoftText);
             UiShapes.Fill("Barra_Peso_Fundo", _window, new Vector2(left, barY), new Vector2(w, 16f), new Color(0f, 0f, 0f, 0.6f), 4);
@@ -551,7 +579,7 @@ namespace ZombieSurvival.UI
                 _backpackGridTitle.text = backpack.Definition.displayName;
                 _backpackGridSize.text = $"{backpack.Definition.backpackWidth} x {backpack.Definition.backpackHeight}";
                 DrawGrid(ref _backpack, model.BackpackGrid);
-                DrawInBox(backpack, ContainerId.BackpackSlot, _slotBox, model.HeldUid);
+                DrawInBox(backpack, ContainerId.BackpackSlot, _slotBox);
             }
             else
             {
@@ -568,19 +596,17 @@ namespace ZombieSurvival.UI
             {
                 ItemInstance c = model.GetClothing(InventoryModel.ClothingSlots[i]);
                 if (c != null)
-                    DrawInBox(c, ContainerId.Clothing, _clothingBoxes[i], model.HeldUid);
+                    DrawInBox(c, ContainerId.Clothing, _clothingBoxes[i]);
             }
 
-            // A arma na mão continua guardada na grade; aqui aparece um atalho para ela.
-            ItemInstance held = model.Find(model.HeldUid, out ContainerId heldIn);
-            if (held != null)
-                DrawInBox(held, heldIn, _handBox, 0);
+            if (model.HeldItem != null)
+                DrawInBox(model.HeldItem, ContainerId.Hand, _handBox);
 
             DrawLoot();
         }
 
         /// <summary>Desenha um item preenchendo um espaço do personagem (roupa, mochila, mão).</summary>
-        private void DrawInBox(ItemInstance item, ContainerId container, RectTransform box, int heldUid)
+        private void DrawInBox(ItemInstance item, ContainerId container, RectTransform box)
         {
             Vector2 slot = box.sizeDelta - new Vector2(12f, SlotLabel + 6f);
             Vector2 itemSize = slot;
@@ -588,7 +614,7 @@ namespace ZombieSurvival.UI
             Rect area = new Rect(slotPos + (slot - itemSize) * 0.5f, itemSize);
             // Item deitado (rifle) em espaço em pé: gira o ícone, senão ele fica minúsculo.
             bool turned = item.Definition.width > item.Definition.height && itemSize.y > itemSize.x;
-            DrawItem(item, container, area, heldUid, turned);
+            DrawItem(item, container, area, turned);
         }
 
         private void DrawGrid(ref GridArea area, InventoryGrid grid)
@@ -606,12 +632,11 @@ namespace ZombieSurvival.UI
                 Destroy(area.Root.GetChild(i).gameObject);
             DrawCells(area.Root, grid.Width, grid.Height);
 
-            InventoryModel model = _inventory.Model;
             foreach (GridEntry e in grid.Entries)
             {
                 Vector2Int s = e.Size;
                 Rect r = new Rect(area.Origin.x + e.X * cellSize, area.Origin.y + e.Y * cellSize, s.x * cellSize, s.y * cellSize);
-                DrawItem(e.Item, area.Container, r, model.HeldUid, e.Rotated);
+                DrawItem(e.Item, area.Container, r, e.Rotated);
             }
         }
 
@@ -633,11 +658,9 @@ namespace ZombieSurvival.UI
                 UiFactory.Image("Linha", root, new Vector2(0f, y * cellSize - 1f), new Vector2(size.x, 2f), LineColor);
         }
 
-        private void DrawItem(ItemInstance item, ContainerId container, Rect area, int heldUid, bool rotated = false)
+        private void DrawItem(ItemInstance item, ContainerId container, Rect area, bool rotated)
         {
             DrawBox(item.Definition, item.Count, area, rotated);
-            if (item.Uid == heldUid)
-                _spawned.Add(UiShapes.Outline("Na_Mao", _itemsLayer, area.position + new Vector2(2f, 2f), area.size - new Vector2(4f, 4f), Accent).gameObject);
             _views.Add(new ItemView { Uid = item.Uid, Container = container, Area = area });
         }
 
@@ -789,6 +812,39 @@ namespace ZombieSurvival.UI
             _weightImage.color = color;
             _weightLevel.color = color;
             _weightLevel.text = level == LoadLevel.Leve ? string.Empty : InventoryText.Describe(level);
+        }
+
+        private void UpdateStats()
+        {
+            DayNightCycle cycle = DayNightCycle.Instance;
+            _clockText.text = cycle != null && cycle.Settings != null ? DayNightLogic.FormatClock(cycle.TotalHours) : string.Empty;
+
+            PlayerVitals vitals = PlayerVitals.Local;
+            if (vitals != null)
+            {
+                _healthText.text = $"{Mathf.CeilToInt(vitals.Health)}";
+                _hungerText.text = $"{Mathf.CeilToInt(vitals.Hunger)}";
+                _thirstText.text = $"{Mathf.CeilToInt(vitals.Thirst)}";
+            }
+
+            PlayerTemperature t = PlayerTemperature.Local;
+            bool hasTemperature = t != null && t.Settings != null;
+            _bodyText.text = hasTemperature ? $"{t.Body:0.0} °C" : "-";
+            _feltText.text = hasTemperature ? $"{t.Felt:0} °C" : "-";
+
+            _problems.Clear();
+            if (StatusHud.Instance != null)
+            {
+                foreach (StatusEntry e in StatusHud.Instance.Problems)
+                {
+                    if (e.Kind == StatusKind.Peso)
+                        continue; // já tem a barra de peso
+                    if (_problems.Length > 0) _problems.Append("  ·  ");
+                    _problems.Append("<color=#").Append(ColorUtility.ToHtmlStringRGB(StatusRules.ColorOf(e.Kind, e.Severity))).Append('>')
+                        .Append(StatusRules.NameOf(e.Kind)).Append(' ').Append(e.Detail).Append("</color>");
+                }
+            }
+            _problemsText.text = _problems.ToString();
         }
 
         // ------------------------------------------------------------------ Mouse

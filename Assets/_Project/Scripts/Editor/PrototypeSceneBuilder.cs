@@ -277,10 +277,6 @@ namespace ZombieSurvival.EditorTools
             spawn.transform.SetPositionAndRotation(new Vector3(0f, 0.05f, -25f), Quaternion.identity);
 
             GameObject hud = VitalsTestSceneBuilder.CreateHud();
-            // A HUD do Sistema 2 tem textos de teste próprios; ajustamos para o protótipo.
-            Transform deathText = hud.transform.Find("Aviso_Morte/Texto");
-            if (deathText != null)
-                deathText.GetComponent<Text>().text = "VOCÊ MORREU";
 
             RectTransform invRt = new GameObject("Tela_Inventario", typeof(RectTransform)).GetComponent<RectTransform>();
             invRt.SetParent(hud.transform, false);

@@ -230,7 +230,7 @@ namespace ZombieSurvival.Loot
         {
             if (!TryGetLootItem(lootUid, out ItemInstance item, out int available))
                 return;
-            FinishTake(lootUid, item.Definition, available, _inventory.ServerAddAndHold(item.Definition, available));
+            RemoveFromSource(lootUid, item.Definition, _inventory.ServerAddAndHold(item.Definition));
         }
 
         private void FinishTake(int lootUid, ItemDefinition def, int available, int added)

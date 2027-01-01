@@ -227,31 +227,13 @@ namespace ZombieSurvival.Items
             return added;
         }
 
-        /// <summary>Guarda uma arma vinda de fora (armário/chão) onde couber e já coloca na mão. Devolve quantas entraram.</summary>
+        /// <summary>Põe na mão uma arma vinda de fora (armário/chão). Devolve quantas entraram (0 ou 1).</summary>
         [Server]
-        public int ServerAddAndHold(ItemDefinition def, int count)
+        public int ServerAddAndHold(ItemDefinition def)
         {
-            if (!def.IsWeapon)
-            {
-                Finish(InventoryResult.NaoEArma);
-                return 0;
-            }
-            HashSet<int> before = new HashSet<int>();
-            foreach (ItemInstance i in _server.AllItems())
-                before.Add(i.Uid);
-
-            int added = ServerAdd(def, count);
-            if (added <= 0)
-                return 0;
-            foreach (ItemInstance i in _server.AllItems())
-            {
-                if (i.Definition == def && !before.Contains(i.Uid))
-                {
-                    Finish(_server.ToggleHold(i.Uid));
-                    break;
-                }
-            }
-            return added;
+            InventoryResult r = IsDead ? InventoryResult.Morto : _server.TryAddToHand(def, MaxWeight);
+            Finish(r);
+            return r == InventoryResult.Ok ? 1 : 0;
         }
 
         /// <summary>Guarda itens vindos de fora (armário/chão) numa posição exata. Devolve quantos entraram.</summary>

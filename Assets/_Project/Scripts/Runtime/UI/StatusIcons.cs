@@ -32,7 +32,7 @@ namespace ZombieSurvival.UI
         Grave,
     }
 
-    /// <summary>Um quadradinho na tela: o que é, quão grave e um texto curto opcional ("42%").</summary>
+    /// <summary>Um ícone na tela: o que é, quão grave e um texto curto opcional ("42%"), que aparece no inventário.</summary>
     public readonly struct StatusEntry
     {
         public readonly StatusKind Kind;
@@ -60,34 +60,16 @@ namespace ZombieSurvival.UI
     public static class StatusRules
     {
         private static readonly Color Orange = new Color(1f, 0.55f, 0.15f);
-        private static readonly Color Red = new Color(1f, 0.27f, 0.22f);
-
-        /// <summary>Fome e sede: aviso na metade, laranja em 25% e vermelho em 10%.</summary>
-        public static StatusSeverity Need(float current, float max) => Below(current, max, 0.5f, 0.25f, 0.1f);
-
-        /// <summary>Vida: aviso na metade, laranja em 30% e vermelho em 15%.</summary>
-        public static StatusSeverity Health(float current, float max) => Below(current, max, 0.5f, 0.3f, 0.15f);
-
-        private static StatusSeverity Below(float current, float max, float mild, float moderate, float severe)
-        {
-            float f = max > 0f ? current / max : 1f;
-            if (f <= severe) return StatusSeverity.Grave;
-            if (f <= moderate) return StatusSeverity.Moderada;
-            return f <= mild ? StatusSeverity.Leve : StatusSeverity.Nenhuma;
-        }
 
         public static Color ColorOf(StatusKind kind, StatusSeverity severity)
         {
-            if (severity == StatusSeverity.Grave) return Red;
+            if (severity == StatusSeverity.Grave) return HudRules.Red;
             if (severity == StatusSeverity.Moderada) return Orange;
             switch (kind)
             {
                 case StatusKind.Sangramento: return new Color(1f, 0.48f, 0.45f);
-                case StatusKind.Infeccao: return new Color(0.55f, 0.9f, 0.35f);
-                case StatusKind.Intoxicacao: return new Color(0.78f, 0.85f, 0.35f);
-                case StatusKind.Frio: return new Color(0.56f, 0.8f, 1f);
                 case StatusKind.Molhado: return new Color(0.4f, 0.68f, 1f);
-                default: return new Color(1f, 0.83f, 0.3f);
+                default: return HudRules.Yellow;
             }
         }
 
@@ -98,7 +80,6 @@ namespace ZombieSurvival.UI
                 case StatusKind.OssoQuebrado: return "Fratura";
                 case StatusKind.Infeccao: return "Infecção";
                 case StatusKind.Intoxicacao: return "Intoxicação";
-                case StatusKind.Stamina: return "Exausto";
                 default: return kind.ToString();
             }
         }

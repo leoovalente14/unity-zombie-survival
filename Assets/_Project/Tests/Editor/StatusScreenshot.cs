@@ -5,7 +5,9 @@ using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.TestTools;
+using ZombieSurvival.Bleeding;
 using ZombieSurvival.Diseases;
+using ZombieSurvival.Items;
 using ZombieSurvival.Persistence;
 using ZombieSurvival.Temperature;
 using ZombieSurvival.UI;
@@ -14,7 +16,7 @@ using ZombieSurvival.Vitals;
 namespace ZombieSurvival.Tests
 {
     /// <summary>
-    /// Tira uma foto da HUD com vários status ativos (Logs/status.png), para conferir o visual.
+    /// Tira fotos da HUD (Logs/hud-normal.png, hud-perigo.png e hud-morte.png), para conferir o visual.
     /// Só roda quando é pedido pelo nome; não faz parte da bateria normal de testes.
     /// </summary>
     public sealed class StatusScreenshot
@@ -36,10 +38,6 @@ namespace ZombieSurvival.Tests
             PlayerVitals vitals = PlayerVitals.Local;
             Assert.IsNotNull(vitals, "o jogador não nasceu");
 
-            vitals.ServerLoadState(new VitalsState { Health = 45f, Hunger = 40f, Thirst = 8f, RegenDelay = 60f });
-            vitals.GetComponent<PlayerDisease>().ServerLoadState(new DiseaseState { Infection = 42f, Poison = 20f, InfectionHold = 200f });
-            vitals.GetComponent<PlayerTemperature>().ServerLoadState(new TemperatureState { Body = 35.5f, Wetness = 0.8f, Felt = 8f });
-
             // Sem janela de jogo não dá para fotografar um Canvas "Overlay": desenha pela câmera numa imagem.
             RenderTexture rt = new RenderTexture(1920, 1080, 24);
             Camera cam = Camera.main;
@@ -48,16 +46,24 @@ namespace ZombieSurvival.Tests
             canvas.renderMode = RenderMode.ScreenSpaceCamera;
             canvas.worldCamera = cam;
             canvas.planeDistance = cam.nearClipPlane + 0.05f;
-            for (int i = 0; i < 90; i++)
-                yield return null;
+            vitals.ServerLoadState(new VitalsState { Health = 86f, Hunger = 72f, Thirst = 64f, RegenDelay = 60f });
+            PlayerInventory inv = vitals.GetComponent<PlayerInventory>();
+            inv.ServerModel.Clear();
+            inv.ServerAdd(inv.Database.Get("mochila_militar"), 1);
+            inv.ServerAdd(inv.Database.Get("municao_556"), 90);
+            Hold(inv, "rifle");
+            yield return Photo(rt, "hud-normal");
+            Hold(inv, "taco");
 
-            RenderTexture.active = rt;
-            Texture2D shot = new Texture2D(rt.width, rt.height, TextureFormat.RGB24, false);
-            shot.ReadPixels(new Rect(0, 0, rt.width, rt.height), 0, 0);
-            shot.Apply();
-            RenderTexture.active = null;
-            Directory.CreateDirectory("Logs");
-            File.WriteAllBytes("Logs/status.png", shot.EncodeToPNG());
+            vitals.ServerLoadState(new VitalsState { Health = 34f, Hunger = 17f, Thirst = 48f, RegenDelay = 60f });
+            vitals.GetComponent<PlayerDisease>().ServerLoadState(new DiseaseState { Infection = 42f });
+            vitals.GetComponent<PlayerTemperature>().ServerLoadState(new TemperatureState { Body = 35.5f, Wetness = 0.8f, Felt = 8f });
+            vitals.GetComponent<PlayerBleeding>().ServerLoadState(70f);
+            yield return Photo(rt, "hud-perigo");
+
+            vitals.ApplyDamage(999f);
+            yield return Photo(rt, "hud-morte");
+
             cam.targetTexture = null;
             yield return new ExitPlayMode();
 
@@ -69,6 +75,27 @@ namespace ZombieSurvival.Tests
                 foreach (string file in Directory.GetFiles(SaveSystem.Folder, prefix + "*"))
                     File.Delete(file);
             }
+        }
+
+        private static void Hold(PlayerInventory inv, string id)
+        {
+            inv.ServerAdd(inv.Database.Get(id), 1);
+            inv.RequestUse(inv.ServerModel.AllItems().Find(i => i.Definition.id == id).Uid);
+        }
+
+        private static IEnumerator Photo(RenderTexture rt, string name)
+        {
+            float end = Time.time + 3.5f; // tempo para os valores chegarem pela rede e as setinhas aparecerem
+            while (Time.time < end)
+                yield return null;
+
+            RenderTexture.active = rt;
+            Texture2D shot = new Texture2D(rt.width, rt.height, TextureFormat.RGB24, false);
+            shot.ReadPixels(new Rect(0, 0, rt.width, rt.height), 0, 0);
+            shot.Apply();
+            RenderTexture.active = null;
+            Directory.CreateDirectory("Logs");
+            File.WriteAllBytes($"Logs/{name}.png", shot.EncodeToPNG());
         }
     }
 }

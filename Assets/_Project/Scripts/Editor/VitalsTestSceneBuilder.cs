@@ -131,22 +131,6 @@ namespace ZombieSurvival.EditorTools
             scaler.matchWidthOrHeight = 0.5f;
             VitalsHud hud = canvasGo.AddComponent<VitalsHud>();
 
-            // Barras no canto inferior esquerdo, de baixo para cima.
-            HudBar stamina = CreateBar(canvasGo.transform, "Barra_Stamina", "Stamina", new Color(0.95f, 0.85f, 0.25f), 0, font);
-            HudBar thirst = CreateBar(canvasGo.transform, "Barra_Sede", "Sede", new Color(0.25f, 0.60f, 1f), 1, font);
-            HudBar hunger = CreateBar(canvasGo.transform, "Barra_Fome", "Fome", new Color(0.95f, 0.55f, 0.15f), 2, font);
-            HudBar health = CreateBar(canvasGo.transform, "Barra_Vida", "Vida", new Color(0.90f, 0.20f, 0.20f), 3, font);
-
-            // Aviso de morte (centro, tela avermelhada).
-            GameObject death = new GameObject("Aviso_Morte", typeof(RectTransform));
-            death.transform.SetParent(canvasGo.transform, false);
-            Stretch(death.GetComponent<RectTransform>());
-            death.AddComponent<Image>().color = new Color(0.5f, 0f, 0f, 0.45f);
-            Text deathText = CreateText(death.transform, "Texto", font, 48, TextAnchor.MiddleCenter);
-            deathText.text = "VOCÊ MORREU\n<size=24>Aperte F5 para reviver (provisório, o renascimento de verdade vem no Sistema 8)</size>";
-            Stretch(deathText.rectTransform);
-            death.SetActive(false);
-
             // Tempo acelerado (topo, centro).
             Text timeLabel = CreateText(canvasGo.transform, "Aviso_TempoAcelerado", font, 22, TextAnchor.UpperCenter);
             timeLabel.color = new Color(1f, 0.9f, 0.4f);
@@ -158,7 +142,7 @@ namespace ZombieSurvival.EditorTools
             tr.anchoredPosition = new Vector2(0f, -20f);
             timeLabel.gameObject.SetActive(false);
 
-            // Ajuda dos atalhos de teste (topo, esquerda).
+            // Ajuda dos atalhos de teste (topo, esquerda). Começa escondida; a tecla H mostra.
             Text help = CreateText(canvasGo.transform, "Ajuda_Atalhos", font, 18, TextAnchor.UpperLeft);
             help.text = "TESTE DE NECESSIDADES\n" +
                         "F1  levar 10 de dano\n" +
@@ -176,57 +160,10 @@ namespace ZombieSurvival.EditorTools
             hr.anchoredPosition = new Vector2(24f, -20f);
 
             SerializedObject so = new SerializedObject(hud);
-            so.FindProperty("health").objectReferenceValue = health;
-            so.FindProperty("hunger").objectReferenceValue = hunger;
-            so.FindProperty("thirst").objectReferenceValue = thirst;
-            so.FindProperty("stamina").objectReferenceValue = stamina;
-            so.FindProperty("deathPanel").objectReferenceValue = death;
             so.FindProperty("timeScaleLabel").objectReferenceValue = timeLabel;
             so.FindProperty("debugHelp").objectReferenceValue = help.gameObject;
             so.ApplyModifiedPropertiesWithoutUndo();
             return canvasGo;
-        }
-
-        private static HudBar CreateBar(Transform parent, string name, string title, Color color, int row, Font font)
-        {
-            const float width = 320f;
-            const float height = 24f;
-            const float spacing = 8f;
-
-            GameObject go = new GameObject(name, typeof(RectTransform));
-            go.transform.SetParent(parent, false);
-            RectTransform rt = go.GetComponent<RectTransform>();
-            rt.anchorMin = Vector2.zero;
-            rt.anchorMax = Vector2.zero;
-            rt.pivot = Vector2.zero;
-            rt.sizeDelta = new Vector2(width, height);
-            rt.anchoredPosition = new Vector2(24f, 24f + row * (height + spacing));
-
-            Image background = go.AddComponent<Image>();
-            background.color = new Color(0f, 0f, 0f, 0.55f);
-
-            GameObject fillGo = new GameObject("Preenchimento", typeof(RectTransform));
-            fillGo.transform.SetParent(go.transform, false);
-            RectTransform fillRt = fillGo.GetComponent<RectTransform>();
-            Stretch(fillRt);
-            fillRt.offsetMin = new Vector2(2f, 2f);
-            fillRt.offsetMax = new Vector2(-2f, -2f);
-            Image fillImage = fillGo.AddComponent<Image>();
-            fillImage.color = color;
-
-            Text label = CreateText(go.transform, "Texto", font, 15, TextAnchor.MiddleLeft);
-            Stretch(label.rectTransform);
-            label.rectTransform.offsetMin = new Vector2(8f, 0f);
-
-            HudBar bar = go.AddComponent<HudBar>();
-            SerializedObject so = new SerializedObject(bar);
-            so.FindProperty("title").stringValue = title;
-            so.FindProperty("fill").objectReferenceValue = fillRt;
-            so.FindProperty("fillImage").objectReferenceValue = fillImage;
-            so.FindProperty("label").objectReferenceValue = label;
-            so.FindProperty("color").colorValue = color;
-            so.ApplyModifiedPropertiesWithoutUndo();
-            return bar;
         }
 
         private static Text CreateText(Transform parent, string name, Font font, int size, TextAnchor anchor)
@@ -246,14 +183,6 @@ namespace ZombieSurvival.EditorTools
             shadow.effectColor = new Color(0f, 0f, 0f, 0.8f);
             shadow.effectDistance = new Vector2(1.5f, -1.5f);
             return text;
-        }
-
-        private static void Stretch(RectTransform rt)
-        {
-            rt.anchorMin = Vector2.zero;
-            rt.anchorMax = Vector2.one;
-            rt.offsetMin = Vector2.zero;
-            rt.offsetMax = Vector2.zero;
         }
     }
 }
