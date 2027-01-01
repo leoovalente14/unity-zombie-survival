@@ -6,7 +6,8 @@ namespace ZombieSurvival.UI
 {
     /// <summary>
     /// Temperatura na HUD (apresentação pura), logo acima das barras de vida/fome/sede/stamina:
-    /// "Corpo 36,4 °C (esfriando) · COM FRIO" e, embaixo, a sensação térmica e o que está influenciando.
+    /// "Corpo 36,4 °C (esfriando)" e, embaixo, a sensação térmica e o que está influenciando.
+    /// Com frio, com calor e molhado aparecem nos ícones de status (StatusHud).
     /// Também avisa no meio da tela quando o estado muda (com frio, hipotermia...).
     /// </summary>
     public sealed class TemperatureHud : MonoBehaviour
@@ -60,14 +61,12 @@ namespace ZombieSurvival.UI
             string trend = t.RatePerMinute < -0.05f ? "  <color=#8fc8ff>(esfriando)</color>"
                 : t.RatePerMinute > 0.05f ? "  <color=#ffb070>(esquentando)</color>"
                 : string.Empty;
-            string state = status == TemperatureStatus.Normal ? string.Empty : $"  ·  <color={StatusColor(status)}><b>{TemperatureLogic.StatusName(status)}</b></color>";
-            _body.text = $"Corpo <color={BodyColor(t.Body, t.Settings)}>{t.Body:0.0} °C</color>{trend}{state}";
+            _body.text = $"Corpo <color={BodyColor(t.Body, t.Settings)}>{t.Body:0.0} °C</color>{trend}";
 
             string details = $"Sensação {t.Felt:0} °C  (ar {t.Air:0} °C)";
             if (t.Sheltered) details += "  ·  abrigado";
             if (t.NearFire) details += "  ·  <color=#ffb060>perto do fogo</color>";
             if (t.InWater) details += "  ·  <color=#7fb8ff>na água</color>";
-            if (t.Wetness > 0.01f) details += $"  ·  <color=#7fb8ff>molhado {t.Wetness * 100f:0}%</color>";
             if (t.Insulation > 0.01f) details += $"  ·  roupas +{t.Insulation:0} °C";
             _details.text = details;
 
