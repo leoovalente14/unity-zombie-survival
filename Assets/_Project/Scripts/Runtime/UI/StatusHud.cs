@@ -164,7 +164,8 @@ namespace ZombieSurvival.UI
             if (!show)
                 return;
             _staminaFill.rectTransform.sizeDelta = new Vector2(FixedWidth * fraction, 4f);
-            _staminaFill.color = _motor.State.Stamina.Exhausted ? HudRules.Red : HudRules.White;
+            // Zerou: fica vermelha até dar para correr de novo.
+            _staminaFill.color = _motor.State.Stamina.Exhausted ? HudRules.Red : HudRules.FillColor(fraction);
         }
 
         // ------------------------------------------------------------------ Só quando acontecem
