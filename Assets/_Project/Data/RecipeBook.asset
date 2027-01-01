@@ -1,0 +1,26 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9b0884297cb55e24ca090f1f4803f2e1, type: 3}
+  m_Name: RecipeBook
+  m_EditorClassIdentifier: ZombieSurvival.Runtime::ZombieSurvival.Crafting.RecipeBook
+  recipes:
+  - {fileID: 11400000, guid: 078128e4d28591241a2a23e6e753cceb, type: 2}
+  - {fileID: 11400000, guid: d0639d0777b79f94e9856bb5b203714e, type: 2}
+  - {fileID: 11400000, guid: 9c12c6a4b67491a4e8d1a5ec0dc943db, type: 2}
+  - {fileID: 11400000, guid: ca5ec342d8351b04fa871217976ea823, type: 2}
+  - {fileID: 11400000, guid: bf5c3acca732f9d4f9d999fefe95de44, type: 2}
+  - {fileID: 11400000, guid: 045c720bddb179d4f8b231f815b7d47b, type: 2}
+  - {fileID: 11400000, guid: c8f32f2f76140c94ab7fe375b5fded14, type: 2}
+  - {fileID: 11400000, guid: f1112f22aa89dcd4b8b5303581e0ac81, type: 2}
+  - {fileID: 11400000, guid: 9e78bdcc7e79ae242a03b302b4732ada, type: 2}
+  - {fileID: 11400000, guid: 989fedead2bde954f8404749313ab46f, type: 2}
+  - {fileID: 11400000, guid: 8560e5dfc647451449637b33c2c43d4e, type: 2}

@@ -5,6 +5,7 @@ using FishNet.Object;
 using FishNet.Object.Synchronizing;
 using UnityEngine;
 using ZombieSurvival.Bleeding;
+using ZombieSurvival.Crafting;
 using ZombieSurvival.Diseases;
 using ZombieSurvival.Interaction;
 using ZombieSurvival.Vitals;
@@ -180,6 +181,12 @@ namespace ZombieSurvival.Items
                 // Clique direito: veste; se já está vestida, tira e guarda.
                 Finish(from == ContainerId.Clothing ? _server.TryUndress(uid) : _server.TryMove(uid, ContainerId.Clothing, (int)def.clothingSlot, 0, false));
             }
+            else if (def.washesItems)
+            {
+                // Álcool, produto de limpeza: limpa a primeira pilha suja que achar.
+                ItemInstance dirty = _server.AllItems().Find(i => InventoryModel.CanWash(i.Definition, def));
+                Finish(dirty != null ? _server.TryWash(dirty.Uid, uid) : InventoryResult.NadaParaLimpar);
+            }
             else
             {
                 Finish(InventoryResult.NaoConsumivel);
@@ -323,8 +330,11 @@ namespace ZombieSurvival.Items
         {
             int added = _server.TryAdd(def, count);
             if (added < count)
-                SpawnWorldItem(new List<ItemStackData> { new ItemStackData { ItemId = def.id, Count = count - added } }, false, DropPosition());
+                Drop(def, count - added);
         }
+
+        private void Drop(ItemDefinition def, int count) =>
+            SpawnWorldItem(new List<ItemStackData> { new ItemStackData { ItemId = def.id, Count = count } }, false, DropPosition());
 
         /// <summary>(Servidor) quanto as roupas vestidas esquentam, em °C.</summary>
         public float ServerClothingWarmth => _server != null ? _server.ClothingWarmth : 0f;
@@ -369,6 +379,23 @@ namespace ZombieSurvival.Items
 
         /// <summary>Arma na mão (servidor). Null = soco.</summary>
         public ItemDefinition ServerHeldWeapon => _server.HeldItem?.Definition;
+
+        /// <summary>Gasta os materiais e guarda o resultado de uma receita. O que não couber cai no chão.</summary>
+        [Server]
+        public CraftResult ServerCraft(RecipeDefinition recipe, out bool dropped)
+        {
+            dropped = false;
+            if (IsDead)
+                return CraftResult.Morto;
+            CraftResult r = CraftingLogic.TryCraft(_server, recipe, MaxWeight, database, out int overflow);
+            if (r != CraftResult.Ok)
+                return r;
+            dropped = overflow > 0;
+            if (dropped)
+                Drop(recipe.output, overflow);
+            Finish(InventoryResult.Ok);
+            return r;
+        }
 
         /// <summary>Recarrega a arma na mão com a munição guardada.</summary>
         [Server]

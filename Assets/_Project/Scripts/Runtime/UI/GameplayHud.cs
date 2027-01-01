@@ -6,6 +6,7 @@ using ZombieSurvival.Firearms;
 using ZombieSurvival.Interaction;
 using ZombieSurvival.Items;
 using ZombieSurvival.Persistence;
+using ZombieSurvival.Player;
 using ZombieSurvival.Vitals;
 
 namespace ZombieSurvival.UI
@@ -68,6 +69,7 @@ namespace ZombieSurvival.UI
             _damageEdges.transform.SetParent(transform.parent, false);
             _damageEdges.transform.SetAsFirstSibling();
             CreateScope();
+            CraftingView.Create(transform.parent);
         }
 
         /// <summary>Luneta: a imagem redonda no meio e preto nos lados da tela. Fica atrás de todos os ícones.</summary>
@@ -175,7 +177,7 @@ namespace ZombieSurvival.UI
 
             bool hasPlayer = _vitals != null;
             bool dead = hasPlayer && _vitals.IsDead;
-            bool menu = _inventoryView != null && _inventoryView.IsOpen;
+            bool menu = PlayerCameraRig.Instance != null && PlayerCameraRig.Instance.MenuOpen;
 
             UpdateScope(hasPlayer && !dead);
             _crosshair.enabled = hasPlayer && !dead && !menu;

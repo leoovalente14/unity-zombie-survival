@@ -49,6 +49,8 @@ namespace ZombieSurvival.Items
         SemEspacoParaArma,
         /// <summary>A hotbar só aceita o que se usa ou se segura.</summary>
         NaoVaiNaHotbar,
+        /// <summary>Item de limpeza sem nada sujo guardado.</summary>
+        NadaParaLimpar,
     }
 
     /// <summary>Um item na "foto" do inventário que o servidor envia ao dono.</summary>
@@ -237,6 +239,54 @@ namespace ZombieSurvival.Items
                 }
             }
             return total;
+        }
+
+        /// <summary>Quantas unidades estão guardadas nos bolsos e na mochila (sem contar o que está vestido ou na mão).</summary>
+        public int CountStored(ItemDefinition def)
+        {
+            int total = 0;
+            foreach (ItemInstance item in Stored(def))
+                total += item.Count;
+            return total;
+        }
+
+        /// <summary>A primeira pilha deste item nos bolsos ou na mochila (null = nenhuma).</summary>
+        public ItemInstance FindStored(ItemDefinition def)
+        {
+            List<ItemInstance> stacks = Stored(def);
+            return stacks.Count > 0 ? stacks[0] : null;
+        }
+
+        /// <summary>Gasta unidades guardadas, pelas pilhas menores primeiro (libera espaço). Se não tiver tudo, não gasta nada.</summary>
+        public bool TryTakeStored(ItemDefinition def, int count)
+        {
+            if (CountStored(def) < count)
+                return false;
+            List<ItemInstance> stacks = Stored(def);
+            stacks.Sort((a, b) => a.Count.CompareTo(b.Count));
+            foreach (ItemInstance stack in stacks)
+            {
+                int taken = Mathf.Min(count, stack.Count);
+                if (taken <= 0)
+                    break;
+                TryTakeCount(stack.Uid, taken);
+                count -= taken;
+            }
+            return true;
+        }
+
+        private List<ItemInstance> Stored(ItemDefinition def)
+        {
+            List<ItemInstance> list = new List<ItemInstance>();
+            foreach (InventoryGrid grid in Grids())
+            {
+                foreach (GridEntry e in grid.Entries)
+                {
+                    if (e.Item.Definition == def)
+                        list.Add(e.Item);
+                }
+            }
+            return list;
         }
 
         // ------------------------------------------------------------------ Hotbar

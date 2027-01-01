@@ -1,0 +1,23 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 384c5d32e02f361439a69f4389dea45c, type: 3}
+  m_Name: limpar_bandagens
+  m_EditorClassIdentifier: ZombieSurvival.Runtime::ZombieSurvival.Crafting.RecipeDefinition
+  id: limpar_bandagens
+  displayName: Limpar bandagens
+  iconItem: {fileID: 0}
+  output: {fileID: 11400000, guid: e62b9faa6a98f7f4da95b0f254b50da8, type: 2}
+  outputCount: 1
+  ingredients: []
+  tools: []
+  seconds: 3
+  washes: {fileID: 11400000, guid: e434cbb511a5fb340b0437524dde644b, type: 2}

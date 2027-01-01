@@ -13,6 +13,7 @@ using UnityEngine.Rendering.Universal;
 using UnityEngine.SceneManagement;
 using ZombieSurvival.Character;
 using ZombieSurvival.Combat;
+using ZombieSurvival.Crafting;
 using ZombieSurvival.Firearms;
 using ZombieSurvival.Debugging;
 using ZombieSurvival.Interaction;
@@ -269,6 +270,8 @@ namespace ZombieSurvival.EditorTools
                 PlayerVitals vitals = root.AddComponent<PlayerVitals>();
                 root.AddComponent<VitalsDebugCommands>();
                 PlayerInventory inventory = root.AddComponent<PlayerInventory>();
+                PlayerCrafting crafting = root.AddComponent<PlayerCrafting>();
+                SetSerialized(crafting, "book", proto.Recipes);
                 root.AddComponent<PlayerInteractor>();
                 root.AddComponent<PlayerLooting>();
                 PlayerCombat combat = root.AddComponent<PlayerCombat>();

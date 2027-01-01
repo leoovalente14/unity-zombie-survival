@@ -115,6 +115,17 @@ recuo, espalhamento, barulho) ficam na ficha do item, em `Data/Items/rifle.asset
 - Sons provisórios, gerados por código (`ShotEffects`).
 - Cena `Teste_Tiro`: alvos a 10, 25, 50 e 75 m à direita do nascimento.
 
+## Sistema 14: crafting na mão
+
+**O** abre a tela de fabricar (provisória; no futuro entra no Tab). Fechar a tela cancela, e os materiais só são gastos no fim.
+
+- Cada receita é um arquivo em `Data/Recipes` (materiais, ferramenta, tempo, resultado), listado em `Data/RecipeBook.asset`.
+- Ferramenta é exigida, mas não é gasta. Roupa vestida e arma na mão nunca viram material.
+- `CraftingLogic` é C# puro: se faltar algo, nada muda. Sem espaço ou peso, a receita é feita e a sobra cai no chão.
+  `PlayerCrafting` liga à rede: o dono pede, o servidor conta o tempo e confere de novo no fim.
+- Álcool e produto de limpeza limpam uma pilha de bandagens sujas: pela receita, arrastando em cima ou com clique direito.
+- Cena `Teste_Crafting`.
+
 ### Cenas de teste (menu Zombie Survival)
 
 - **Montar cena de teste de inventário** → `Teste_Inventario`
@@ -131,6 +142,7 @@ recuo, espalhamento, barulho) ficam na ficha do item, em `Data/Items/rifle.asset
 | 1 a 6 | usar o item da hotbar; no inventário, com o mouse num item, põe ele naquele espaço |
 | K | kit de roupas (inclui o cinto de teste, que libera os espaços 4 a 6 da hotbar) |
 | G | rifle e 90 balas |
+| O / P | tela de fabricar / mochila e materiais de fabricação |
 | Y | mordida de teste |
 | F6 / F7 / F8 / F9 | kit de itens / próxima mochila / sucata pesada / esvaziar |
 | E | pegar item na mira |

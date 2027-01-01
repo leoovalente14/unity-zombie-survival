@@ -6,6 +6,7 @@ using UnityEditor;
 using UnityEngine;
 using UnityEngine.AI;
 using ZombieSurvival.Bleeding;
+using ZombieSurvival.Crafting;
 using ZombieSurvival.Interaction;
 using ZombieSurvival.Items;
 using ZombieSurvival.Loot;
@@ -25,6 +26,7 @@ namespace ZombieSurvival.EditorTools
     {
         private const string ItemsFolder = DataFolder + "/Items";
         private const string LootFolder = DataFolder + "/Loot";
+        private const string RecipesFolder = DataFolder + "/Recipes";
         private const string ZombiesFolder = DataFolder + "/Zombies";
 
         internal struct Result
@@ -32,6 +34,7 @@ namespace ZombieSurvival.EditorTools
             public ItemDatabase Database;
             public InventorySettings InventorySettings;
             public BleedingSettings BleedingSettings;
+            public RecipeBook Recipes;
             public ItemModelCatalog ItemModels;
             public WorldItem WorldItemPrefab;
             public LootContainer ArmarioPrefab;
@@ -123,8 +126,21 @@ namespace ZombieSurvival.EditorTools
 
             // Sangramento (Sistema 12): bandagens são achadas limpas ou sujas; a suja pode infeccionar.
             Item("bandagem_suja", "Bandagem suja", "B. SUJA", ItemCategory.Medico, 1, 1, 0.1f, 5, new Color(0.5f, 0.42f, 0.32f),
-                "Estanca, mas pode infeccionar. Limpe antes de usar.");
+                DirtyBandageDescription);
             SetUpBleedingItems(items);
+
+            // Crafting (Sistema 14): limpeza e material básico.
+            Item("alcool", "Álcool", "ÁLCOOL", ItemCategory.Diversos, 1, 1, 0.3f, 3, new Color(0.3f, 0.55f, 0.8f),
+                "Limpa uma pilha de bandagens sujas (clique direito).", d => d.washesItems = true);
+            Item("produto_limpeza", "Produto de limpeza", "LIMPEZA", ItemCategory.Diversos, 1, 2, 0.6f, 1, new Color(0.5f, 0.6f, 0.3f),
+                "Limpa uma pilha de bandagens sujas (clique direito).", d => d.washesItems = true);
+            Item("tecido", "Tecido", "TECIDO", ItemCategory.Recurso, 1, 1, 0.05f, 10, new Color(0.65f, 0.35f, 0.3f), "Retalhos de pano. Serve para fabricar.");
+            if (items["bandagem_suja"].description != DirtyBandageDescription)
+            {
+                items["bandagem_suja"].description = DirtyBandageDescription;
+                EditorUtility.SetDirty(items["bandagem_suja"]);
+            }
+            r.Recipes = PrepareRecipes(items);
             r.BleedingSettings = GetOrCreateAsset<BleedingSettings>(DataFolder + "/BleedingSettings.asset");
             r.Database = GetOrCreateAsset<ItemDatabase>(DataFolder + "/ItemDatabase.asset");
             List<ItemDefinition> all = new List<ItemDefinition>(r.Database.Items);
@@ -180,6 +196,17 @@ namespace ZombieSurvival.EditorTools
                 EditorUtility.SetDirty(r.InventorySettings);
             }
 
+            if (r.InventorySettings.debugCraftingKit == null || r.InventorySettings.debugCraftingKit.Count == 0)
+            {
+                r.InventorySettings.debugCraftingKit = new List<InventorySettings.DebugKitEntry>
+                {
+                    Kit(items["mochila_media"], 1), Kit(items["tecido"], 6), Kit(items["bandagem_suja"], 3), Kit(items["alcool"], 1),
+                    Kit(items["produto_limpeza"], 1), Kit(items["madeira"], 2), Kit(items["pedra"], 1), Kit(items["sucata_metal"], 1),
+                    Kit(items["jaqueta"], 2), // a 1ª é vestida sozinha; a 2ª fica guardada para rasgar
+                };
+                EditorUtility.SetDirty(r.InventorySettings);
+            }
+
             // ---------------------------------------------------------- Loot
             r.LootCidade = GetOrCreateLoot("Loot_Cidade", new[]
             {
@@ -193,6 +220,7 @@ namespace ZombieSurvival.EditorTools
             AddMissing(r.LootCidade, Entry(items["comida_estragada"], 3f, 1, 1), Entry(items["agua_suja"], 2.5f, 1, 1),
                 Entry(items["carvao_ativado"], 0.8f, 1, 2), Entry(items["antibiotico"], 0.5f, 1, 1));
             AddMissing(r.LootCidade, Entry(items["bandagem_suja"], 2f, 1, 2));
+            AddMissing(r.LootCidade, Entry(items["tecido"], 3f, 1, 3), Entry(items["produto_limpeza"], 1.5f, 1, 1), Entry(items["alcool"], 1f, 1, 1));
             r.LootRoupas = GetOrCreateLoot("Loot_Roupas", new[]
             {
                 Entry(items["gorro"], 2, 1, 1), Entry(items["jaqueta"], 2, 1, 1), Entry(items["casaco_inverno"], 1, 1, 1),
@@ -204,6 +232,7 @@ namespace ZombieSurvival.EditorTools
                 Entry(items["faca"], 1, 1, 1), Entry(items["mochila_media"], 1, 1, 1),
             });
             AddMissing(r.LootHospital, Entry(items["antibiotico"], 4f, 1, 3), Entry(items["carvao_ativado"], 3f, 1, 3));
+            AddMissing(r.LootHospital, Entry(items["alcool"], 3f, 1, 2), Entry(items["produto_limpeza"], 1.5f, 1, 1));
             r.LootMilitar = GetOrCreateLoot("Loot_Militar", new[]
             {
                 Entry(items["rifle"], 2, 1, 1), Entry(items["municao_556"], 5, 10, 30), Entry(items["machado"], 2, 1, 1),
@@ -328,6 +357,74 @@ namespace ZombieSurvival.EditorTools
             kit.description = "Cura bastante e estanca sangramentos.";
             foreach (ItemDefinition d in new[] { clean, dirty, kit })
                 EditorUtility.SetDirty(d);
+        }
+
+        private const string DirtyBandageDescription = "Estanca, mas pode infeccionar. Limpe com álcool ou produto de limpeza.";
+
+        /// <summary>
+        /// Receitas feitas na mão (Sistema 14), na ordem da tela. As que já existem mantêm os ajustes do Inspector;
+        /// as que o Leo criar por fora continuam no livro.
+        /// </summary>
+        private static RecipeBook PrepareRecipes(Dictionary<string, ItemDefinition> items)
+        {
+            List<RecipeDefinition> recipes = new List<RecipeDefinition>();
+            RecipeDefinition Recipe(string id, string output, int count, float seconds, string tool, params (string item, int count)[] cost)
+            {
+                string path = RecipesFolder + "/" + id + ".asset";
+                RecipeDefinition r = AssetDatabase.LoadAssetAtPath<RecipeDefinition>(path);
+                if (r == null)
+                {
+                    r = GetOrCreateAsset<RecipeDefinition>(path);
+                    r.id = id;
+                    r.output = items[output];
+                    r.outputCount = count;
+                    r.seconds = seconds;
+                    if (tool != null)
+                        r.tools.Add(items[tool]);
+                    foreach ((string item, int n) in cost)
+                        r.ingredients.Add(new RecipeDefinition.Ingredient { item = items[item], count = n });
+                    EditorUtility.SetDirty(r);
+                }
+                recipes.Add(r);
+                return r;
+            }
+            void Tear(string clothing, string title, int cloth)
+            {
+                RecipeDefinition r = Recipe("rasgar_" + clothing, "tecido", cloth, 2f, null, (clothing, 1));
+                if (!string.IsNullOrEmpty(r.displayName))
+                    return;
+                r.displayName = title;
+                r.iconItem = items[clothing];
+                EditorUtility.SetDirty(r);
+            }
+
+            RecipeDefinition wash = Recipe("limpar_bandagens", "bandagem", 1, 3f, null);
+            if (wash.washes == null)
+            {
+                wash.displayName = "Limpar bandagens";
+                wash.washes = items["bandagem_suja"];
+                EditorUtility.SetDirty(wash);
+            }
+            Recipe("bandagem_suja", "bandagem_suja", 1, 3f, null, ("tecido", 2));
+            Recipe("faca", "faca", 1, 8f, "pedra", ("sucata_metal", 1), ("tecido", 1));
+            Recipe("taco", "taco", 1, 8f, "faca", ("madeira", 2));
+            Recipe("gorro", "gorro", 1, 6f, "faca", ("tecido", 3));
+            Recipe("mochila_pequena", "mochila_pequena", 1, 10f, "faca", ("tecido", 6));
+            Tear("gorro", "Rasgar gorro", 1);
+            Tear("jaqueta", "Rasgar jaqueta", 4);
+            Tear("casaco_inverno", "Rasgar casaco de inverno", 5);
+            Tear("calca_jeans", "Rasgar calça jeans", 3);
+            Tear("calca_termica", "Rasgar calça térmica", 3);
+
+            RecipeBook book = GetOrCreateAsset<RecipeBook>(DataFolder + "/RecipeBook.asset");
+            foreach (RecipeDefinition r in book.Recipes)
+            {
+                if (r != null && !recipes.Contains(r))
+                    recipes.Add(r);
+            }
+            book.SetRecipes(recipes);
+            EditorUtility.SetDirty(book);
+            return book;
         }
 
         private const string RifleDescription = "Automático ou semi. O tiro atrai zumbis de longe.";
