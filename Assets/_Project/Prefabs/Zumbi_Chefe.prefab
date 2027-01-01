@@ -1407,7 +1407,7 @@ MonoBehaviour:
   visualRoot: {fileID: 4765186560708541668}
   corpseSeconds: 5
   eyeHeight: 1.6
-  headStart: 1.42
+  headRadius: 0.18
   modelAnimator: {fileID: 8123763332007181299}
   colorTint: 0.3
 --- !u!114 &8123763332007181299
