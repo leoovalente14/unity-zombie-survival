@@ -6,8 +6,8 @@ namespace ZombieSurvival.Combat
     public interface IDamageable
     {
         bool IsAlive { get; }
-        /// <summary>Este ponto (no mundo) fica na cabeça? Tiros ali causam mais dano.</summary>
-        bool IsHead(Vector3 point);
+        /// <summary>Esta linha de tiro passa pela cabeça? Tiros ali causam mais dano.</summary>
+        bool IsHeadshot(Ray shot);
         void ServerTakeDamage(float amount, Vector3 fromPosition);
     }
 }

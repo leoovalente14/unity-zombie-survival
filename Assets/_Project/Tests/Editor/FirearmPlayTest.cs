@@ -6,6 +6,7 @@ using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.AI;
 using UnityEngine.TestTools;
+using ZombieSurvival.Combat;
 using ZombieSurvival.Firearms;
 using ZombieSurvival.Interaction;
 using ZombieSurvival.Items;
@@ -114,7 +115,6 @@ namespace ZombieSurvival.Tests
             _controls.FirePressed = _controls.FireHeld = true;
             yield return Wait(1f);
             _controls.FireHeld = false;
-            Photo("tiro-clarao");
             yield return null;
             int fired = 29 - Loaded(gun);
             Assert.That(fired, Is.InRange(11, 14), "700 tiros por minuto");
@@ -122,6 +122,12 @@ namespace ZombieSurvival.Tests
             Photo("tiro-marcas");
             yield return Wait(1f);
             Assert.Less(input.Recoil.magnitude, 0.1f, "o recuo volta");
+
+            // O clarão dura poucos quadros: acende na hora da foto.
+            FirearmStats stats = inv.Model.HeldItem.Definition.firearm;
+            Assert.IsTrue(vitals.GetComponent<PlayerCombat>().TryGetViewPoint(stats.muzzle, out Vector3 muzzle));
+            ShotEffects.Instance.PlayShot(muzzle, input.AimRotation * Vector3.forward);
+            Photo("tiro-clarao");
 
             // Semi: segurar só dá um tiro.
             _controls.SwitchMode = true;
@@ -133,22 +139,24 @@ namespace ZombieSurvival.Tests
             Assert.AreEqual(before - 1, Loaded(gun));
 
             // Zumbi parado a 8 m: um tiro no corpo e um na cabeça.
+            _controls.AimHeld = true;
             ZombieController zombie = PlaceZombie(vitals.transform.position + Vector3.back * 8f);
             yield return Wait(0.5f);
             Vector3 eye = vitals.transform.position + Vector3.up * vitals.GetComponent<PlayerMotor>().EyeHeight;
-            yield return LookAt(input, eye, zombie.transform.position + Vector3.up * 1.05f);
+            yield return LookAt(input, eye, Vector3.Lerp(zombie.transform.position, zombie.HeadCenter, 0.5f));
             Photo("tiro-zumbi");
             _controls.FirePressed = true;
             yield return Wait(0.6f);
-            Assert.AreEqual(1, bodyHits, "acerto no corpo");
+            Assert.AreEqual(1, bodyHits, $"acerto no corpo (cabeça: {headHits})");
             Assert.AreEqual(zombie.Definition.maxHealth - 34f, zombie.Health, 0.5f);
-            yield return LookAt(input, eye, zombie.transform.position + Vector3.up * 1.6f);
+            yield return LookAt(input, eye, zombie.HeadCenter);
             Photo("tiro-cabeca");
             _controls.FirePressed = true;
             yield return Wait(0.5f);
             Assert.AreEqual(1, headHits, "acerto na cabeça");
             Assert.IsFalse(zombie.IsAlive, "cabeça mata o comum");
 
+            _controls.AimHeld = false;
             // 3ª pessoa: a bala vai para onde a mira do meio da tela aponta.
             PlayerCameraRig.Instance.ToggleView();
             input.SetLook(90f, 0f);
@@ -207,7 +215,7 @@ namespace ZombieSurvival.Tests
         {
             Vector3 angles = Quaternion.LookRotation(point - eye).eulerAngles;
             input.SetLook(angles.y, Mathf.DeltaAngle(0f, angles.x));
-            yield return Wait(0.5f);
+            yield return null; // só um quadro: o zumbi se mexe na animação
         }
 
         private static IEnumerator Wait(float seconds)

@@ -313,7 +313,7 @@ namespace ZombieSurvival.Firearms
                 if (target != null && target.IsAlive)
                 {
                     surface = ShotSurface.Flesh;
-                    bool head = target.IsHead(hit.point);
+                    bool head = target.IsHeadshot(new Ray(eye, direction));
                     target.ServerTakeDamage(FirearmLogic.Damage(s, hit.distance, head), transform.position);
                     if (Owner.IsValid)
                         TargetHit(Owner, head);
