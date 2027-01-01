@@ -576,7 +576,9 @@ namespace ZombieSurvival.UI
             Vector2 itemSize = slot;
             Vector2 slotPos = new Vector2(box.anchoredPosition.x + 6f, -box.anchoredPosition.y + 6f);
             Rect area = new Rect(slotPos + (slot - itemSize) * 0.5f, itemSize);
-            DrawItem(item, container, area, heldUid);
+            // Item deitado (rifle) em espaço em pé: gira o ícone, senão ele fica minúsculo.
+            bool turned = item.Definition.width > item.Definition.height && itemSize.y > itemSize.x;
+            DrawItem(item, container, area, heldUid, turned);
         }
 
         private void DrawGrid(ref GridArea area, InventoryGrid grid)
