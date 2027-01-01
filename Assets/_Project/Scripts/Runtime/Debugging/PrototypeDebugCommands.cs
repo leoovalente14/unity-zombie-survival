@@ -16,8 +16,9 @@ namespace ZombieSurvival.Debugging
     /// F6 kit de itens | F7 próxima mochila | F8 item pesado | F9 esvaziar inventário
     /// F10 barulho alto | F11 salvar agora | F12 apagar save | Z zumbi comum na frente | X chefe na frente
     /// N pular para o próximo amanhecer/anoitecer | T tempo do dia acelerado | K kit de roupas (Sistema 10)
-    /// J kit de doenças e remédios | B mordida de teste, +25% de infecção (Sistema 11)
+    /// J kit de doenças e remédios | Y mordida de teste, +25% de infecção (Sistema 11)
     /// U kit de bandagens | L ferimento de teste, +30% de sangramento (Sistema 12)
+    /// G rifle e 90 balas (Sistema 13)
     /// Desligue em InventorySettings.allowDebugCommands.
     /// </summary>
     public sealed class PrototypeDebugCommands : NetworkBehaviour
@@ -40,6 +41,7 @@ namespace ZombieSurvival.Debugging
             TestBite,
             GiveBleedingKit,
             TestWound,
+            GiveGunKit,
         }
 
         [SerializeField] private float testBiteInfection = 25f;
@@ -83,9 +85,10 @@ namespace ZombieSurvival.Debugging
                 if (kb.tKey.wasPressedThisFrame) ServerCommand(Command.ToggleFastDay);
                 if (kb.kKey.wasPressedThisFrame) ServerCommand(Command.GiveClothes);
                 if (kb.jKey.wasPressedThisFrame) ServerCommand(Command.GiveDiseaseKit);
-                if (kb.bKey.wasPressedThisFrame) ServerCommand(Command.TestBite);
+                if (kb.yKey.wasPressedThisFrame) ServerCommand(Command.TestBite);
                 if (kb.uKey.wasPressedThisFrame) ServerCommand(Command.GiveBleedingKit);
                 if (kb.lKey.wasPressedThisFrame) ServerCommand(Command.TestWound);
+                if (kb.gKey.wasPressedThisFrame) ServerCommand(Command.GiveGunKit);
             }
         }
 
@@ -141,6 +144,14 @@ namespace ZombieSurvival.Debugging
                     foreach (InventorySettings.DebugKitEntry e in s.debugBleedingKit)
                     {
                         if (e.item != null)
+                            Give(e.item, e.count);
+                    }
+                    break;
+                case Command.GiveGunKit:
+                    foreach (InventorySettings.DebugKitEntry e in s.debugGunKit)
+                    {
+                        // A arma só vem uma vez; depois, só munição.
+                        if (e.item != null && !(e.item.IsWeapon && _inventory.ServerModel.CountOf(e.item) > 0))
                             Give(e.item, e.count);
                     }
                     break;

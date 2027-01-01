@@ -2,6 +2,7 @@ using UnityEngine;
 using UnityEngine.UI;
 using ZombieSurvival.Combat;
 using ZombieSurvival.Debugging;
+using ZombieSurvival.Firearms;
 using ZombieSurvival.Interaction;
 using ZombieSurvival.Items;
 using ZombieSurvival.Persistence;
@@ -25,12 +26,15 @@ namespace ZombieSurvival.UI
         private Text _hitMarker;
         private Text _help;
         private Image _damageEdges;
+        private RectTransform _scope;
+        private CanvasGroup _scopeGroup;
         private float _damage;
 
         private PlayerVitals _vitals;
         private PlayerInventory _inventory;
         private PlayerInteractor _interactor;
         private PlayerCombat _combat;
+        private PlayerFirearm _firearm;
         private float _lastHealth = -1f;
         private float _hitTimer;
         private InventoryView _inventoryView;
@@ -63,6 +67,36 @@ namespace ZombieSurvival.UI
             // As bordas vermelhas ficam atrás dos ícones (a VitalsHud já criou a fileira no Awake).
             _damageEdges.transform.SetParent(transform.parent, false);
             _damageEdges.transform.SetAsFirstSibling();
+            CreateScope();
+        }
+
+        /// <summary>Luneta: a imagem redonda no meio e preto nos lados da tela. Fica atrás de todos os ícones.</summary>
+        private void CreateScope()
+        {
+            _scope = UiFactory.Rect("Luneta", transform.parent, Vector2.zero, Vector2.zero);
+            _scope.SetAsFirstSibling();
+            _scopeGroup = _scope.gameObject.AddComponent<CanvasGroup>();
+            _scopeGroup.alpha = 0f;
+            UiFactory.Stretch(UiShapes.Scope("Visao", _scope).rectTransform);
+            for (int side = 0; side <= 1; side++)
+            {
+                RectTransform bar = UiFactory.Image(side == 0 ? "Lado_E" : "Lado_D", _scope, Vector2.zero, Vector2.zero, Color.black).rectTransform;
+                bar.anchorMin = new Vector2(side, 0f);
+                bar.anchorMax = new Vector2(side, 1f);
+                bar.pivot = new Vector2(1f - side, 0.5f);
+                bar.sizeDelta = new Vector2(3000f, 0f);
+                bar.anchoredPosition = Vector2.zero;
+            }
+        }
+
+        private void UpdateScope(bool visible)
+        {
+            float blend = visible && _firearm != null ? _firearm.ScopeBlend : 0f;
+            _scopeGroup.alpha = blend;
+            if (blend <= 0f)
+                return;
+            float height = ((RectTransform)_scope.parent).rect.height;
+            UiFactory.Center(_scope, new Vector2(height, height));
         }
 
         private void OnDestroy()
@@ -70,15 +104,45 @@ namespace ZombieSurvival.UI
             PrototypeDebugCommands.Feedback -= ShowToast;
             PlayerPersistence.Saved -= OnSaved;
             BindInventory(null);
-            if (_combat != null)
-                _combat.HitConfirmed -= OnHit;
+            BindWeapons(null);
         }
 
         private void OnSaved() => ShowToast("Jogo salvo");
 
         private static void ShowToast(string message) => NoticeHud.Show(message, new Color(1f, 0.9f, 0.5f), 2.5f);
 
-        private void OnHit(bool _) => _hitTimer = 0.2f;
+        private void OnHit(bool _) => ShowHit(false);
+
+        /// <summary>Marcador de acerto; na cabeça é amarelo e maior.</summary>
+        private void ShowHit(bool head)
+        {
+            _hitTimer = 0.2f;
+            _hitMarker.color = head ? HudRules.Yellow : new Color(1f, 0.3f, 0.3f);
+            _hitMarker.fontSize = head ? 34 : 26;
+        }
+
+        private static void OnDryFired(bool hasAmmo) =>
+            NoticeHud.Show(hasAmmo ? "Pente vazio: R recarrega" : "Sem munição", NoticeHud.Bad, 2f);
+
+        private void BindWeapons(PlayerVitals player)
+        {
+            if (_combat != null)
+                _combat.HitConfirmed -= OnHit;
+            if (_firearm != null)
+            {
+                _firearm.HitConfirmed -= ShowHit;
+                _firearm.DryFired -= OnDryFired;
+            }
+            _combat = player != null ? player.GetComponent<PlayerCombat>() : null;
+            _firearm = player != null ? player.GetComponent<PlayerFirearm>() : null;
+            if (_combat != null)
+                _combat.HitConfirmed += OnHit;
+            if (_firearm != null)
+            {
+                _firearm.HitConfirmed += ShowHit;
+                _firearm.DryFired += OnDryFired;
+            }
+        }
 
         private void OnInventoryFailed(InventoryResult r)
         {
@@ -105,11 +169,7 @@ namespace ZombieSurvival.UI
                 _vitals = PlayerVitals.Local;
                 BindInventory(_vitals != null ? _vitals.GetComponent<PlayerInventory>() : null);
                 _interactor = _vitals != null ? _vitals.GetComponent<PlayerInteractor>() : null;
-                if (_combat != null)
-                    _combat.HitConfirmed -= OnHit;
-                _combat = _vitals != null ? _vitals.GetComponent<PlayerCombat>() : null;
-                if (_combat != null)
-                    _combat.HitConfirmed += OnHit;
+                BindWeapons(_vitals);
                 _lastHealth = -1f;
             }
 
@@ -117,6 +177,7 @@ namespace ZombieSurvival.UI
             bool dead = hasPlayer && _vitals.IsDead;
             bool menu = _inventoryView != null && _inventoryView.IsOpen;
 
+            UpdateScope(hasPlayer && !dead);
             _crosshair.enabled = hasPlayer && !dead && !menu;
 
             string prompt = _interactor != null && !menu ? _interactor.CurrentPrompt : null;

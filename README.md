@@ -102,6 +102,19 @@ ScriptableObjects (`Data/Items`, `Data/Loot`, `Data/Zombies`, `Data/InventorySet
 | 7 Barulho | Passos fazem barulho (agachado ≈ nada, andando pouco, correndo muito, pular/cair, golpes). Zumbis dentro do raio vão investigar. Círculos amarelos no chão mostram o barulho nas cenas de teste. | `Noise/` |
 | 8 Morte e save | Ao morrer, tudo cai numa sacola no chão; **R** renasce num ponto de nascimento. Salva sozinho a cada 30 s, ao renascer e ao fechar (JSON em `Application.persistentDataPath/saves`). Mostra o tempo vivo (base para o XP no futuro). | `Persistence/` |
 
+## Sistema 13: armas de fogo
+
+Clique atira, botão direito mira, **R** recarrega, **B** troca entre automático e semi. Os números (pente, cadência, dano,
+recuo, espalhamento, barulho) ficam na ficha do item, em `Data/Items/rifle.asset` > `Firearm`.
+
+- `FirearmLogic` é C# puro: dano por distância, cadência, recuo e espalhamento. `PlayerFirearm` liga à rede: o dono pede
+  cada tiro, o servidor confere pente e cadência, traça a bala e aplica o dano.
+- As balas do pente ficam no próprio item (`ItemInstance.Loaded`) e são salvas. Ao largar a arma ou morrer, elas caem junto;
+  ao guardar num armário, voltam para o inventário.
+- O tiro faz barulho de 60 m. Na cabeça o dano é triplo.
+- Sons provisórios, gerados por código (`ShotEffects`).
+- Cena `Teste_Tiro`: alvos a 10, 25, 50 e 75 m à direita do nascimento.
+
 ### Cenas de teste (menu Zombie Survival)
 
 - **Montar cena de teste de inventário** → `Teste_Inventario`
@@ -117,6 +130,8 @@ ScriptableObjects (`Data/Items`, `Data/Loot`, `Data/Zombies`, `Data/InventorySet
 | Tab / I | abrir/fechar inventário |
 | 1 a 6 | usar o item da hotbar; no inventário, com o mouse num item, põe ele naquele espaço |
 | K | kit de roupas (inclui o cinto de teste, que libera os espaços 4 a 6 da hotbar) |
+| G | rifle e 90 balas |
+| Y | mordida de teste |
 | F6 / F7 / F8 / F9 | kit de itens / próxima mochila / sucata pesada / esvaziar |
 | E | pegar item na mira |
 | Clique esquerdo | golpe |

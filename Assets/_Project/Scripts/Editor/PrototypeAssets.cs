@@ -84,14 +84,15 @@ namespace ZombieSurvival.EditorTools
                 d => { d.meleeDamage = 45f; d.meleeRange = 2.2f; d.meleeCooldown = 1.0f; });
             Item("faca", "Faca", "FACA", ItemCategory.Arma, 1, 2, 0.3f, 1, new Color(0.75f, 0.75f, 0.8f), "Fraca, mas muito rápida.",
                 d => { d.meleeDamage = 15f; d.meleeRange = 1.6f; d.meleeCooldown = 0.35f; });
-            Item("rifle", "Rifle", "RIFLE", ItemCategory.Arma, 4, 2, 4.0f, 1, new Color(0.25f, 0.3f, 0.2f), "Armas de fogo vêm numa fase futura (ainda não atira).");
-            Item("municao_556", "Munição 5.56", "5.56", ItemCategory.Municao, 1, 1, 0.012f, 30, new Color(0.85f, 0.7f, 0.2f), "Para o rifle (futuro).");
+            Item("rifle", "Rifle", "RIFLE", ItemCategory.Arma, 4, 2, 4.0f, 1, new Color(0.25f, 0.3f, 0.2f), RifleDescription);
+            Item("municao_556", "Munição 5.56", "5.56", ItemCategory.Municao, 1, 1, 0.012f, 30, new Color(0.85f, 0.7f, 0.2f), AmmoDescription);
             // Fora do Item(...): assim o rifle que já existia também ganha a munição.
             if (items["rifle"].ammo == null)
             {
                 items["rifle"].ammo = items["municao_556"];
                 EditorUtility.SetDirty(items["rifle"]);
             }
+            SetUpRifle(items["rifle"], items["municao_556"]);
             Item("mochila_pequena", "Mochila pequena", "MOCHILA P", ItemCategory.Mochila, 2, 2, 0.5f, 1, new Color(0.4f, 0.45f, 0.3f), "Espaço 4x3.",
                 d => { d.backpackWidth = 4; d.backpackHeight = 3; });
             Item("mochila_media", "Mochila de trilha", "MOCHILA M", ItemCategory.Mochila, 3, 3, 1.0f, 1, new Color(0.25f, 0.4f, 0.55f), "Espaço 5x5.",
@@ -170,6 +171,12 @@ namespace ZombieSurvival.EditorTools
             {
                 r.InventorySettings.debugBleedingKit = new List<InventorySettings.DebugKitEntry>
                     { Kit(items["bandagem"], 2), Kit(items["bandagem_suja"], 3), Kit(items["kit_medico"], 1) };
+                EditorUtility.SetDirty(r.InventorySettings);
+            }
+
+            if (r.InventorySettings.debugGunKit == null || r.InventorySettings.debugGunKit.Count == 0)
+            {
+                r.InventorySettings.debugGunKit = new List<InventorySettings.DebugKitEntry> { Kit(items["rifle"], 1), Kit(items["municao_556"], 90) };
                 EditorUtility.SetDirty(r.InventorySettings);
             }
 
@@ -321,6 +328,21 @@ namespace ZombieSurvival.EditorTools
             kit.description = "Cura bastante e estanca sangramentos.";
             foreach (ItemDefinition d in new[] { clean, dirty, kit })
                 EditorUtility.SetDirty(d);
+        }
+
+        private const string RifleDescription = "Automático ou semi. O tiro atrai zumbis de longe.";
+        private const string AmmoDescription = "Munição do rifle.";
+
+        /// <summary>Sistema 13: liga o tiro também no rifle que já existia. Só mexe se nunca foi configurado (pente 0).</summary>
+        private static void SetUpRifle(ItemDefinition rifle, ItemDefinition ammo)
+        {
+            if (rifle.firearm.magazineSize > 0)
+                return;
+            rifle.firearm.magazineSize = 30; // o resto são os valores padrão do FirearmStats
+            rifle.description = RifleDescription;
+            ammo.description = AmmoDescription;
+            EditorUtility.SetDirty(rifle);
+            EditorUtility.SetDirty(ammo);
         }
 
         private static LootTable GetOrCreateLoot(string name, LootTable.Entry[] entries)

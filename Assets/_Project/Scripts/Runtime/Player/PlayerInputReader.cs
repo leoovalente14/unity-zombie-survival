@@ -1,6 +1,7 @@
 using System;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using ZombieSurvival.Firearms;
 
 namespace ZombieSurvival.Player
 {
@@ -32,6 +33,15 @@ namespace ZombieSurvival.Player
         public float Yaw { get; private set; }
         /// <summary>Ângulo vertical do olhar, em graus (negativo = olhando para cima).</summary>
         public float Pitch { get; private set; }
+
+        /// <summary>Recuo da arma, em graus: soma por cima do olhar e volta sozinho (x = para cima, y = para a direita).</summary>
+        public Vector2 Recoil { get; set; }
+        /// <summary>Para onde a câmera e os tiros apontam: o olhar mais o recuo.</summary>
+        public Quaternion AimRotation => Quaternion.Euler(Mathf.Clamp(Pitch - Recoil.x, -89f, 89f), Yaw + Recoil.y, 0f);
+        /// <summary>Multiplica a sensibilidade (menor que 1 com zoom).</summary>
+        public float LookScale { get; set; } = 1f;
+        /// <summary>Mirando ou atirando não dá para correr.</summary>
+        public bool BlockRun { get; set; }
 
         private InputAction _moveAction;
         private InputAction _lookMouseAction;
@@ -117,7 +127,7 @@ namespace ZombieSurvival.Player
             bool cursorLocked = Cursor.lockState == CursorLockMode.Locked;
 
             Move = cursorLocked ? _moveAction.ReadValue<Vector2>() : Vector2.zero;
-            RunHeld = cursorLocked && _runAction.IsPressed();
+            RunHeld = cursorLocked && !BlockRun && _runAction.IsPressed();
 
             if (!cursorLocked)
                 return;
@@ -133,9 +143,13 @@ namespace ZombieSurvival.Player
 
             Vector2 look = _lookMouseAction.ReadValue<Vector2>() * mouseSensitivity
                          + _lookStickAction.ReadValue<Vector2>() * (stickSensitivity * Time.deltaTime);
+            look *= LookScale;
 
             Yaw = Mathf.Repeat(Yaw + look.x, 360f);
             float pitchDelta = invertY ? look.y : -look.y;
+            Vector2 recoil = Recoil;
+            FirearmLogic.AbsorbRecoil(ref recoil.x, ref pitchDelta);
+            Recoil = recoil;
             Pitch = Mathf.Clamp(Pitch + pitchDelta, minPitch, maxPitch);
         }
 

@@ -6,8 +6,8 @@ using ZombieSurvival.Vitals;
 namespace ZombieSurvival.UI
 {
     /// <summary>
-    /// Para o sistema de armas de fogo (ainda não existe) informar o pente e o modo de tiro sem mexer na HUD:
-    /// um componente do jogador implementa isto e a HUD acha sozinha.
+    /// Como a arma de fogo informa o pente e o modo de tiro: um componente do jogador (PlayerFirearm)
+    /// implementa isto e a HUD acha sozinha.
     /// </summary>
     public interface IFirearmStatus
     {
@@ -24,10 +24,6 @@ namespace ZombieSurvival.UI
         private static readonly Vector2 IconBox = new Vector2(132f, 66f);
         private const float TextWidth = 360f;
         private const float Gap = 16f;
-
-        // PROVISÓRIO: só visual, até existir o sistema de tiro (IFirearmStatus).
-        private const int ExampleLoaded = 30;
-        private const string ExampleFireMode = "Auto";
 
         private CanvasGroup _group;
         private Image _icon;
@@ -110,15 +106,12 @@ namespace ZombieSurvival.UI
 
         private void ShowAmmo(ItemDefinition held, InventoryModel model)
         {
-            _ammo.enabled = held.ammo != null;
-            if (held.ammo == null)
+            int loaded = 0;
+            string fireMode = null;
+            _ammo.enabled = held.ammo != null && _firearm != null && _firearm.TryGetFirearm(out loaded, out fireMode);
+            if (!_ammo.enabled)
                 return;
 
-            if (_firearm == null || !_firearm.TryGetFirearm(out int loaded, out string fireMode))
-            {
-                loaded = ExampleLoaded;
-                fireMode = ExampleFireMode;
-            }
             _ammo.text = HudRules.AmmoText(loaded, model.CountOf(held.ammo), fireMode);
             _ammo.color = loaded == 0 ? HudRules.Red : HudRules.White;
         }

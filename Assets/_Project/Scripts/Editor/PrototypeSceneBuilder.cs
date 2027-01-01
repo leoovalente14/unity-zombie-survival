@@ -28,6 +28,7 @@ namespace ZombieSurvival.EditorTools
     /// - Teste_Temperatura (Sistema 10): noite fria com fogueira, casa (abrigo), lago, câmara fria, sauna e roupas.
     /// - Teste_Doencas (Sistema 11): zumbis que infectam, mesa com comida estragada, água suja e remédios.
     /// - Teste_Sangramento (Sistema 12): zumbis que ferem; bandagens e kit médico pelo atalho U.
+    /// - Teste_Tiro (Sistema 13): alvos a 10, 25, 50 e 75 m à direita do nascimento, zumbis na cidade; rifle pelo atalho G.
     /// </summary>
     public static class PrototypeSceneBuilder
     {
@@ -47,6 +48,9 @@ namespace ZombieSurvival.EditorTools
         [MenuItem("Zombie Survival/Montar cena de teste de sangramento", priority = 9)]
         public static void BuildBleeding() => Build("Teste_Sangramento", loot: false, zombies: true, HelpBleeding + HelpZombies + HelpInventory);
 
+        [MenuItem("Zombie Survival/Montar cena de teste de tiro", priority = 10)]
+        public static void BuildShooting() => Build("Teste_Tiro", loot: false, zombies: true, HelpShooting + HelpZombies + HelpInventory, shootingRange: true);
+
         [MenuItem("Zombie Survival/Montar cena de teste de loot", priority = 3)]
         public static void BuildLoot() => Build("Teste_Loot", loot: true, zombies: false, HelpInventory + HelpLoot);
 
@@ -54,7 +58,7 @@ namespace ZombieSurvival.EditorTools
         public static void BuildZombies() => Build("Teste_Zumbis", loot: false, zombies: true, HelpZombies + HelpInventory);
 
         [MenuItem("Zombie Survival/Montar cena do protótipo completo", priority = 5)]
-        public static void BuildPrototype() => Build("Teste_Prototipo", loot: true, zombies: true, HelpInventory + HelpLoot + HelpZombies + HelpSave + HelpDayNight + HelpTemperatureShort + HelpDiseasesShort + HelpBleedingShort, dayNight: true);
+        public static void BuildPrototype() => Build("Teste_Prototipo", loot: true, zombies: true, HelpInventory + HelpLoot + HelpZombies + HelpSave + HelpDayNight + HelpTemperatureShort + HelpDiseasesShort + HelpBleedingShort + HelpShootingShort, dayNight: true);
 
         /// <summary>Monta todas as cenas (usado na compilação automática).</summary>
         public static void BuildAll()
@@ -70,6 +74,7 @@ namespace ZombieSurvival.EditorTools
             BuildTemperature();
             BuildDiseases();
             BuildBleeding();
+            BuildShooting();
         }
 
         [MenuItem("Zombie Survival/Apagar todos os saves", priority = 20)]
@@ -98,10 +103,10 @@ namespace ZombieSurvival.EditorTools
             "<b>TEMPERATURA</b>\nNoite fria: roupas (K), fogueira e casas esquentam\n";
 
         private const string HelpDiseases =
-            "<b>DOENÇAS</b>\nGolpe de zumbi pode infectar  |  B mordida de teste\nJ kit: comida estragada, água suja, remédios\n" +
+            "<b>DOENÇAS</b>\nGolpe de zumbi pode infectar  |  Y mordida de teste\nJ kit: comida estragada, água suja, remédios\n" +
             "Antibiótico trata infecção  |  carvão trata intoxicação\nF4 tempo x20  |  F5 reviver  |  mesa à frente = itens\n";
         private const string HelpDiseasesShort =
-            "<b>DOENÇAS</b>\nZumbis infectam, comida estragada intoxica\nJ kit de remédios  |  B mordida de teste\n";
+            "<b>DOENÇAS</b>\nZumbis infectam, comida estragada intoxica\nJ kit de remédios  |  Y mordida de teste\n";
 
         private const string HelpBleeding =
             "<b>SANGRAMENTO</b>\nU kit de bandagens limpas, sujas e kit médico\nL ferimento de teste (2x = grave)  |  F4 tempo x20\n" +
@@ -109,11 +114,17 @@ namespace ZombieSurvival.EditorTools
         private const string HelpBleedingShort =
             "<b>SANGRAMENTO</b>\nU kit de bandagens  |  L ferimento de teste\n";
 
+        private const string HelpShooting =
+            "<b>TIRO</b>\nG rifle e 90 balas  |  clique direito nele = segurar\nClique atira  |  botão direito mira\n" +
+            "R recarrega  |  B automático/semi\nAlvos à direita: 10, 25, 50 e 75 m  |  cabeça = dano x3\n";
+        private const string HelpShootingShort =
+            "<b>TIRO</b>\nG rifle e balas  |  R recarrega  |  B modo de tiro\n";
+
         private const string DayNightSettingsPath = DataFolder + "/DayNightSettings.asset";
         private const string SkyboxPath = MaterialsFolder + "/M_Ceu.mat";
 
         private static void Build(string sceneName, bool loot, bool zombies, string help, bool dayNight = false, float startHour = -1f, bool temperatureArea = false,
-            bool diseaseArea = false)
+            bool diseaseArea = false, bool shootingRange = false)
         {
             if (!EnsureNewInputSystemEnabled())
                 return;
@@ -125,7 +136,7 @@ namespace ZombieSurvival.EditorTools
             {
                 PlayerAssets player = PreparePlayerAssets();
                 EditorUtility.DisplayProgressBar("Zombie Survival", "Montando a cena...", 0.8f);
-                CreateScene(scenePath, player, loot, zombies, help, dayNight, startHour, temperatureArea, diseaseArea);
+                CreateScene(scenePath, player, loot, zombies, help, dayNight, startHour, temperatureArea, diseaseArea, shootingRange);
             }
             finally
             {
@@ -141,7 +152,7 @@ namespace ZombieSurvival.EditorTools
         }
 
         private static void CreateScene(string scenePath, PlayerAssets player, bool loot, bool zombies, string help, bool dayNight, float startHour, bool temperatureArea,
-            bool diseaseArea)
+            bool diseaseArea, bool shootingRange)
         {
             EnsureFolder(ScenesFolder);
             Scene scene = EditorSceneManager.NewScene(NewSceneSetup.DefaultGameObjects, NewSceneMode.Single);
@@ -233,6 +244,21 @@ namespace ZombieSurvival.EditorTools
                 // Sistema 11: mesa na frente do nascimento com comida estragada, água suja e remédios (reaparecem).
                 GameObject diseaseRoot = new GameObject("Doencas");
                 Table(level, diseaseRoot, new Vector3(0f, 0f, -21f), table, LoadLoot("Loot_Doencas"), LoadPrefab<WorldItem>("ItemNoChao"), 3);
+            }
+
+            if (shootingRange)
+            {
+                // Sistema 13: alvos em fila, à direita do nascimento (0, 0, -25). Largura crescente para não se taparem.
+                Material board = GetOrCreateMaterial("M_Alvo", new Color(0.9f, 0.88f, 0.8f));
+                Material center = GetOrCreateMaterial("M_Alvo_Centro", new Color(0.8f, 0.2f, 0.15f));
+                float[] distances = { 10f, 25f, 50f, 75f };
+                for (int i = 0; i < distances.Length; i++)
+                {
+                    Vector3 pos = new Vector3(distances[i], 1.5f, -25f - i * 3f);
+                    Block($"Alvo_{distances[i]:0}m", level, pos, new Vector3(0.1f, 1.6f, 1.2f), Vector3.zero, board);
+                    Block("Centro", level, pos + Vector3.left * 0.06f, new Vector3(0.02f, 0.3f, 0.3f), Vector3.zero, center);
+                    Block("Poste", level, pos + Vector3.down * 1.15f, new Vector3(0.1f, 0.7f, 0.1f), Vector3.zero, board);
+                }
             }
 
             if (zombies)

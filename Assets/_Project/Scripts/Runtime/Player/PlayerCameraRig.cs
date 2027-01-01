@@ -33,6 +33,8 @@ namespace ZombieSurvival.Player
         [SerializeField] private float viewSwitchSmoothing = 10f;
 
         public ViewMode Mode { get; private set; }
+        /// <summary>Campo de visão vertical sem mirar.</summary>
+        public float NormalFov { get; private set; }
         /// <summary>Alguma tela (ex.: inventário) está aberta: mouse solto e clique não prende de novo.</summary>
         public bool MenuOpen { get; private set; }
 
@@ -41,6 +43,9 @@ namespace ZombieSurvival.Player
         private Renderer[] _bodyRenderers;
         private float _eyeHeight;
         private float _currentDistance;
+        private Camera _camera;
+        private float _aimBlend;
+        private float _aimFov;
 
         private void Awake()
         {
@@ -53,8 +58,9 @@ namespace ZombieSurvival.Player
             Instance = this;
             Mode = startMode;
 
-            Camera cam = GetComponent<Camera>();
-            cam.nearClipPlane = 0.05f;
+            _camera = GetComponent<Camera>();
+            _camera.nearClipPlane = 0.05f;
+            NormalFov = _camera.fieldOfView;
         }
 
         private void OnDestroy()
@@ -109,6 +115,13 @@ namespace ZombieSurvival.Player
             SetCursorLocked(!open && _target != null);
         }
 
+        /// <summary>Mira da arma: 0 = normal, 1 = com todo o zoom.</summary>
+        public void SetAim(float blend, float fov)
+        {
+            _aimBlend = blend;
+            _aimFov = fov;
+        }
+
         public void ToggleView()
         {
             Mode = Mode == ViewMode.FirstPerson ? ViewMode.ThirdPerson : ViewMode.FirstPerson;
@@ -138,15 +151,16 @@ namespace ZombieSurvival.Player
             Vector3 eye = _target.VisualRoot.position + Vector3.up * _eyeHeight;
 
             // A rotação vem direto do mouse (sem esperar o tick da rede) para a mira ficar instantânea.
-            Quaternion rotation = Quaternion.Euler(_input.Pitch, _input.Yaw, 0f);
+            Quaternion rotation = _input.AimRotation;
+            _camera.fieldOfView = Mathf.Lerp(NormalFov, _aimFov, _aimBlend);
 
-            float targetDistance = Mode == ViewMode.ThirdPerson ? thirdPersonDistance : 0f;
+            float targetDistance = Mode == ViewMode.ThirdPerson ? thirdPersonDistance * (1f - 0.45f * _aimBlend) : 0f;
             _currentDistance = Mathf.Lerp(_currentDistance, targetDistance, 1f - Mathf.Exp(-viewSwitchSmoothing * dt));
 
             Vector3 position = eye;
             if (_currentDistance > 0.01f)
             {
-                float shoulder = shoulderOffset * (_currentDistance / Mathf.Max(thirdPersonDistance, 0.01f));
+                float shoulder = shoulderOffset * Mathf.Min(1f, 2f * _currentDistance / Mathf.Max(thirdPersonDistance, 0.01f));
                 Vector3 pivot = eye + rotation * Vector3.right * shoulder;
                 Vector3 back = rotation * Vector3.back;
 

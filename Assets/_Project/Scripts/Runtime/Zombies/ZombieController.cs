@@ -28,6 +28,8 @@ namespace ZombieSurvival.Zombies
         [SerializeField] private float corpseSeconds = 5f;
         [Tooltip("Altura dos olhos (x escala).")]
         [SerializeField] private float eyeHeight = 1.6f;
+        [Tooltip("Raio da cabeça para os tiros (x escala).")]
+        [SerializeField] private float headRadius = 0.18f;
         [Tooltip("Opcional: modelo 3D animado. Sem ele, usa o boneco de formas simples.")]
         [SerializeField] private ZombieAnimator modelAnimator;
         [Tooltip("Quanto a cor do tipo de zumbi pinta o corpo. 1 = cor sólida (boneco simples); baixo = só um tom por cima da textura.")]
@@ -49,6 +51,8 @@ namespace ZombieSurvival.Zombies
         private Vector3 _lastDestination;
         private float _flashTimer;
         private MaterialPropertyBlock _block;
+        private Transform _headBone;
+        private Transform _headTop;
         private Renderer[] _tinted;
         private float _screamTimer;
         private float _lastScreamTime = float.NegativeInfinity;
@@ -81,6 +85,11 @@ namespace ZombieSurvival.Zombies
                 }
             }
             _tinted = tinted.ToArray();
+            foreach (Transform t in GetComponentsInChildren<Transform>(true))
+            {
+                if (t.name.EndsWith(":Head")) _headBone = t;
+                else if (t.name.EndsWith(":HeadTop_End")) _headTop = t;
+            }
             _state.OnChange += (_, next, _) => { if (next == ZombieState.Morto) ShowDead(); };
         }
 
@@ -337,6 +346,18 @@ namespace ZombieSurvival.Zombies
         }
 
         // ------------------------------------------------------------------ Dano
+
+        /// <summary>Meio da cabeça agora. Segue o osso do modelo, porque o zumbi se curva e se agacha nas animações.</summary>
+        public Vector3 HeadCenter =>
+            _headBone == null ? transform.position + Vector3.up * eyeHeight * definition.scale
+            : _headTop != null ? (_headBone.position + _headTop.position) * 0.5f
+            : _headBone.position + Vector3.up * 0.1f * definition.scale;
+
+        public bool IsHeadshot(Ray shot)
+        {
+            Vector3 toHead = HeadCenter - shot.origin;
+            return Vector3.Cross(shot.direction, toHead).magnitude <= headRadius * definition.scale;
+        }
 
         public void ServerTakeDamage(float amount, Vector3 fromPosition)
         {
