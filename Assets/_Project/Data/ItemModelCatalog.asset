@@ -78,6 +78,13 @@ MonoBehaviour:
     scale: {x: 1, y: 1, z: 1}
     uprightRotation: {x: 0, y: -0, z: -0, w: 1}
     size: {x: 0.9981039, y: 0.22418085, z: 0.7934224}
+  - itemId: cinto
+    mesh: {fileID: 8881852652841946606, guid: 27423e371d8e4a7f83aa43f49dd3bbdf, type: 3}
+    position: {x: 0.023248553, y: 0.019000001, z: -0.017217666}
+    rotation: {x: 0, y: 0, z: 0, w: 1}
+    scale: {x: 1, y: 1, z: 1}
+    uprightRotation: {x: 0, y: -0, z: -0, w: 1}
+    size: {x: 0.40350294, y: 0.08800001, z: 0.27374694}
   - itemId: comida_estragada
     mesh: {fileID: 340186654362610267, guid: 7819f065916f54347af79efff2dc5545, type: 3}
     position: {x: -0, y: -0, z: 0.010034487}

@@ -52,8 +52,14 @@ namespace ZombieSurvival.Tests
             string[] hotbar = { "taco", "garrafa_agua", "lata_feijao", "bandagem", "rifle", "kit_medico" };
             for (int i = 0; i < hotbar.Length; i++)
                 inv.RequestSetHotbar(i, inv.ServerModel.AllItems().Find(item => item.Definition.id == hotbar[i]).Uid);
-            yield return null;
-            inv.ServerModel.TryConsume(inv.ServerModel.GetHotbarItem(1).Uid, out _); // sem água: o espaço fica apagado
+            // Os pedidos passam pela rede: espera a tela (Model) receber cada resposta.
+            limit = Time.realtimeSinceStartup + 10f;
+            while (inv.Model.GetHotbarItem(hotbar.Length - 1) == null && Time.realtimeSinceStartup < limit)
+                yield return null;
+            Assert.IsNotNull(inv.Model.GetHotbarItem(1), "a hotbar não foi preenchida");
+            inv.RequestUse(inv.Model.GetHotbarItem(1).Uid); // bebe a água: o espaço fica apagado
+            while (inv.Model.GetHotbarItem(1) != null && Time.realtimeSinceStartup < limit)
+                yield return null;
 
             // Sem janela de jogo não dá para fotografar um Canvas "Overlay": desenha pela câmera numa imagem.
             RenderTexture rt = new RenderTexture(1920, 1080, 24);
