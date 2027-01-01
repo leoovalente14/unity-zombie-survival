@@ -300,6 +300,13 @@ namespace ZombieSurvival.Loot
         {
             if (!CheckContainerOpen())
                 return;
+            // Sem espaço: nem tira do jogador (tirar descarregaria a arma à toa).
+            ItemInstance item = _inventory.ServerModel.Find(inventoryUid);
+            if (item != null && !item.Definition.IsStackable && !_container.ServerModel.Grid.TryFindSpace(item.Definition, out _, out _, out _))
+            {
+                Fail(InventoryResult.SemEspaco);
+                return;
+            }
             if (_inventory.ServerTakeOut(inventoryUid, out ItemDefinition def, out int count) != InventoryResult.Ok)
                 return;
             int added = _container.ServerModel.AddAuto(def, count, hidden: false);

@@ -58,6 +58,8 @@ namespace ZombieSurvival.Items
         public int Uid;
         public string ItemId;
         public int Count;
+        /// <summary>Balas no pente (0 em saves antigos).</summary>
+        public int Loaded;
         public ContainerId Container;
         public byte X;
         public byte Y;
@@ -719,6 +721,27 @@ namespace ZombieSurvival.Items
             return InventoryResult.Ok;
         }
 
+        /// <summary>Enche o pente da arma na mão com a munição guardada. Devolve quantas balas entraram.</summary>
+        public int ReloadHeld()
+        {
+            if (HeldItem == null || !HeldItem.Definition.IsFirearm)
+                return 0;
+
+            ItemDefinition ammo = HeldItem.Definition.ammo;
+            List<ItemInstance> stacks = AllItems().FindAll(i => i.Definition == ammo);
+            stacks.Sort((a, b) => a.Count.CompareTo(b.Count)); // gasta primeiro as pilhas menores, para liberar espaço
+            int before = HeldItem.Loaded;
+            foreach (ItemInstance stack in stacks)
+            {
+                int moved = Mathf.Min(HeldItem.Definition.firearm.magazineSize - HeldItem.Loaded, stack.Count);
+                if (moved <= 0)
+                    break;
+                TryTakeCount(stack.Uid, moved);
+                HeldItem.Loaded += moved;
+            }
+            return HeldItem.Loaded - before;
+        }
+
         /// <summary>Tira o item do inventário (some). No Sistema 4 vai cair no chão em vez de sumir.</summary>
         public InventoryResult Discard(int uid)
         {
@@ -863,7 +886,7 @@ namespace ZombieSurvival.Items
                         continue;
                     }
 
-                    ItemInstance item = new ItemInstance(d.Uid, def, d.Count);
+                    ItemInstance item = new ItemInstance(d.Uid, def, d.Count) { Loaded = def.IsFirearm ? Mathf.Clamp(d.Loaded, 0, def.firearm.magazineSize) : 0 };
                     maxUid = Mathf.Max(maxUid, d.Uid);
                     if (d.Container == ContainerId.BackpackSlot)
                         Backpack = item;
@@ -994,6 +1017,7 @@ namespace ZombieSurvival.Items
                 Uid = item.Uid,
                 ItemId = item.Definition.id,
                 Count = item.Count,
+                Loaded = item.Loaded,
                 Container = container,
                 X = (byte)x,
                 Y = (byte)y,

@@ -1,4 +1,5 @@
 using UnityEngine;
+using ZombieSurvival.Firearms;
 
 namespace ZombieSurvival.Items
 {
@@ -99,9 +100,10 @@ namespace ZombieSurvival.Items
         [Tooltip("Segundos entre golpes.")]
         [Min(0.1f)] public float meleeCooldown = 0.7f;
 
-        [Header("Arma de fogo (ainda não atira)")]
+        [Header("Arma de fogo (Sistema 13)")]
         [Tooltip("Munição que a arma usa. Vazio = não é arma de fogo.")]
         public ItemDefinition ammo;
+        public FirearmStats firearm = new FirearmStats();
 
         [Header("Mochila (0 = não é mochila)")]
         [Min(0)] public int backpackWidth;
@@ -122,7 +124,8 @@ namespace ZombieSurvival.Items
         public bool IsBandage => bandage != BandageKind.Nenhuma;
         public bool IsBackpack => backpackWidth > 0 && backpackHeight > 0;
         public bool IsMeleeWeapon => meleeDamage > 0f;
-        /// <summary>Pode ir para a mão. Inclui armas de fogo, que ainda não atiram.</summary>
+        public bool IsFirearm => ammo != null && firearm != null && firearm.magazineSize > 0;
+        /// <summary>Pode ir para a mão: armas brancas e de fogo.</summary>
         public bool IsWeapon => IsMeleeWeapon || category == ItemCategory.Arma;
         /// <summary>Pode ir na hotbar: tudo que se usa ou se segura.</summary>
         public bool FitsHotbar => IsWeapon || IsConsumable;

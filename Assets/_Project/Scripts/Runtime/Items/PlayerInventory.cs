@@ -292,7 +292,11 @@ namespace ZombieSurvival.Items
         {
             def = null;
             count = 0;
+            int loaded = _server.Find(uid)?.Loaded ?? 0;
             InventoryResult r = IsDead ? InventoryResult.Morto : _server.TryTakeOut(uid, out def, out count);
+            // O armário guarda só tipo e quantidade: a arma vai descarregada e as balas do pente ficam com o jogador.
+            if (r == InventoryResult.Ok && loaded > 0)
+                StoreOrDrop(def.ammo, loaded);
             Finish(r);
             return r;
         }
@@ -310,10 +314,16 @@ namespace ZombieSurvival.Items
         [Server]
         public void ServerGiveBack(ItemDefinition def, int count)
         {
+            StoreOrDrop(def, count);
+            Finish(InventoryResult.Ok);
+        }
+
+        /// <summary>Guarda onde couber; o que não couber cai no chão.</summary>
+        private void StoreOrDrop(ItemDefinition def, int count)
+        {
             int added = _server.TryAdd(def, count);
             if (added < count)
                 SpawnWorldItem(new List<ItemStackData> { new ItemStackData { ItemId = def.id, Count = count - added } }, false, DropPosition());
-            Finish(InventoryResult.Ok);
         }
 
         /// <summary>(Servidor) quanto as roupas vestidas esquentam, em °C.</summary>
@@ -360,6 +370,18 @@ namespace ZombieSurvival.Items
         /// <summary>Arma na mão (servidor). Null = soco.</summary>
         public ItemDefinition ServerHeldWeapon => _server.HeldItem?.Definition;
 
+        /// <summary>Recarrega a arma na mão com a munição guardada.</summary>
+        [Server]
+        public void ServerReloadHeld()
+        {
+            _server.ReloadHeld();
+            Finish(InventoryResult.Ok);
+        }
+
+        /// <summary>Manda a foto de novo: a cópia do dono ficou diferente (ex.: um tiro recusado).</summary>
+        [Server]
+        public void ServerResync() => Finish(InventoryResult.Ok);
+
         // ------------------------------------------------------------------ Para o dono
 
         [TargetRpc]
@@ -396,10 +418,12 @@ namespace ZombieSurvival.Items
         private static void AddStacks(ItemInstance item, List<ItemStackData> stacks, bool includeContents = true)
         {
             stacks.Add(new ItemStackData { ItemId = item.Definition.id, Count = item.Count });
+            if (item.Loaded > 0)
+                stacks.Add(new ItemStackData { ItemId = item.Definition.ammo.id, Count = item.Loaded }); // as balas do pente vão junto
             if (includeContents && item.Contents != null)
             {
                 foreach (GridEntry e in item.Contents.Entries)
-                    stacks.Add(new ItemStackData { ItemId = e.Item.Definition.id, Count = e.Item.Count });
+                    AddStacks(e.Item, stacks);
             }
         }
 

@@ -2,6 +2,7 @@ using FishNet.Connection;
 using FishNet.Object;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using ZombieSurvival.Firearms;
 using ZombieSurvival.Items;
 using ZombieSurvival.Noise;
 using ZombieSurvival.Player;
@@ -41,6 +42,7 @@ namespace ZombieSurvival.Combat
         private PlayerVitals _vitals;
         private PlayerInventory _inventory;
         private PlayerInputReader _input;
+        private PlayerFirearm _firearm;
         private float _nextLocalSwing;
         private float _nextServerSwing;
 
@@ -58,6 +60,7 @@ namespace ZombieSurvival.Combat
             _vitals = GetComponent<PlayerVitals>();
             _inventory = GetComponent<PlayerInventory>();
             _input = GetComponent<PlayerInputReader>();
+            _firearm = GetComponent<PlayerFirearm>();
         }
 
         public override void OnStartClient()
@@ -90,6 +93,8 @@ namespace ZombieSurvival.Combat
                 return;
 
             ItemDefinition weapon = LocalHeldWeapon;
+            if (weapon != null && weapon.IsFirearm)
+                return; // quem cuida do clique é o PlayerFirearm
             _nextLocalSwing = Time.time + StrikeOf(weapon).cooldown;
             _swingAnim = 1f;
             Swung?.Invoke(weapon != null);
@@ -99,7 +104,7 @@ namespace ZombieSurvival.Combat
             ServerSwing(pitch, yaw);
         }
 
-        /// <summary>Dano, alcance e tempo do golpe. Arma de fogo ainda não atira: bate com a força do soco.</summary>
+        /// <summary>Dano, alcance e tempo do golpe. Qualquer outra coisa na mão bate com a força do soco.</summary>
         private (float damage, float range, float cooldown) StrikeOf(ItemDefinition weapon) =>
             weapon != null && weapon.IsMeleeWeapon
                 ? (weapon.meleeDamage, weapon.meleeRange, weapon.meleeCooldown)
@@ -208,6 +213,18 @@ namespace ZombieSurvival.Combat
             _viewRenderer.SetPropertyBlock(block);
         }
 
+        /// <summary>Um ponto do modelo na mão (X = frente, Y = cima), no mundo. Falso se a arma não está visível em 1ª pessoa.</summary>
+        public bool TryGetViewPoint(Vector3 modelPoint, out Vector3 world)
+        {
+            world = default;
+            ItemDefinition weapon = LocalHeldWeapon;
+            if (_viewModel == null || !_viewModel.gameObject.activeInHierarchy || weapon == null || itemModels == null
+                || !itemModels.TryGet(weapon.id, out ItemModelCatalog.Entry model))
+                return false;
+            world = _viewModel.position + _viewModel.rotation * (Quaternion.Inverse(model.uprightRotation) * modelPoint);
+            return true;
+        }
+
         /// <summary>Os modelos têm a origem na pegada, o fio (ou o cano) para +X e o cabo em pé (+Y).</summary>
         private void ShowWeaponModel(ItemDefinition weapon, ItemModelCatalog.Entry model, float stab)
         {
@@ -225,9 +242,13 @@ namespace ZombieSurvival.Combat
             }
             else
             {
-                // Arma de fogo: apontada para a frente; o golpe é um empurrão.
-                _viewModel.localPosition = new Vector3(0.2f, -0.2f, 0.42f + stab * 0.5f);
-                _viewModel.localRotation = Quaternion.Euler(-stab * 20f, -2f, 0f) * edgeForward;
+                // Arma de fogo: apontada para a frente; sobe ao mirar, dá um tranco no tiro e abaixa na recarga.
+                FirearmStats s = weapon.firearm;
+                float aim = _firearm != null ? _firearm.AimBlend : 0f;
+                float kick = _firearm != null ? _firearm.Kick : 0f;
+                float lowered = _firearm != null ? _firearm.Lowered : 0f;
+                _viewModel.localPosition = Vector3.Lerp(s.hipPosition, s.aimPosition, aim) + new Vector3(0f, -0.1f * lowered, -0.05f * kick);
+                _viewModel.localRotation = Quaternion.Euler(-1.5f * kick * (1f - aim) + 22f * lowered, -2f * (1f - aim), 28f * lowered) * edgeForward;
             }
         }
     }

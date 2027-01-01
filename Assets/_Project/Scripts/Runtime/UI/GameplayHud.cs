@@ -2,6 +2,7 @@ using UnityEngine;
 using UnityEngine.UI;
 using ZombieSurvival.Combat;
 using ZombieSurvival.Debugging;
+using ZombieSurvival.Firearms;
 using ZombieSurvival.Interaction;
 using ZombieSurvival.Items;
 using ZombieSurvival.Persistence;
@@ -31,6 +32,7 @@ namespace ZombieSurvival.UI
         private PlayerInventory _inventory;
         private PlayerInteractor _interactor;
         private PlayerCombat _combat;
+        private PlayerFirearm _firearm;
         private float _lastHealth = -1f;
         private float _hitTimer;
         private InventoryView _inventoryView;
@@ -70,15 +72,45 @@ namespace ZombieSurvival.UI
             PrototypeDebugCommands.Feedback -= ShowToast;
             PlayerPersistence.Saved -= OnSaved;
             BindInventory(null);
-            if (_combat != null)
-                _combat.HitConfirmed -= OnHit;
+            BindWeapons(null);
         }
 
         private void OnSaved() => ShowToast("Jogo salvo");
 
         private static void ShowToast(string message) => NoticeHud.Show(message, new Color(1f, 0.9f, 0.5f), 2.5f);
 
-        private void OnHit(bool _) => _hitTimer = 0.2f;
+        private void OnHit(bool _) => ShowHit(false);
+
+        /// <summary>Marcador de acerto; na cabeça é amarelo e maior.</summary>
+        private void ShowHit(bool head)
+        {
+            _hitTimer = 0.2f;
+            _hitMarker.color = head ? HudRules.Yellow : new Color(1f, 0.3f, 0.3f);
+            _hitMarker.fontSize = head ? 34 : 26;
+        }
+
+        private static void OnDryFired(bool hasAmmo) =>
+            NoticeHud.Show(hasAmmo ? "Pente vazio: R recarrega" : "Sem munição", NoticeHud.Bad, 2f);
+
+        private void BindWeapons(PlayerVitals player)
+        {
+            if (_combat != null)
+                _combat.HitConfirmed -= OnHit;
+            if (_firearm != null)
+            {
+                _firearm.HitConfirmed -= ShowHit;
+                _firearm.DryFired -= OnDryFired;
+            }
+            _combat = player != null ? player.GetComponent<PlayerCombat>() : null;
+            _firearm = player != null ? player.GetComponent<PlayerFirearm>() : null;
+            if (_combat != null)
+                _combat.HitConfirmed += OnHit;
+            if (_firearm != null)
+            {
+                _firearm.HitConfirmed += ShowHit;
+                _firearm.DryFired += OnDryFired;
+            }
+        }
 
         private void OnInventoryFailed(InventoryResult r)
         {
@@ -105,11 +137,7 @@ namespace ZombieSurvival.UI
                 _vitals = PlayerVitals.Local;
                 BindInventory(_vitals != null ? _vitals.GetComponent<PlayerInventory>() : null);
                 _interactor = _vitals != null ? _vitals.GetComponent<PlayerInteractor>() : null;
-                if (_combat != null)
-                    _combat.HitConfirmed -= OnHit;
-                _combat = _vitals != null ? _vitals.GetComponent<PlayerCombat>() : null;
-                if (_combat != null)
-                    _combat.HitConfirmed += OnHit;
+                BindWeapons(_vitals);
                 _lastHealth = -1f;
             }
 

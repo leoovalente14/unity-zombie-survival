@@ -13,6 +13,7 @@ using UnityEngine.Rendering.Universal;
 using UnityEngine.SceneManagement;
 using ZombieSurvival.Character;
 using ZombieSurvival.Combat;
+using ZombieSurvival.Firearms;
 using ZombieSurvival.Debugging;
 using ZombieSurvival.Interaction;
 using ZombieSurvival.Items;
@@ -272,6 +273,7 @@ namespace ZombieSurvival.EditorTools
                 root.AddComponent<PlayerLooting>();
                 PlayerCombat combat = root.AddComponent<PlayerCombat>();
                 SetSerialized(combat, "itemModels", proto.ItemModels);
+                root.AddComponent<PlayerFirearm>();
                 root.AddComponent<PlayerNoise>();
                 root.AddComponent<PlayerLife>();
                 root.AddComponent<PlayerPersistence>();

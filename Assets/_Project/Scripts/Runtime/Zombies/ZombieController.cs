@@ -28,6 +28,8 @@ namespace ZombieSurvival.Zombies
         [SerializeField] private float corpseSeconds = 5f;
         [Tooltip("Altura dos olhos (x escala).")]
         [SerializeField] private float eyeHeight = 1.6f;
+        [Tooltip("Daqui para cima é cabeça, para os tiros (x escala).")]
+        [SerializeField] private float headStart = 1.42f;
         [Tooltip("Opcional: modelo 3D animado. Sem ele, usa o boneco de formas simples.")]
         [SerializeField] private ZombieAnimator modelAnimator;
         [Tooltip("Quanto a cor do tipo de zumbi pinta o corpo. 1 = cor sólida (boneco simples); baixo = só um tom por cima da textura.")]
@@ -337,6 +339,8 @@ namespace ZombieSurvival.Zombies
         }
 
         // ------------------------------------------------------------------ Dano
+
+        public bool IsHead(Vector3 point) => point.y - transform.position.y >= headStart * definition.scale;
 
         public void ServerTakeDamage(float amount, Vector3 fromPosition)
         {
