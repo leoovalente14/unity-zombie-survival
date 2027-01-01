@@ -32,9 +32,11 @@ namespace ZombieSurvival.Loot
         public event Action ServerChanged;
 
         private readonly SyncVar<string> _title = new SyncVar<string>();
+        private readonly SyncVar<bool> _open = new SyncVar<bool>();
         private readonly List<PlayerLooting> _viewers = new List<PlayerLooting>();
         private LootContainerModel _model;
         private float _respawnTimer;
+        private ContainerDoors _doors;
 
         public string Title => string.IsNullOrEmpty(_title.Value) ? title : _title.Value;
         public string Prompt => $"Abrir {Title}";
@@ -50,6 +52,23 @@ namespace ZombieSurvival.Loot
             minRolls = Mathf.Max(0, rollsMin);
             maxRolls = Mathf.Max(minRolls, rollsMax);
             respawnSeconds = Mathf.Max(1f, respawn);
+        }
+
+        private void Awake()
+        {
+            _doors = GetComponent<ContainerDoors>();
+            _open.OnChange += (_, open, _) =>
+            {
+                if (_doors != null)
+                    _doors.SetOpen(open, instant: false);
+            };
+        }
+
+        public override void OnStartClient()
+        {
+            base.OnStartClient();
+            if (_doors != null)
+                _doors.SetOpen(_open.Value, instant: true); // quem entra depois já vê a porta como está
         }
 
         public override void OnStartServer()
@@ -77,6 +96,7 @@ namespace ZombieSurvival.Loot
                 return;
 
             _viewers.RemoveAll(v => v == null);
+            _open.Value = _viewers.Count > 0; // portas abertas enquanto alguém mexe
             if (_model.Tick(Time.deltaTime, _viewers.Count > 0))
                 NotifyChanged();
 

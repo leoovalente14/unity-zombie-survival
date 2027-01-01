@@ -40,6 +40,7 @@ namespace ZombieSurvival.UI
         private static readonly Color SlotColor = new Color(0.03f, 0.04f, 0.045f, 0.5f);
         private static readonly Color LineColor = new Color(0.86f, 0.9f, 0.88f, 0.16f);
         private static readonly Color Accent = new Color(0.95f, 0.71f, 0.2f);
+        private static readonly Color EquipColor = new Color(0.36f, 0.95f, 0.38f);
         private static readonly Color DarkText = new Color(0.11f, 0.11f, 0.11f);
         private static readonly Color SoftText = new Color(0.8f, 0.84f, 0.82f);
         private static readonly Color HiddenColor = new Color(0.27f, 0.3f, 0.31f, 0.85f);
@@ -78,6 +79,13 @@ namespace ZombieSurvival.UI
             public bool Visible = true;
         }
 
+        /// <summary>Contorno verde de um espaço do personagem, ligado enquanto se arrasta um item que pode ir nele.</summary>
+        private sealed class SlotMark
+        {
+            public RectTransform Box;
+            public GameObject Outline;
+        }
+
         private RectTransform _window;
         private GameObject _root;
         private Text _weightText;
@@ -96,6 +104,7 @@ namespace ZombieSurvival.UI
         private Text _weightLevel;
         private Image _hoverFrame;
         private Image _dropMark;
+        private readonly List<SlotMark> _slotMarks = new List<SlotMark>();
         private Image _ghostIcon;
         private readonly List<ClickArea> _buttons = new List<ClickArea>();
         private ClickArea _tabContainer;
@@ -332,6 +341,10 @@ namespace ZombieSurvival.UI
             _itemsLayer = UiFactory.Rect("Itens", _window, Vector2.zero, WindowSize);
             _hoverFrame = UiShapes.Outline("Destaque", _window, Vector2.zero, Vector2.one, Accent);
             _hoverFrame.enabled = false;
+            BuildSlotMark(_handBox);
+            BuildSlotMark(_slotBox);
+            foreach (RectTransform box in _clothingBoxes)
+                BuildSlotMark(box);
             _dropMark = UiShapes.Fill("Destino", _window, Vector2.zero, Vector2.one, Color.white);
             _dropMark.enabled = false;
 
@@ -381,6 +394,18 @@ namespace ZombieSurvival.UI
             UiFactory.Stretch(UiShapes.Outline("Contorno", box.transform, Vector2.zero, Vector2.one, LineColor, 6).rectTransform);
             UiFactory.Text("Nome", box.transform, new Vector2(0f, h - SlotLabel + 2f), new Vector2(w, 20f), 15, TextAnchor.MiddleCenter, SoftText).text = label;
             return box.rectTransform;
+        }
+
+        /// <summary>Fica por cima dos itens, para aparecer também quando o espaço já está ocupado.</summary>
+        private void BuildSlotMark(RectTransform box)
+        {
+            Rect r = BoxRect(box);
+            GameObject root = UiFactory.Rect("Pode_Equipar", _window, r.position, r.size).gameObject;
+            UiShapes.Fill("Brilho", root.transform, Vector2.zero, r.size, new Color(EquipColor.r, EquipColor.g, EquipColor.b, 0.1f), 6);
+            UiShapes.Outline("Contorno", root.transform, Vector2.zero, r.size, EquipColor, 6);
+            UiShapes.Outline("Contorno_Dentro", root.transform, Vector2.one * 1.5f, r.size - Vector2.one * 3f, EquipColor, 5);
+            root.SetActive(false);
+            _slotMarks.Add(new SlotMark { Box = box, Outline = root });
         }
 
         private void BuildCharacterPanel()
@@ -551,7 +576,9 @@ namespace ZombieSurvival.UI
             Vector2 itemSize = slot;
             Vector2 slotPos = new Vector2(box.anchoredPosition.x + 6f, -box.anchoredPosition.y + 6f);
             Rect area = new Rect(slotPos + (slot - itemSize) * 0.5f, itemSize);
-            DrawItem(item, container, area, heldUid);
+            // Item deitado (rifle) em espaço em pé: gira o ícone, senão ele fica minúsculo.
+            bool turned = item.Definition.width > item.Definition.height && itemSize.y > itemSize.x;
+            DrawItem(item, container, area, heldUid, turned);
         }
 
         private void DrawGrid(ref GridArea area, InventoryGrid grid)
@@ -904,6 +931,8 @@ namespace ZombieSurvival.UI
                 _ghost.gameObject.SetActive(false);
             if (_dropMark != null)
                 _dropMark.enabled = false;
+            foreach (SlotMark m in _slotMarks)
+                m.Outline.SetActive(false);
         }
 
         private void UpdateGhost(Vector2 screen, Vector2 p)
@@ -925,11 +954,13 @@ namespace ZombieSurvival.UI
             Color c = Color.Lerp(_dragDef.color, new Color(0.08f, 0.09f, 0.1f), 0.4f);
             c.a = kind == DropKind.Drop ? 0.35f : 0.6f;
             _ghost.color = c;
+            foreach (SlotMark m in _slotMarks)
+                m.Outline.SetActive(CanEquipIn(m.Box));
             UpdateDropMark(kind, target, x, y, mergeUid, new Vector2(fp.x, fp.y) * cellSize);
         }
 
         /// <summary>
-        /// Pinta onde o item vai cair: verde = cabe, amarelo = junta na pilha, azul = veste/segura, vermelho = não cabe.
+        /// Pinta onde o item vai cair: verde = cabe, veste ou segura, amarelo = junta na pilha, vermelho = não cabe.
         /// </summary>
         private void UpdateDropMark(DropKind kind, ContainerId target, int x, int y, int mergeUid, Vector2 size)
         {
@@ -940,15 +971,13 @@ namespace ZombieSurvival.UI
             {
                 case DropKind.Place:
                 case DropKind.LootPlace:
+                case DropKind.Equip:
+                case DropKind.Hold:
                     color = new Color(0.4f, 0.95f, 0.4f, 0.35f);
                     break;
                 case DropKind.Merge:
                 case DropKind.LootMerge:
                     color = new Color(1f, 0.85f, 0.25f, 0.4f);
-                    break;
-                case DropKind.Equip:
-                case DropKind.Hold:
-                    color = new Color(0.35f, 0.7f, 1f, 0.35f);
                     break;
                 case DropKind.Invalid:
                     color = new Color(1f, 0.25f, 0.2f, 0.4f);
@@ -1006,6 +1035,22 @@ namespace ZombieSurvival.UI
         /// </summary>
         private enum DropKind { None, Place, Merge, Equip, Hold, Drop, Invalid, LootPlace, LootMerge }
 
+        /// <summary>O item arrastado pode ir neste espaço do personagem? (Vale para o contorno verde e para soltar.)</summary>
+        private bool CanEquipIn(RectTransform box)
+        {
+            InventoryModel model = _inventory.Model;
+            if (box == _handBox)
+                return _dragDef.IsWeapon && (_dragFromLoot || _dragUid != model.HeldUid);
+            // Vindo do armário/chão, o espaço precisa estar vazio; do próprio inventário, os dois trocam de lugar.
+            if (box == _slotBox)
+                return _dragDef.IsBackpack && (_dragFromLoot ? model.Backpack == null : model.Backpack?.Uid != _dragUid);
+            int i = System.Array.IndexOf(_clothingBoxes, box);
+            if (i < 0 || !_dragDef.IsClothing || _dragDef.clothingSlot != InventoryModel.ClothingSlots[i])
+                return false;
+            ItemInstance worn = model.GetClothing(_dragDef.clothingSlot);
+            return _dragFromLoot ? worn == null : worn?.Uid != _dragUid;
+        }
+
         /// <summary>Decide o que acontece se soltar o item no ponto p (e onde).</summary>
         private DropKind Resolve(Vector2 p, out ContainerId target, out int x, out int y, out int mergeUid)
         {
@@ -1060,18 +1105,18 @@ namespace ZombieSurvival.UI
             if (BoxRect(_handBox).Contains(p))
             {
                 _dropBox = _handBox;
-                if (_dragFromLoot || !_dragDef.IsMeleeWeapon)
-                    return DropKind.Invalid;
-                return _dragUid == model.HeldUid ? DropKind.None : DropKind.Hold;
+                if (!_dragFromLoot && _dragUid == model.HeldUid)
+                    return DropKind.None;
+                return CanEquipIn(_handBox) ? DropKind.Hold : DropKind.Invalid;
             }
 
             if (BoxRect(_slotBox).Contains(p))
             {
                 _dropBox = _slotBox;
                 target = ContainerId.BackpackSlot;
-                if (!_dragDef.IsBackpack)
-                    return DropKind.Invalid;
-                return !_dragFromLoot || model.Backpack == null ? DropKind.Equip : DropKind.Invalid;
+                if (!_dragFromLoot && model.Backpack?.Uid == _dragUid)
+                    return DropKind.None;
+                return CanEquipIn(_slotBox) ? DropKind.Equip : DropKind.Invalid;
             }
 
             for (int i = 0; i < _clothingBoxes.Length; i++)
@@ -1082,9 +1127,9 @@ namespace ZombieSurvival.UI
                 ClothingSlot slot = InventoryModel.ClothingSlots[i];
                 target = ContainerId.Clothing;
                 x = (int)slot;
-                if (!_dragDef.IsClothing || _dragDef.clothingSlot != slot)
-                    return DropKind.Invalid;
-                return !_dragFromLoot || model.GetClothing(slot) == null ? DropKind.Equip : DropKind.Invalid;
+                if (!_dragFromLoot && model.GetClothing(slot)?.Uid == _dragUid)
+                    return DropKind.None;
+                return CanEquipIn(_clothingBoxes[i]) ? DropKind.Equip : DropKind.Invalid;
             }
 
             foreach (GridArea area in new[] { _pockets, _backpack })
@@ -1131,6 +1176,7 @@ namespace ZombieSurvival.UI
                     case DropKind.Place: _looting.RequestTake(_dragUid, target, x, y, _dragRotated); break;
                     case DropKind.Merge: _looting.RequestTakeToStack(_dragUid, mergeUid); break;
                     case DropKind.Equip: _looting.RequestTake(_dragUid, target, x, 0, false); break;
+                    case DropKind.Hold: _looting.RequestTakeAndHold(_dragUid); break;
                     case DropKind.LootPlace: _looting.RequestMoveInLoot(_dragUid, x, y, _dragRotated); break;
                     case DropKind.Invalid: ShowMessage("Não cabe aí"); break;
                 }
@@ -1231,7 +1277,7 @@ namespace ZombieSurvival.UI
                     count = item.Count;
                     weight = item.TotalWeight;
                     use = d.IsConsumable ? "Clique direito: usar"
-                        : d.IsMeleeWeapon ? (item.Uid == _inventory.Model.HeldUid ? "Clique direito: guardar arma" : "Clique direito: segurar")
+                        : d.IsWeapon ? (item.Uid == _inventory.Model.HeldUid ? "Clique direito: guardar arma" : "Clique direito: segurar")
                         : d.IsBackpack && h.Container != ContainerId.BackpackSlot ? "Clique direito: vestir"
                         : d.IsClothing ? (h.Container == ContainerId.Clothing ? "Clique direito: tirar" : "Clique direito: vestir")
                         : string.Empty;

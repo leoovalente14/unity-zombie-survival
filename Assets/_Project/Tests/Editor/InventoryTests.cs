@@ -242,6 +242,22 @@ namespace ZombieSurvival.Tests
         }
 
         [Test]
+        public void ArmaDeFogoVaiParaAMao()
+        {
+            ItemDefinition rifle = Def("rifle_teste", 4, 2, 4f);
+            rifle.category = ItemCategory.Arma; // sem dano corpo a corpo
+            InventoryModel inv = new InventoryModel(6, 4);
+            inv.TryAdd(rifle, 1);
+            inv.TryAdd(_lata, 1);
+            int uid = inv.Pockets.Entries[0].Item.Uid;
+            Assert.AreEqual(InventoryResult.Ok, inv.ToggleHold(uid));
+            Assert.AreEqual(uid, inv.HeldUid);
+            Assert.AreEqual(InventoryResult.NaoEArma, inv.ToggleHold(inv.Pockets.Entries[1].Item.Uid));
+            Assert.AreEqual(uid, inv.HeldUid);
+            Object.DestroyImmediate(rifle);
+        }
+
+        [Test]
         public void MoverArmaNaMaoNaoGuarda()
         {
             InventoryModel inv = new InventoryModel(6, 4);

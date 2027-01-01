@@ -20,13 +20,20 @@ MonoBehaviour:
   height: 1
   weight: 1.5
   maxStack: 10
+  icon: {fileID: 21300000, guid: 02636881b8bd3ac4d98c7f5044aab1e3, type: 3}
   color: {r: 0.55, g: 0.55, b: 0.55, a: 1}
   shortName: PEDRA
   food: 0
   water: 0
   heal: 0
+  cureInfection: 0
+  curePoison: 0
+  poisonChance: 0
+  poison: 0
   meleeDamage: 0
   meleeRange: 2
   meleeCooldown: 0.7
   backpackWidth: 0
   backpackHeight: 0
+  clothingSlot: 0
+  warmth: 0
