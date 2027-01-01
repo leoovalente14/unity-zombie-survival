@@ -1264,7 +1264,7 @@ namespace ZombieSurvival.UI
                 if (d.curePoison > 0f) effects += $" <color=#9fe0a0>-{d.curePoison:0}% intoxicação</color>";
                 if (d.poison > 0f && d.poisonChance > 0f) effects += $" <color=#d0c060>{d.poisonChance * 100f:0}% de chance de intoxicar</color>";
                 if (d.IsBandage) effects += " estanca sangramento";
-                if (d.bandage == BandageKind.Suja) effects += " <color=#d0c060>pode causar infecção</color>";
+                if (d.bandage == BandageKind.Suja) effects += ", <color=#d0c060>pode causar infecção</color>";
                 if (d.closesWound) effects += " fecha ferimentos";
                 if (d.IsMeleeWeapon) effects += $" dano {d.meleeDamage:0}";
                 if (d.IsBackpack) effects += $" espaço {d.backpackWidth}x{d.backpackHeight}";

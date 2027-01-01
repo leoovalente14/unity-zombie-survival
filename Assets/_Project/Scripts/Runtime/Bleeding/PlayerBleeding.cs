@@ -113,7 +113,7 @@ namespace ZombieSurvival.Bleeding
         public void GetStatuses(List<StatusEntry> list)
         {
             if (Bandage == BandageStatus.Suja)
-                list.Add(new StatusEntry(StatusKind.Sangramento, StatusSeverity.Leve, "bandagem suja"));
+                list.Add(new StatusEntry(StatusKind.Sangramento, StatusSeverity.Leve, "band. suja"));
             else if (Stage != BleedingStage.Nenhum)
                 list.Add(new StatusEntry(StatusKind.Sangramento, Stage == BleedingStage.Grave ? StatusSeverity.Grave : StatusSeverity.Leve,
                     $"{Mathf.CeilToInt(Bleeding)}%"));

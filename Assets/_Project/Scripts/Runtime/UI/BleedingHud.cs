@@ -1,6 +1,7 @@
 using UnityEngine;
 using UnityEngine.UI;
 using ZombieSurvival.Bleeding;
+using ZombieSurvival.Vitals;
 
 namespace ZombieSurvival.UI
 {
@@ -27,6 +28,13 @@ namespace ZombieSurvival.UI
 
         private void Update()
         {
+            // Na tela de morte o aviso ("use uma bandagem") não serve mais.
+            if (PlayerVitals.Local != null && PlayerVitals.Local.IsDead)
+            {
+                _notice.text = string.Empty;
+                _noticeTimer = 0f;
+                return;
+            }
             if (_noticeTimer <= 0f)
                 return;
             _noticeTimer -= Time.deltaTime;
