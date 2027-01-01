@@ -19,6 +19,8 @@ namespace ZombieSurvival.Items
             public Vector3 position;
             public Quaternion rotation;
             public Vector3 scale;
+            [Tooltip("Rotação do modelo em pé, sem deitar no chão (usada na mão).")]
+            public Quaternion uprightRotation;
             [Tooltip("Tamanho ocupado no chão, em metros (usado na área de mira).")]
             public Vector3 size;
         }

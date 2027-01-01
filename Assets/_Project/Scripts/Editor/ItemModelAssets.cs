@@ -102,6 +102,7 @@ namespace ZombieSurvival.EditorTools
                 mesh = filter.sharedMesh,
                 rotation = rotation,
                 scale = scale,
+                uprightRotation = filter.transform.rotation,
                 position = new Vector3(-posed.center.x, -posed.min.y, -posed.center.z),
                 size = posed.size,
             };

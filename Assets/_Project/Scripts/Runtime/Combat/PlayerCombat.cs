@@ -28,6 +28,10 @@ namespace ZombieSurvival.Combat
         [SerializeField] private float hitNoiseRadius = 8f;
         [SerializeField] private float swingNoiseRadius = 3f;
 
+        [Header("Arma na mão (1ª pessoa)")]
+        [Tooltip("Modelos 3D dos itens. Arma sem modelo aparece como um bloco colorido.")]
+        [SerializeField] private ItemModelCatalog itemModels;
+
         /// <summary>(Dono) acertou algo: a HUD mostra um marcador.</summary>
         public event System.Action<bool> HitConfirmed;
         /// <summary>Deu um golpe (true = com arma na mão). Avisado em todas as máquinas, para a animação.</summary>
@@ -40,9 +44,12 @@ namespace ZombieSurvival.Combat
         private float _nextLocalSwing;
         private float _nextServerSwing;
 
-        // Visual em 1ª pessoa (só no dono): um bloco na frente da câmera que "estoca".
+        // Visual em 1ª pessoa (só no dono): a arma (ou o punho) na frente da câmera.
         private Transform _viewModel;
         private Renderer _viewRenderer;
+        private MeshFilter _viewMesh;
+        private Mesh _cubeMesh;
+        private Material _cubeMaterial;
         private float _swingAnim;
 
         private void Awake()
@@ -83,7 +90,7 @@ namespace ZombieSurvival.Combat
                 return;
 
             ItemDefinition weapon = LocalHeldWeapon;
-            _nextLocalSwing = Time.time + (weapon != null ? weapon.meleeCooldown : fistCooldown);
+            _nextLocalSwing = Time.time + StrikeOf(weapon).cooldown;
             _swingAnim = 1f;
             Swung?.Invoke(weapon != null);
 
@@ -92,6 +99,12 @@ namespace ZombieSurvival.Combat
             ServerSwing(pitch, yaw);
         }
 
+        /// <summary>Dano, alcance e tempo do golpe. Arma de fogo ainda não atira: bate com a força do soco.</summary>
+        private (float damage, float range, float cooldown) StrikeOf(ItemDefinition weapon) =>
+            weapon != null && weapon.IsMeleeWeapon
+                ? (weapon.meleeDamage, weapon.meleeRange, weapon.meleeCooldown)
+                : (fistDamage, fistRange, fistCooldown);
+
         [ServerRpc]
         private void ServerSwing(float pitch, float yaw)
         {
@@ -99,14 +112,11 @@ namespace ZombieSurvival.Combat
                 return;
 
             ItemDefinition weapon = _inventory != null ? _inventory.ServerHeldWeapon : null;
-            float cooldown = weapon != null ? weapon.meleeCooldown : fistCooldown;
+            (float damage, float range, float cooldown) = StrikeOf(weapon);
             // Pequena folga para atraso de rede.
             if (Time.time < _nextServerSwing - 0.1f)
                 return;
             _nextServerSwing = Time.time + cooldown;
-
-            float damage = weapon != null ? weapon.meleeDamage : fistDamage;
-            float range = weapon != null ? weapon.meleeRange : fistRange;
 
             Vector3 eye = transform.position + Vector3.up * (_motor != null ? _motor.EyeHeight : 1.6f);
             Vector3 dir = Quaternion.Euler(Mathf.Clamp(pitch, -89f, 89f), yaw, 0f) * Vector3.forward;
@@ -155,6 +165,9 @@ namespace ZombieSurvival.Combat
             go.transform.SetParent(cam.transform, false);
             _viewModel = go.transform;
             _viewRenderer = go.GetComponent<Renderer>();
+            _viewMesh = go.GetComponent<MeshFilter>();
+            _cubeMesh = _viewMesh.sharedMesh;
+            _cubeMaterial = _viewRenderer.sharedMaterial;
             _viewRenderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
         }
 
@@ -171,11 +184,20 @@ namespace ZombieSurvival.Combat
                 return;
 
             ItemDefinition weapon = LocalHeldWeapon;
+            _swingAnim = Mathf.MoveTowards(_swingAnim, 0f, Time.deltaTime * 5f);
+            float stab = Mathf.Sin(_swingAnim * Mathf.PI) * 0.35f;
+
+            if (weapon != null && itemModels != null && itemModels.TryGet(weapon.id, out ItemModelCatalog.Entry model))
+            {
+                ShowWeaponModel(weapon, model, stab);
+                return;
+            }
+
+            _viewMesh.sharedMesh = _cubeMesh;
+            _viewRenderer.sharedMaterial = _cubeMaterial;
             Vector3 size = weapon != null ? new Vector3(0.06f, 0.06f, 0.15f + weapon.height * 0.18f) : new Vector3(0.1f, 0.1f, 0.14f);
             Color color = weapon != null ? weapon.color : new Color(0.95f, 0.8f, 0.6f);
 
-            _swingAnim = Mathf.MoveTowards(_swingAnim, 0f, Time.deltaTime * 5f);
-            float stab = Mathf.Sin(_swingAnim * Mathf.PI) * 0.35f;
             _viewModel.localScale = size;
             _viewModel.localPosition = new Vector3(0.28f, -0.25f, 0.45f + size.z * 0.5f + stab);
             _viewModel.localRotation = Quaternion.Euler(-_swingAnim * 25f, -_swingAnim * 15f, 0f);
@@ -184,6 +206,29 @@ namespace ZombieSurvival.Combat
             block.SetColor("_BaseColor", color);
             block.SetColor("_Color", color);
             _viewRenderer.SetPropertyBlock(block);
+        }
+
+        /// <summary>Os modelos têm a origem na pegada, o fio (ou o cano) para +X e o cabo em pé (+Y).</summary>
+        private void ShowWeaponModel(ItemDefinition weapon, ItemModelCatalog.Entry model, float stab)
+        {
+            _viewMesh.sharedMesh = model.mesh;
+            _viewRenderer.sharedMaterial = itemModels.Material;
+            _viewRenderer.SetPropertyBlock(null);
+            _viewModel.localScale = model.scale;
+
+            Quaternion edgeForward = Quaternion.Euler(0f, -90f, 0f) * model.uprightRotation;
+            if (weapon.IsMeleeWeapon)
+            {
+                // Arma branca: em pé, inclinada para a frente; o golpe desce.
+                _viewModel.localPosition = new Vector3(0.3f, -0.34f, 0.52f + stab * 0.6f);
+                _viewModel.localRotation = Quaternion.Euler(28f + stab * 170f, -12f, 10f) * edgeForward;
+            }
+            else
+            {
+                // Arma de fogo: apontada para a frente; o golpe é um empurrão.
+                _viewModel.localPosition = new Vector3(0.2f, -0.2f, 0.42f + stab * 0.5f);
+                _viewModel.localRotation = Quaternion.Euler(-stab * 20f, -2f, 0f) * edgeForward;
+            }
         }
     }
 }

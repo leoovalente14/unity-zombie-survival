@@ -269,7 +269,8 @@ namespace ZombieSurvival.EditorTools
                 PlayerInventory inventory = root.AddComponent<PlayerInventory>();
                 root.AddComponent<PlayerInteractor>();
                 root.AddComponent<PlayerLooting>();
-                root.AddComponent<PlayerCombat>();
+                PlayerCombat combat = root.AddComponent<PlayerCombat>();
+                SetSerialized(combat, "itemModels", proto.ItemModels);
                 root.AddComponent<PlayerNoise>();
                 root.AddComponent<PlayerLife>();
                 root.AddComponent<PlayerPersistence>();
