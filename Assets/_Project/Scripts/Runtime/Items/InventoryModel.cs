@@ -14,6 +14,8 @@ namespace ZombieSurvival.Items
         Backpack,
         /// <summary>Roupa vestida. X = parte do corpo (ClothingSlot).</summary>
         Clothing,
+        /// <summary>Arma na mão (1 item). Não ocupa espaço nas grades.</summary>
+        Hand,
     }
 
     /// <summary>Resultado de uma ação no inventário (a UI mostra o motivo quando falha).</summary>
@@ -43,6 +45,8 @@ namespace ZombieSurvival.Items
         SemFerimento,
         /// <summary>Falta um item de limpeza (álcool, produto de limpeza).</summary>
         SemLimpeza,
+        /// <summary>A arma que está na mão não tem onde ser guardada.</summary>
+        SemEspacoParaArma,
     }
 
     /// <summary>Um item na "foto" do inventário que o servidor envia ao dono.</summary>
@@ -70,7 +74,7 @@ namespace ZombieSurvival.Items
     /// <summary>
     /// Inventário do jogador em C# puro (sem rede, sem tela), fácil de testar:
     /// bolsos (grade fixa) + mochila vestida (a grade dela depende do modelo da mochila)
-    /// + roupas vestidas (1 por parte do corpo: cabeça, tronco, pernas).
+    /// + roupas vestidas (1 por parte do corpo: cabeça, tronco, pernas) + arma na mão.
     ///
     /// Regras:
     /// - Itens ocupam um retângulo de células e podem ser girados.
@@ -85,9 +89,9 @@ namespace ZombieSurvival.Items
         public ItemInstance Backpack { get; private set; }
         public InventoryGrid BackpackGrid => Backpack?.Contents;
 
-        /// <summary>Arma corpo a corpo na mão (0 = soco). O item continua guardado na grade.</summary>
-        public int HeldUid { get; private set; }
-        public ItemInstance HeldItem => HeldUid != 0 ? Find(HeldUid) : null;
+        /// <summary>Arma na mão (null = soco). Tem espaço próprio: não ocupa a grade, mas pesa.</summary>
+        public ItemInstance HeldItem { get; private set; }
+        public int HeldUid => HeldItem?.Uid ?? 0;
 
         /// <summary>Partes do corpo que aceitam roupa (na ordem em que aparecem na tela).</summary>
         public static readonly ClothingSlot[] ClothingSlots = { ClothingSlot.Cabeca, ClothingSlot.Tronco, ClothingSlot.Pernas };
@@ -105,7 +109,7 @@ namespace ZombieSurvival.Items
         {
             get
             {
-                float w = Pockets.TotalWeight + (Backpack?.TotalWeight ?? 0f);
+                float w = Pockets.TotalWeight + (Backpack?.TotalWeight ?? 0f) + (HeldItem?.TotalWeight ?? 0f);
                 foreach (ItemInstance c in _clothing)
                 {
                     if (c != null)
@@ -154,6 +158,12 @@ namespace ZombieSurvival.Items
             if (Backpack != null && Backpack.Uid == uid)
                 return Backpack;
 
+            if (HeldItem != null && HeldItem.Uid == uid)
+            {
+                container = ContainerId.Hand;
+                return HeldItem;
+            }
+
             foreach (ItemInstance c in _clothing)
             {
                 if (c != null && c.Uid == uid)
@@ -194,6 +204,8 @@ namespace ZombieSurvival.Items
             int total = 0;
             if (Backpack != null && Backpack.Definition == def)
                 total += Backpack.Count;
+            if (HeldItem != null && HeldItem.Definition == def)
+                total += HeldItem.Count;
             foreach (ItemInstance c in _clothing)
             {
                 if (c != null && c.Definition == def)
@@ -215,6 +227,7 @@ namespace ZombieSurvival.Items
         /// <summary>
         /// Coloca itens novos onde couber (primeiro completa pilhas, depois procura espaço; mochila antes dos bolsos).
         /// Uma mochila sem outra vestida é vestida direto; uma roupa com a parte do corpo livre também.
+        /// Uma arma sem espaço nas grades vai para a mão, se estiver livre.
         /// </summary>
         /// <param name="maxWeight">Peso máximo total (0 = sem limite).</param>
         /// <returns>Quantas unidades entraram (pode ser menos que o pedido, por espaço ou peso).</returns>
@@ -268,7 +281,12 @@ namespace ZombieSurvival.Items
                 }
                 else
                 {
-                    placed = (BackpackGrid != null && BackpackGrid.TryAutoPlace(item)) || Pockets.TryAutoPlace(item);
+                    placed = TryStore(item);
+                    if (!placed && def.IsWeapon && HeldItem == null)
+                    {
+                        HeldItem = item;
+                        placed = true;
+                    }
                 }
 
                 if (!placed)
@@ -348,6 +366,19 @@ namespace ZombieSurvival.Items
             return amount;
         }
 
+        /// <summary>Põe na mão uma arma NOVA (vinda de fora). A que estava na mão vai para a mochila ou os bolsos.</summary>
+        public InventoryResult TryAddToHand(ItemDefinition def, float maxWeight)
+        {
+            if (def == null || !def.IsWeapon)
+                return InventoryResult.NaoEArma;
+            if (AllowedByWeight(def, maxWeight) <= 0)
+                return InventoryResult.PesadoDemais;
+            if (HeldItem != null && !TryStore(HeldItem))
+                return InventoryResult.SemEspacoParaArma;
+            HeldItem = new ItemInstance(_nextUid++, def, 1);
+            return InventoryResult.Ok;
+        }
+
         /// <summary>Junta itens NOVOS (vindos de fora) numa pilha que já está no inventário. Devolve quantos entraram.</summary>
         public int TryAddToStack(int targetUid, ItemDefinition def, int count, float maxWeight, out InventoryResult result)
         {
@@ -423,6 +454,8 @@ namespace ZombieSurvival.Items
                 return EquipBackpack(item, from);
             if (target == ContainerId.Clothing)
                 return EquipClothing(item, from, x);
+            if (target == ContainerId.Hand)
+                return from == ContainerId.Hand ? InventoryResult.Ok : ToggleHold(uid);
 
             InventoryGrid targetGrid = GetGrid(target);
             if (targetGrid == null)
@@ -436,11 +469,8 @@ namespace ZombieSurvival.Items
             if (!targetGrid.CanPlace(item.Definition, x, y, rotated, ignore: item))
                 return InventoryResult.SemEspaco;
 
-            // Só mudou de lugar no inventário: se estava na mão, continua na mão.
-            int held = HeldUid;
             RemoveFromContainer(item, from);
             targetGrid.TryPlace(item, x, y, rotated);
-            HeldUid = held;
             return InventoryResult.Ok;
         }
 
@@ -566,17 +596,42 @@ namespace ZombieSurvival.Items
             return InventoryResult.Ok;
         }
 
-        /// <summary>Segura a arma (ou guarda, se já estiver na mão).</summary>
+        /// <summary>
+        /// Põe a arma na mão; a que já estava lá troca de lugar com ela.
+        /// Se ela já está na mão, guarda na mochila ou nos bolsos (onde couber).
+        /// </summary>
         public InventoryResult ToggleHold(int uid)
         {
-            ItemInstance item = Find(uid);
+            ItemInstance item = Find(uid, out ContainerId from);
             if (item == null)
                 return InventoryResult.ItemNaoEncontrado;
             if (!item.Definition.IsWeapon)
                 return InventoryResult.NaoEArma;
-            HeldUid = HeldUid == uid ? 0 : uid;
+
+            if (from == ContainerId.Hand)
+            {
+                if (!TryStore(item))
+                    return InventoryResult.SemEspacoParaArma;
+                HeldItem = null;
+                return InventoryResult.Ok;
+            }
+
+            InventoryGrid fromGrid = GetGrid(from);
+            if (fromGrid == null || !fromGrid.TryGetEntry(item, out GridEntry entry))
+                return InventoryResult.DestinoInvalido;
+            fromGrid.Remove(item);
+            if (HeldItem != null && !fromGrid.TryPlace(HeldItem, entry.X, entry.Y, entry.Rotated) && !TryStore(HeldItem))
+            {
+                fromGrid.TryPlace(item, entry.X, entry.Y, entry.Rotated);
+                return InventoryResult.SemEspacoParaArma;
+            }
+            HeldItem = item;
             return InventoryResult.Ok;
         }
+
+        /// <summary>Guarda no primeiro espaço livre: mochila, depois bolsos.</summary>
+        private bool TryStore(ItemInstance item) =>
+            (BackpackGrid != null && BackpackGrid.TryAutoPlace(item)) || Pockets.TryAutoPlace(item);
 
         /// <summary>Tira a roupa e guarda na mochila ou nos bolsos (onde couber).</summary>
         public InventoryResult TryUndress(int uid)
@@ -587,19 +642,20 @@ namespace ZombieSurvival.Items
             if (from != ContainerId.Clothing)
                 return InventoryResult.Ok;
 
-            bool placed = (BackpackGrid != null && BackpackGrid.TryAutoPlace(item)) || Pockets.TryAutoPlace(item);
-            if (!placed)
+            if (!TryStore(item))
                 return InventoryResult.SemEspaco;
             _clothing[(int)item.Definition.clothingSlot] = null;
             return InventoryResult.Ok;
         }
 
-        /// <summary>Todas as pilhas (inclusive a mochila, o que tem dentro e as roupas), para largar tudo ao morrer.</summary>
+        /// <summary>Todas as pilhas (inclusive a mochila, o que tem dentro, as roupas e a arma na mão), para largar tudo ao morrer.</summary>
         public List<ItemInstance> AllItems()
         {
             List<ItemInstance> list = new List<ItemInstance>();
             if (Backpack != null)
                 list.Add(Backpack);
+            if (HeldItem != null)
+                list.Add(HeldItem);
             foreach (ItemInstance c in _clothing)
             {
                 if (c != null)
@@ -615,7 +671,7 @@ namespace ZombieSurvival.Items
 
         public void Clear()
         {
-            HeldUid = 0;
+            HeldItem = null;
             Backpack = null;
             System.Array.Clear(_clothing, 0, _clothing.Length);
             foreach (GridEntry e in new List<GridEntry>(Pockets.Entries))
@@ -629,6 +685,8 @@ namespace ZombieSurvival.Items
             List<InventoryItemData> list = new List<InventoryItemData>();
             if (Backpack != null)
                 list.Add(ToData(Backpack, ContainerId.BackpackSlot, 0, 0, false));
+            if (HeldItem != null)
+                list.Add(ToData(HeldItem, ContainerId.Hand, 0, 0, false));
             foreach (ItemInstance c in _clothing)
             {
                 if (c != null)
@@ -657,7 +715,7 @@ namespace ZombieSurvival.Items
             {
                 foreach (InventoryItemData d in snapshot.Items)
                 {
-                    bool isSlot = d.Container == ContainerId.BackpackSlot || d.Container == ContainerId.Clothing;
+                    bool isSlot = d.Container == ContainerId.BackpackSlot || d.Container == ContainerId.Clothing || d.Container == ContainerId.Hand;
                     if (isSlot != (pass == 0))
                         continue;
 
@@ -672,6 +730,8 @@ namespace ZombieSurvival.Items
                     maxUid = Mathf.Max(maxUid, d.Uid);
                     if (d.Container == ContainerId.BackpackSlot)
                         Backpack = item;
+                    else if (d.Container == ContainerId.Hand)
+                        HeldItem = item;
                     else if (d.Container == ContainerId.Clothing)
                     {
                         if (def.IsClothing && IsValidSlot(def.clothingSlot))
@@ -682,7 +742,9 @@ namespace ZombieSurvival.Items
                 }
             }
             _nextUid = maxUid + 1;
-            HeldUid = Find(snapshot.HeldUid) != null ? snapshot.HeldUid : 0;
+            // Saves antigos: a arma na mão ainda estava guardada na grade.
+            if (HeldItem == null && snapshot.HeldUid != 0)
+                ToggleHold(snapshot.HeldUid);
         }
 
         // ------------------------------------------------------------------ Interno
@@ -750,9 +812,11 @@ namespace ZombieSurvival.Items
 
         private void RemoveFromContainer(ItemInstance item, ContainerId from)
         {
-            if (item.Uid == HeldUid)
-                HeldUid = 0;
-            if (from == ContainerId.BackpackSlot)
+            if (from == ContainerId.Hand)
+            {
+                HeldItem = null;
+            }
+            else if (from == ContainerId.BackpackSlot)
             {
                 if (Backpack == item)
                     Backpack = null;

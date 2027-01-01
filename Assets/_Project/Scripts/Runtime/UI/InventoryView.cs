@@ -579,7 +579,7 @@ namespace ZombieSurvival.UI
                 _backpackGridTitle.text = backpack.Definition.displayName;
                 _backpackGridSize.text = $"{backpack.Definition.backpackWidth} x {backpack.Definition.backpackHeight}";
                 DrawGrid(ref _backpack, model.BackpackGrid);
-                DrawInBox(backpack, ContainerId.BackpackSlot, _slotBox, model.HeldUid);
+                DrawInBox(backpack, ContainerId.BackpackSlot, _slotBox);
             }
             else
             {
@@ -596,19 +596,17 @@ namespace ZombieSurvival.UI
             {
                 ItemInstance c = model.GetClothing(InventoryModel.ClothingSlots[i]);
                 if (c != null)
-                    DrawInBox(c, ContainerId.Clothing, _clothingBoxes[i], model.HeldUid);
+                    DrawInBox(c, ContainerId.Clothing, _clothingBoxes[i]);
             }
 
-            // A arma na mão continua guardada na grade; aqui aparece um atalho para ela.
-            ItemInstance held = model.Find(model.HeldUid, out ContainerId heldIn);
-            if (held != null)
-                DrawInBox(held, heldIn, _handBox, 0);
+            if (model.HeldItem != null)
+                DrawInBox(model.HeldItem, ContainerId.Hand, _handBox);
 
             DrawLoot();
         }
 
         /// <summary>Desenha um item preenchendo um espaço do personagem (roupa, mochila, mão).</summary>
-        private void DrawInBox(ItemInstance item, ContainerId container, RectTransform box, int heldUid)
+        private void DrawInBox(ItemInstance item, ContainerId container, RectTransform box)
         {
             Vector2 slot = box.sizeDelta - new Vector2(12f, SlotLabel + 6f);
             Vector2 itemSize = slot;
@@ -616,7 +614,7 @@ namespace ZombieSurvival.UI
             Rect area = new Rect(slotPos + (slot - itemSize) * 0.5f, itemSize);
             // Item deitado (rifle) em espaço em pé: gira o ícone, senão ele fica minúsculo.
             bool turned = item.Definition.width > item.Definition.height && itemSize.y > itemSize.x;
-            DrawItem(item, container, area, heldUid, turned);
+            DrawItem(item, container, area, turned);
         }
 
         private void DrawGrid(ref GridArea area, InventoryGrid grid)
@@ -634,12 +632,11 @@ namespace ZombieSurvival.UI
                 Destroy(area.Root.GetChild(i).gameObject);
             DrawCells(area.Root, grid.Width, grid.Height);
 
-            InventoryModel model = _inventory.Model;
             foreach (GridEntry e in grid.Entries)
             {
                 Vector2Int s = e.Size;
                 Rect r = new Rect(area.Origin.x + e.X * cellSize, area.Origin.y + e.Y * cellSize, s.x * cellSize, s.y * cellSize);
-                DrawItem(e.Item, area.Container, r, model.HeldUid, e.Rotated);
+                DrawItem(e.Item, area.Container, r, e.Rotated);
             }
         }
 
@@ -661,11 +658,9 @@ namespace ZombieSurvival.UI
                 UiFactory.Image("Linha", root, new Vector2(0f, y * cellSize - 1f), new Vector2(size.x, 2f), LineColor);
         }
 
-        private void DrawItem(ItemInstance item, ContainerId container, Rect area, int heldUid, bool rotated = false)
+        private void DrawItem(ItemInstance item, ContainerId container, Rect area, bool rotated)
         {
             DrawBox(item.Definition, item.Count, area, rotated);
-            if (item.Uid == heldUid)
-                _spawned.Add(UiShapes.Outline("Na_Mao", _itemsLayer, area.position + new Vector2(2f, 2f), area.size - new Vector2(4f, 4f), Accent).gameObject);
             _views.Add(new ItemView { Uid = item.Uid, Container = container, Area = area });
         }
 
