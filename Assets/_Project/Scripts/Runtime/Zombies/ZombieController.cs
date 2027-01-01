@@ -4,6 +4,7 @@ using FishNet.Object.Synchronizing;
 using UnityEngine;
 using UnityEngine.AI;
 using ZombieSurvival.Combat;
+using ZombieSurvival.Bleeding;
 using ZombieSurvival.Diseases;
 using ZombieSurvival.Noise;
 using ZombieSurvival.Player;
@@ -260,6 +261,10 @@ namespace ZombieSurvival.Zombies
                 PlayerDisease disease = victim.GetComponent<PlayerDisease>();
                 if (disease != null && !victim.IsDead)
                     disease.ServerBite(definition.infectionChance, definition.infectionAmount);
+                // Sistema 12: e pode abrir um ferimento que sangra.
+                PlayerBleeding bleeding = victim.GetComponent<PlayerBleeding>();
+                if (bleeding != null && !victim.IsDead)
+                    bleeding.ServerHit(definition.bleedingChance, definition.bleedingAmount);
             }
         }
 

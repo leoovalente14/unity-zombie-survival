@@ -27,6 +27,7 @@ namespace ZombieSurvival.EditorTools
     /// - Teste_DiaNoite (Sistema 9): cidade com zumbis começando no fim da tarde, com relógio e atalhos de tempo.
     /// - Teste_Temperatura (Sistema 10): noite fria com fogueira, casa (abrigo), lago, câmara fria, sauna e roupas.
     /// - Teste_Doencas (Sistema 11): zumbis que infectam, mesa com comida estragada, água suja e remédios.
+    /// - Teste_Sangramento (Sistema 12): zumbis que ferem; bandagens, água e kit médico pelo atalho U.
     /// </summary>
     public static class PrototypeSceneBuilder
     {
@@ -43,6 +44,9 @@ namespace ZombieSurvival.EditorTools
         [MenuItem("Zombie Survival/Montar cena de teste de doenças", priority = 8)]
         public static void BuildDiseases() => Build("Teste_Doencas", loot: false, zombies: true, HelpDiseases + HelpZombies + HelpInventory, diseaseArea: true);
 
+        [MenuItem("Zombie Survival/Montar cena de teste de sangramento", priority = 9)]
+        public static void BuildBleeding() => Build("Teste_Sangramento", loot: false, zombies: true, HelpBleeding + HelpZombies + HelpInventory);
+
         [MenuItem("Zombie Survival/Montar cena de teste de loot", priority = 3)]
         public static void BuildLoot() => Build("Teste_Loot", loot: true, zombies: false, HelpInventory + HelpLoot);
 
@@ -50,7 +54,7 @@ namespace ZombieSurvival.EditorTools
         public static void BuildZombies() => Build("Teste_Zumbis", loot: false, zombies: true, HelpZombies + HelpInventory);
 
         [MenuItem("Zombie Survival/Montar cena do protótipo completo", priority = 5)]
-        public static void BuildPrototype() => Build("Teste_Prototipo", loot: true, zombies: true, HelpInventory + HelpLoot + HelpZombies + HelpSave + HelpDayNight + HelpTemperatureShort + HelpDiseasesShort, dayNight: true);
+        public static void BuildPrototype() => Build("Teste_Prototipo", loot: true, zombies: true, HelpInventory + HelpLoot + HelpZombies + HelpSave + HelpDayNight + HelpTemperatureShort + HelpDiseasesShort + HelpBleedingShort, dayNight: true);
 
         /// <summary>Monta todas as cenas (usado na compilação automática).</summary>
         public static void BuildAll()
@@ -65,6 +69,7 @@ namespace ZombieSurvival.EditorTools
             BuildDayNight();
             BuildTemperature();
             BuildDiseases();
+            BuildBleeding();
         }
 
         [MenuItem("Zombie Survival/Apagar todos os saves", priority = 20)]
@@ -97,6 +102,12 @@ namespace ZombieSurvival.EditorTools
             "Antibiótico trata infecção  |  carvão trata intoxicação\nF4 tempo x20  |  F5 reviver  |  mesa à frente = itens\n";
         private const string HelpDiseasesShort =
             "<b>DOENÇAS</b>\nZumbis infectam, comida estragada intoxica\nJ kit de remédios  |  B mordida de teste\n";
+
+        private const string HelpBleeding =
+            "<b>SANGRAMENTO</b>\nU kit de bandagens, água e kit médico\nL ferimento de teste (2x = grave)  |  F4 tempo x20\n" +
+            "Bandagem estanca e suja com o tempo: troque\nSuja: clique direito lava (gasta água limpa)\n";
+        private const string HelpBleedingShort =
+            "<b>SANGRAMENTO</b>\nU kit de bandagens  |  L ferimento de teste\n";
 
         private const string DayNightSettingsPath = DataFolder + "/DayNightSettings.asset";
         private const string SkyboxPath = MaterialsFolder + "/M_Ceu.mat";
@@ -290,6 +301,13 @@ namespace ZombieSurvival.EditorTools
             UiFactory.Stretch(diseaseRt);
             diseaseRt.SetSiblingIndex(invRt.GetSiblingIndex()); // inventário fica por cima
             diseaseRt.gameObject.AddComponent<DiseaseHud>();
+
+            // Sistema 12: sangramento e bandagem na HUD (vazio sem ferimento).
+            RectTransform bleedingRt = new GameObject("HUD_Sangramento", typeof(RectTransform)).GetComponent<RectTransform>();
+            bleedingRt.SetParent(hud.transform, false);
+            UiFactory.Stretch(bleedingRt);
+            bleedingRt.SetSiblingIndex(invRt.GetSiblingIndex()); // inventário fica por cima
+            bleedingRt.gameObject.AddComponent<BleedingHud>();
 
             if (dayNight)
             {

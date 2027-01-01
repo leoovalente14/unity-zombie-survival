@@ -119,6 +119,18 @@ namespace ZombieSurvival.Diseases
             TargetNotice(Owner, wasInfected ? "A mordida piorou a infecção!" : "Você foi INFECTADO pela mordida! Procure antibióticos.");
         }
 
+        /// <summary>Bandagem suja no ferimento: sorteia a infecção. Quem chama mostra o aviso. Devolve true se infectou.</summary>
+        [Server]
+        public bool ServerInfectWound(float chance, float amount)
+        {
+            if (settings == null || (_vitals != null && _vitals.IsDead))
+                return false;
+            if (!DiseaseLogic.Bite(ref _state, chance, amount, UnityEngine.Random.value))
+                return false;
+            Push();
+            return true;
+        }
+
         /// <summary>Atalho de teste: infecta sem sorteio.</summary>
         [Server]
         public void ServerAddInfection(float amount)

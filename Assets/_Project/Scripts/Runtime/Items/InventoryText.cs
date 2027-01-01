@@ -23,6 +23,9 @@ namespace ZombieSurvival.Items
                 case InventoryResult.LongeDemais: return "Longe demais";
                 case InventoryResult.LootNaoAceita: return "Não dá para fazer isso aqui";
                 case InventoryResult.NaoERoupa: return "Isso não se veste aí";
+                case InventoryResult.SemFerimento: return "Você não tem ferimento para enfaixar";
+                case InventoryResult.JaTemBandagem: return "O ferimento já está com bandagem";
+                case InventoryResult.SemAguaLimpa: return "Precisa de uma garrafa de água limpa para lavar";
                 default: return result.ToString();
             }
         }

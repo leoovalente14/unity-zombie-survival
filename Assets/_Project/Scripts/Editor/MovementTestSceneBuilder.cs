@@ -21,6 +21,7 @@ using ZombieSurvival.Networking;
 using ZombieSurvival.Noise;
 using ZombieSurvival.Persistence;
 using ZombieSurvival.Player;
+using ZombieSurvival.Bleeding;
 using ZombieSurvival.Diseases;
 using ZombieSurvival.Temperature;
 using ZombieSurvival.Vitals;
@@ -278,6 +279,8 @@ namespace ZombieSurvival.EditorTools
                 SetSerialized(temperature, "settings", GetOrCreateAsset<TemperatureSettings>(TemperatureSettingsPath));
                 PlayerDisease disease = root.AddComponent<PlayerDisease>();
                 SetSerialized(disease, "settings", GetOrCreateAsset<DiseaseSettings>(DiseaseSettingsPath));
+                PlayerBleeding bleeding = root.AddComponent<PlayerBleeding>();
+                SetSerialized(bleeding, "settings", proto.BleedingSettings);
                 SetSerialized(inventory, "settings", proto.InventorySettings);
                 SetSerialized(inventory, "database", proto.Database);
                 SetSerialized(inventory, "worldItemPrefab", proto.WorldItemPrefab);

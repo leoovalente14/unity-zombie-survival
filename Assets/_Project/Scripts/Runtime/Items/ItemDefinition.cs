@@ -26,6 +26,14 @@ namespace ZombieSurvival.Items
         Pernas,
     }
 
+    /// <summary>O item é uma bandagem? (Sangramento, Sistema 12.)</summary>
+    public enum BandageKind : byte
+    {
+        Nenhuma,
+        Limpa,
+        Suja,
+    }
+
     /// <summary>
     /// Ficha de um tipo de item (dados, não lógica). Cada item do jogo é um arquivo .asset
     /// em Data/Items, ajustável no Inspector: tamanho na grade, peso, pilha, efeitos ao usar.
@@ -73,6 +81,16 @@ namespace ZombieSurvival.Items
         [Tooltip("Quanto de intoxicação (%) dá, se o sorteio acontecer.")]
         [Min(0f)] public float poison;
 
+        [Header("Sangramento (Sistema 12)")]
+        [Tooltip("Limpa = estanca. Suja = estanca, mas pode infeccionar.")]
+        public BandageKind bandage;
+        [Tooltip("Fecha o ferimento de vez (kit médico).")]
+        public bool closesWound;
+        [Tooltip("O que este item vira depois de lavado (bandagem suja -> bandagem). Vazio = não se lava.")]
+        public ItemDefinition washedItem;
+        [Tooltip("Serve para lavar (garrafa de água limpa). É gasto: 1 unidade lava uma pilha inteira.")]
+        public bool washesItems;
+
         [Header("Arma corpo a corpo (dano 0 = não é arma)")]
         [Min(0f)] public float meleeDamage;
         [Tooltip("Alcance do golpe, em metros.")]
@@ -91,7 +109,8 @@ namespace ZombieSurvival.Items
         [Min(0f)] public float warmth;
 
         public bool IsClothing => clothingSlot != ClothingSlot.Nenhum;
-        public bool IsConsumable => food > 0f || water > 0f || heal > 0f || cureInfection > 0f || curePoison > 0f;
+        public bool IsConsumable => food > 0f || water > 0f || heal > 0f || cureInfection > 0f || curePoison > 0f || IsBandage || closesWound;
+        public bool IsBandage => bandage != BandageKind.Nenhuma;
         public bool IsBackpack => backpackWidth > 0 && backpackHeight > 0;
         public bool IsMeleeWeapon => meleeDamage > 0f;
         public bool IsStackable => maxStack > 1;

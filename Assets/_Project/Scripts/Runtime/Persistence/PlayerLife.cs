@@ -3,6 +3,7 @@ using FishNet.Object;
 using FishNet.Object.Synchronizing;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using ZombieSurvival.Bleeding;
 using ZombieSurvival.Diseases;
 using ZombieSurvival.Items;
 using ZombieSurvival.Player;
@@ -80,8 +81,9 @@ namespace ZombieSurvival.Persistence
 
             if (_inventory != null)
                 _inventory.ServerDropAllAsBag(transform.position, "Seus itens");
-            // Morreu: as doenças acabam junto (não continuam na tela de morte nem passam para a próxima vida).
+            // Morreu: as doenças e o ferimento acabam junto (não continuam na tela de morte nem passam para a próxima vida).
             if (TryGetComponent(out PlayerDisease disease)) disease.ServerReset();
+            if (TryGetComponent(out PlayerBleeding bleeding)) bleeding.ServerReset();
         }
 
         [ServerRpc]
@@ -101,6 +103,7 @@ namespace ZombieSurvival.Persistence
             // depois do salvamento abaixo e às vezes não reseta a tempo).
             if (TryGetComponent(out PlayerDisease disease)) disease.ServerReset();
             if (TryGetComponent(out PlayerTemperature temperature)) temperature.ServerReset();
+            if (TryGetComponent(out PlayerBleeding bleeding)) bleeding.ServerReset();
             _timeAlive.Value = 0f;
             if (_motor != null)
                 _motor.ServerTeleport(PickSpawnPoint(), Random.Range(0f, 360f));

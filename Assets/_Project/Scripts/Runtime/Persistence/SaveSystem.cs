@@ -25,6 +25,11 @@ namespace ZombieSurvival.Persistence
         public float infection;
         public float poison;
         public float infectionHold;
+        /// <summary>Sistema 12 (saves antigos ficam sem ferimento).</summary>
+        public float bleeding;
+        public bool bandaged;
+        public float bandageCleanLeft;
+        public float woundHealLeft;
     }
 
     /// <summary>Tudo o que é salvo do mundo (por enquanto, a hora do ciclo de dia e noite).</summary>

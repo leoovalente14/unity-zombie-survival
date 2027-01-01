@@ -1,6 +1,7 @@
 using FishNet.Object;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using ZombieSurvival.Bleeding;
 using ZombieSurvival.Diseases;
 using ZombieSurvival.Items;
 using ZombieSurvival.Noise;
@@ -16,6 +17,7 @@ namespace ZombieSurvival.Debugging
     /// F10 barulho alto | F11 salvar agora | F12 apagar save | Z zumbi comum na frente | X chefe na frente
     /// N pular para o próximo amanhecer/anoitecer | T tempo do dia acelerado | K kit de roupas (Sistema 10)
     /// J kit de doenças e remédios | B mordida de teste, +25% de infecção (Sistema 11)
+    /// U kit de bandagens | L ferimento de teste, +30% de sangramento (Sistema 12)
     /// Desligue em InventorySettings.allowDebugCommands.
     /// </summary>
     public sealed class PrototypeDebugCommands : NetworkBehaviour
@@ -36,9 +38,12 @@ namespace ZombieSurvival.Debugging
             GiveClothes,
             GiveDiseaseKit,
             TestBite,
+            GiveBleedingKit,
+            TestWound,
         }
 
         [SerializeField] private float testBiteInfection = 25f;
+        [SerializeField] private float testWoundBleeding = 30f;
 
         [SerializeField] private float loudNoiseRadius = 35f;
 
@@ -79,6 +84,8 @@ namespace ZombieSurvival.Debugging
                 if (kb.kKey.wasPressedThisFrame) ServerCommand(Command.GiveClothes);
                 if (kb.jKey.wasPressedThisFrame) ServerCommand(Command.GiveDiseaseKit);
                 if (kb.bKey.wasPressedThisFrame) ServerCommand(Command.TestBite);
+                if (kb.uKey.wasPressedThisFrame) ServerCommand(Command.GiveBleedingKit);
+                if (kb.lKey.wasPressedThisFrame) ServerCommand(Command.TestWound);
             }
         }
 
@@ -129,6 +136,20 @@ namespace ZombieSurvival.Debugging
                         TargetFeedback(Owner, "Este jogador não tem doenças");
                     else
                         disease.ServerAddInfection(testBiteInfection);
+                    break;
+                case Command.GiveBleedingKit:
+                    foreach (InventorySettings.DebugKitEntry e in s.debugBleedingKit)
+                    {
+                        if (e.item != null)
+                            Give(e.item, e.count);
+                    }
+                    break;
+                case Command.TestWound:
+                    PlayerBleeding bleeding = GetComponent<PlayerBleeding>();
+                    if (bleeding == null || bleeding.Settings == null)
+                        TargetFeedback(Owner, "Este jogador não sangra");
+                    else
+                        bleeding.ServerHit(1f, testWoundBleeding);
                     break;
                 case Command.ClearInventory:
                     _inventory.ServerClear();

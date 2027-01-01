@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.UI;
+using ZombieSurvival.Bleeding;
 using ZombieSurvival.Items;
 using ZombieSurvival.Loot;
 using ZombieSurvival.Player;
@@ -149,10 +150,12 @@ namespace ZombieSurvival.UI
         {
             BuildStaticUi();
             _root.SetActive(false);
+            PlayerBleeding.Notice += OnBleedingNotice;
         }
 
         private void OnDestroy()
         {
+            PlayerBleeding.Notice -= OnBleedingNotice;
             Bind(null);
             BindLooting(null);
         }
@@ -264,7 +267,7 @@ namespace ZombieSurvival.UI
                 return;
             foreach (Transform t in canvas)
             {
-                if (t.name != "Ajuda_Atalhos" && t.GetComponent<TemperatureHud>() == null && t.GetComponent<DiseaseHud>() == null)
+                if (t.name != "Ajuda_Atalhos" && t.GetComponent<TemperatureHud>() == null && t.GetComponent<DiseaseHud>() == null && t.GetComponent<BleedingHud>() == null)
                     continue;
                 if (!t.TryGetComponent(out CanvasGroup group))
                     group = t.gameObject.AddComponent<CanvasGroup>();
@@ -298,6 +301,13 @@ namespace ZombieSurvival.UI
         }
 
         private void OnFailed(InventoryResult result) => ShowMessage(InventoryText.Describe(result));
+
+        /// <summary>A bandagem é usada com o inventário aberto, e a HUD fica escondida: mostra o aviso aqui.</summary>
+        private void OnBleedingNotice(string message, bool good)
+        {
+            if (_open)
+                ShowMessage(good ? $"<color=#b3ffb3>{message}</color>" : message);
+        }
 
         private void ShowMessage(string text)
         {
@@ -1104,7 +1114,9 @@ namespace ZombieSurvival.UI
                 int cx = Mathf.FloorToInt((p.x - area.Origin.x) / cellSize);
                 int cy = Mathf.FloorToInt((p.y - area.Origin.y) / cellSize);
                 ItemInstance under = grid.ItemAt(cx, cy);
-                if (under != null && under != dragged && under.Definition == _dragDef && _dragDef.IsStackable)
+                // Em cima da água limpa, a bandagem suja é lavada (o servidor trata como "juntar").
+                bool wash = dragged != null && InventoryModel.CanWash(_dragDef, under?.Definition);
+                if (wash || (under != null && under != dragged && under.Definition == _dragDef && _dragDef.IsStackable))
                 {
                     mergeUid = under.Uid;
                     return DropKind.Merge;
@@ -1230,7 +1242,9 @@ namespace ZombieSurvival.UI
                     d = item.Definition;
                     count = item.Count;
                     weight = item.TotalWeight;
-                    use = d.IsConsumable ? "Clique direito: usar"
+                    bool bleeding = PlayerBleeding.Local != null && PlayerBleeding.Local.Bleeding > 0f;
+                    use = d.washedItem != null ? (bleeding ? "Clique direito: usar suja mesmo\nArraste até a água limpa: lavar" : "Clique direito: lavar (gasta 1 água limpa)")
+                        : d.IsConsumable ? "Clique direito: usar"
                         : d.IsMeleeWeapon ? (item.Uid == _inventory.Model.HeldUid ? "Clique direito: guardar arma" : "Clique direito: segurar")
                         : d.IsBackpack && h.Container != ContainerId.BackpackSlot ? "Clique direito: vestir"
                         : d.IsClothing ? (h.Container == ContainerId.Clothing ? "Clique direito: tirar" : "Clique direito: vestir")
@@ -1249,6 +1263,9 @@ namespace ZombieSurvival.UI
                 if (d.cureInfection > 0f) effects += $" <color=#9fe0a0>-{d.cureInfection:0}% infecção</color>";
                 if (d.curePoison > 0f) effects += $" <color=#9fe0a0>-{d.curePoison:0}% intoxicação</color>";
                 if (d.poison > 0f && d.poisonChance > 0f) effects += $" <color=#d0c060>{d.poisonChance * 100f:0}% de chance de intoxicar</color>";
+                if (d.IsBandage) effects += " estanca sangramento";
+                if (d.bandage == BandageKind.Suja) effects += " <color=#d0c060>pode causar infecção</color>";
+                if (d.closesWound) effects += " fecha ferimentos";
                 if (d.IsMeleeWeapon) effects += $" dano {d.meleeDamage:0}";
                 if (d.IsBackpack) effects += $" espaço {d.backpackWidth}x{d.backpackHeight}";
                 if (d.IsClothing) effects += $" {InventoryText.SlotName(d.clothingSlot).ToLowerInvariant()}, +{d.warmth:0} °C no frio";

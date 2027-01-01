@@ -4,6 +4,7 @@ using FishNet.Connection;
 using FishNet.Object;
 using FishNet.Object.Synchronizing;
 using UnityEngine;
+using ZombieSurvival.Bleeding;
 using ZombieSurvival.Diseases;
 using ZombieSurvival.Interaction;
 using ZombieSurvival.Vitals;
@@ -38,6 +39,7 @@ namespace ZombieSurvival.Items
         private InventoryModel _client;
         private PlayerVitals _vitals;
         private PlayerDisease _disease;
+        private PlayerBleeding _bleeding;
 
         public InventorySettings Settings => settings;
         public ItemDatabase Database => database;
@@ -56,6 +58,7 @@ namespace ZombieSurvival.Items
             _client = new InventoryModel(w, h);
             _vitals = GetComponent<PlayerVitals>();
             _disease = GetComponent<PlayerDisease>();
+            _bleeding = GetComponent<PlayerBleeding>();
         }
 
         public override void OnStartClient()
@@ -126,7 +129,11 @@ namespace ZombieSurvival.Items
             }
 
             ItemDefinition def = item.Definition;
-            if (def.IsConsumable)
+            if (def.IsBandage)
+            {
+                UseBandage(item);
+            }
+            else if (def.IsConsumable)
             {
                 InventoryResult r = _server.TryConsume(uid, out _);
                 if (r == InventoryResult.Ok && _vitals != null)
@@ -137,6 +144,8 @@ namespace ZombieSurvival.Items
                 }
                 if (r == InventoryResult.Ok && _disease != null)
                     _disease.ServerConsume(def);
+                if (r == InventoryResult.Ok && def.closesWound && _bleeding != null)
+                    _bleeding.ServerCloseWound();
                 Finish(r);
             }
             else if (def.IsMeleeWeapon)
@@ -156,6 +165,32 @@ namespace ZombieSurvival.Items
             {
                 Finish(InventoryResult.NaoConsumivel);
             }
+        }
+
+        /// <summary>
+        /// Bandagem limpa: estanca ou troca a suja. Bandagem suja: sangrando, estanca com risco de infecção;
+        /// sem sangrar, é lavada com uma garrafa de água limpa.
+        /// </summary>
+        private void UseBandage(ItemInstance item)
+        {
+            ItemDefinition def = item.Definition;
+            bool clean = def.bandage == BandageKind.Limpa;
+            if (!clean && (_bleeding == null || !_bleeding.ServerIsBleeding))
+            {
+                Finish(_server.TryWash(item.Uid));
+                return;
+            }
+
+            InventoryResult r = _bleeding != null ? _bleeding.ServerCheckBandage(clean) : InventoryResult.SemFerimento;
+            if (r == InventoryResult.Ok)
+                r = _server.TryConsume(item.Uid, out _);
+            if (r == InventoryResult.Ok)
+            {
+                if (def.heal > 0f && _vitals != null)
+                    _vitals.Heal(def.heal);
+                _bleeding.ServerUseBandage(clean);
+            }
+            Finish(r);
         }
 
         [ServerRpc]
@@ -246,7 +281,7 @@ namespace ZombieSurvival.Items
             return r;
         }
 
-        /// <summary>Devolve unidades ao inventário quando a transferência falhou do outro lado (não deveria acontecer).</summary>
+        /// <summary>Devolve unidades ao inventário (transferência que falhou, bandagem usada); o que não couber cai no chão.</summary>
         [Server]
         public void ServerGiveBack(ItemDefinition def, int count)
         {
