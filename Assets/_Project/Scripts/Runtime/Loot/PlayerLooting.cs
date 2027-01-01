@@ -50,6 +50,8 @@ namespace ZombieSurvival.Loot
         // ---- Servidor
         private LootSourceKind _kind;
         private LootContainer _container;
+        /// <summary>Armário que estava aberto antes de olhar a aba Chão (para poder voltar a ele).</summary>
+        private LootContainer _previousContainer;
         private LootContainerModel _ground;
         private readonly Dictionary<int, GroundRef> _groundRefs = new Dictionary<int, GroundRef>();
         private string _groundSignature;
@@ -98,6 +100,10 @@ namespace ZombieSurvival.Loot
 
         public void RequestOpenGround() => ServerOpenGround();
         public void RequestClose() => ServerClose();
+        /// <summary>Volta da aba Chão para o armário que estava aberto.</summary>
+        public void RequestReopenContainer() => ServerReopenContainer();
+        /// <summary>Botão Pegar tudo: guarda tudo o que já foi identificado e couber.</summary>
+        public void RequestTakeAll() => ServerTakeAll();
         /// <summary>Arrastou do painel para uma grade do inventário (ou para o espaço da mochila).</summary>
         public void RequestTake(int lootUid, ContainerId target, int x, int y, bool rotated) =>
             ServerTake(lootUid, target, (byte)Mathf.Clamp(x, 0, 255), (byte)Mathf.Clamp(y, 0, 255), rotated);
@@ -127,7 +133,9 @@ namespace ZombieSurvival.Loot
         {
             if (IsDead)
                 return;
+            LootContainer previous = _container;
             CloseServer(notify: false);
+            _previousContainer = previous;
             _kind = LootSourceKind.Ground;
             _ground = new LootContainerModel(groundWidth, groundHeight);
             _groundSignature = null;
@@ -136,6 +144,58 @@ namespace ZombieSurvival.Loot
 
         [ServerRpc]
         private void ServerClose() => CloseServer(notify: true);
+
+        [ServerRpc]
+        private void ServerReopenContainer()
+        {
+            if (IsDead || _kind != LootSourceKind.Ground)
+                return;
+            if (!InReach(_previousContainer))
+            {
+                Fail(InventoryResult.LongeDemais);
+                // Fecha e avisa: a tela tira a aba do armário e volta para o chão.
+                CloseServer(notify: true);
+                return;
+            }
+            ServerOpenContainer(_previousContainer);
+        }
+
+        [ServerRpc]
+        private void ServerTakeAll()
+        {
+            if (IsDead || _kind == LootSourceKind.None || (_kind == LootSourceKind.Container && !CheckContainerOpen()))
+                return;
+
+            // Pega um por vez e olha a lista de novo: no chão ela é refeita (com números novos) a cada item que sai.
+            HashSet<ItemDefinition> full = new HashSet<ItemDefinition>();
+            InventoryResult failure = InventoryResult.Ok;
+            for (int guard = 0; guard < 256; guard++)
+            {
+                LootContainerModel model = _kind == LootSourceKind.Container ? _container.ServerModel : _ground;
+                ItemInstance next = null;
+                foreach (GridEntry e in model.Grid.Entries)
+                {
+                    if (!model.IsHidden(e.Item.Uid) && !full.Contains(e.Item.Definition))
+                    {
+                        next = e.Item;
+                        break;
+                    }
+                }
+                if (next == null || !TryGetLootItem(next.Uid, out ItemInstance item, out int available))
+                    break;
+
+                ItemDefinition def = item.Definition;
+                int added = _inventory.ServerAdd(def, available);
+                if (added < available)
+                {
+                    full.Add(def); // não cabe mais deste; tenta os outros
+                    failure = _inventory.WouldExceedMaxWeight(def) ? InventoryResult.PesadoDemais : InventoryResult.SemEspaco;
+                }
+                RemoveFromSource(item.Uid, def, added);
+            }
+            if (failure != InventoryResult.Ok)
+                Fail(failure);
+        }
 
         [ServerRpc]
         private void ServerTake(int lootUid, ContainerId target, byte x, byte y, bool rotated)
@@ -300,12 +360,14 @@ namespace ZombieSurvival.Loot
             }
         }
 
-        private bool ContainerInReach()
+        private bool ContainerInReach() => InReach(_container);
+
+        private bool InReach(LootContainer container)
         {
-            if (_container == null || !_container.IsSpawned)
+            if (container == null || !container.IsSpawned)
                 return false;
-            Collider col = _container.GetComponentInChildren<Collider>();
-            Vector3 closest = col != null ? col.ClosestPoint(Eye) : _container.transform.position;
+            Collider col = container.GetComponentInChildren<Collider>();
+            Vector3 closest = col != null ? col.ClosestPoint(Eye) : container.transform.position;
             return Vector3.Distance(Eye, closest) <= containerReach;
         }
 
@@ -318,6 +380,7 @@ namespace ZombieSurvival.Loot
             }
             bool wasOpen = _kind != LootSourceKind.None;
             _container = null;
+            _previousContainer = null;
             _ground = null;
             _groundRefs.Clear();
             _kind = LootSourceKind.None;
