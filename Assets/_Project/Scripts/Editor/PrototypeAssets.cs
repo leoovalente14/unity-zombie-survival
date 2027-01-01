@@ -30,6 +30,7 @@ namespace ZombieSurvival.EditorTools
         {
             public ItemDatabase Database;
             public InventorySettings InventorySettings;
+            public ItemModelCatalog ItemModels;
             public WorldItem WorldItemPrefab;
             public LootContainer ArmarioPrefab;
             public LootContainer ArmarioRemediosPrefab;
@@ -228,7 +229,8 @@ namespace ZombieSurvival.EditorTools
             Material zombieMat = GetOrCreateMaterial("M_Zumbi", Color.white);
             Material eyeMat = GetOrCreateMaterial("M_Zumbi_Olhos", new Color(0.9f, 0.1f, 0.1f));
 
-            r.WorldItemPrefab = CreateWorldItemPrefab(r.Database, ItemModelAssets.PrepareCatalog(), itemMat);
+            r.ItemModels = ItemModelAssets.PrepareCatalog();
+            r.WorldItemPrefab = CreateWorldItemPrefab(r.Database, r.ItemModels, itemMat);
             r.ArmarioPrefab = CreateContainerPrefab("Armario", new Vector3(1.1f, 2.0f, 0.6f),
                 GetOrCreateMaterial("M_Armario", new Color(0.5f, 0.33f, 0.2f)), GetOrCreateMaterial("M_Armario_Porta", new Color(0.35f, 0.22f, 0.12f)));
             r.ArmarioRemediosPrefab = CreateContainerPrefab("Armario_Remedios", new Vector3(1.0f, 1.95f, 0.5f),
