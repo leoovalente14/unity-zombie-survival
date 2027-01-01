@@ -1,0 +1,192 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0d5fb24f55e12a84289da4f206763df4, type: 3}
+  m_Name: ItemModelCatalog
+  m_EditorClassIdentifier: ZombieSurvival.Runtime::ZombieSurvival.Items.ItemModelCatalog
+  material: {fileID: 2100000, guid: 57e9025b5f2140f488e72c182ac9c068, type: 2}
+  bag:
+    itemId: _sacola
+    mesh: {fileID: 7564716662176874194, guid: 163c939d90d961a459fa347435b92cdb, type: 3}
+    position: {x: -0, y: -0.003378898, z: -0}
+    rotation: {x: 0, y: 0, z: 0, w: 1}
+    scale: {x: 1, y: 1, z: 1}
+    uprightRotation: {x: 0, y: -0, z: -0, w: 1}
+    size: {x: 0.48, y: 0.3133787, z: 0.278}
+  entries:
+  - itemId: agua_suja
+    mesh: {fileID: -5369605340138790796, guid: 9e9155ab5187a244dba3302514a4f158, type: 3}
+    position: {x: -0, y: -0, z: -0.0015795007}
+    rotation: {x: 0, y: 0, z: 0, w: 1}
+    scale: {x: 1, y: 1, z: 1}
+    uprightRotation: {x: 0, y: -0, z: -0, w: 1}
+    size: {x: 0.076682, y: 0.26, z: 0.079841}
+  - itemId: antibiotico
+    mesh: {fileID: -5713951803130881584, guid: 6bc2cb47f7bfede4590d1ee4e3adbd5c, type: 3}
+    position: {x: 0.018324241, y: -0, z: -0}
+    rotation: {x: 0, y: 0, z: 0, w: 1}
+    scale: {x: 1, y: 1, z: 1}
+    uprightRotation: {x: 0, y: -0, z: -0, w: 1}
+    size: {x: 0.10619514, y: 0.109, z: 0.073}
+  - itemId: bandagem
+    mesh: {fileID: 4843592027573216625, guid: 9f9e6e0f0838b914d8be932e21a46828, type: 3}
+    position: {x: 0.03676667, y: -0, z: -0}
+    rotation: {x: 0, y: 0, z: 0, w: 1}
+    scale: {x: 1, y: 1, z: 1}
+    uprightRotation: {x: 0, y: -0, z: -0, w: 1}
+    size: {x: 0.16046666, y: 0.09065, z: 0.079}
+  - itemId: calca_jeans
+    mesh: {fileID: -3050708786152345893, guid: 89cfee74b4b8e9d409aa44fbf225590a, type: 3}
+    position: {x: -0, y: 0.085, z: 0.36749998}
+    rotation: {x: -0.70710677, y: 0, z: 0, w: 0.70710677}
+    scale: {x: 1, y: 1, z: 1}
+    uprightRotation: {x: 0, y: -0, z: -0, w: 1}
+    size: {x: 0.361, y: 0.17300004, z: 0.73499995}
+  - itemId: calca_termica
+    mesh: {fileID: -4937248206982541589, guid: 743e51f63828504428d3a4d8ae649c46, type: 3}
+    position: {x: -0, y: 0.078999996, z: 0.36749998}
+    rotation: {x: -0.70710677, y: 0, z: 0, w: 0.70710677}
+    scale: {x: 1, y: 1, z: 1}
+    uprightRotation: {x: 0, y: -0, z: -0, w: 1}
+    size: {x: 0.363, y: 0.16600004, z: 0.73499995}
+  - itemId: carvao_ativado
+    mesh: {fileID: -2739900506721343423, guid: a48aa43e038524247867f5b126705bfa, type: 3}
+    position: {x: 0.019316472, y: -0, z: -0.0031203255}
+    rotation: {x: 0, y: 0, z: 0, w: 1}
+    scale: {x: 1, y: 1, z: 1}
+    uprightRotation: {x: 0, y: -0, z: -0, w: 1}
+    size: {x: 0.12215166, y: 0.104, z: 0.08975935}
+  - itemId: casaco_inverno
+    mesh: {fileID: 4781979871682075882, guid: e35f92c9d73fffb46aa2486a1a6cf12c, type: 3}
+    position: {x: 0.00000008940697, y: 0.1, z: 0.41538963}
+    rotation: {x: -0.70710677, y: 0, z: 0, w: 0.70710677}
+    scale: {x: 1, y: 1, z: 1}
+    uprightRotation: {x: 0, y: -0, z: -0, w: 1}
+    size: {x: 0.9981039, y: 0.22418085, z: 0.7934224}
+  - itemId: comida_estragada
+    mesh: {fileID: 340186654362610267, guid: 7819f065916f54347af79efff2dc5545, type: 3}
+    position: {x: -0, y: -0, z: 0.010034487}
+    rotation: {x: 0, y: 0, z: 0, w: 1}
+    scale: {x: 1, y: 1, z: 1}
+    uprightRotation: {x: 0, y: -0, z: -0, w: 1}
+    size: {x: 0.09890988, y: 0.2115203, z: 0.124068975}
+  - itemId: faca
+    mesh: {fileID: 6315177728206640899, guid: e322fb9b2423f3444b25cdd3043f3b3f, type: 3}
+    position: {x: -0.0029999986, y: 0.014000004, z: 0.08049999}
+    rotation: {x: -0.70710677, y: 0, z: 0, w: 0.70710677}
+    scale: {x: 1, y: 1, z: 1}
+    uprightRotation: {x: 0, y: -0, z: -0, w: 1}
+    size: {x: 0.066, y: 0.028000018, z: 0.311}
+  - itemId: garrafa_agua
+    mesh: {fileID: 5049000971764399663, guid: 00ca7c67d25ed1f48b0cc3ac342865ba, type: 3}
+    position: {x: -0, y: -0, z: -0}
+    rotation: {x: 0, y: 0, z: 0, w: 1}
+    scale: {x: 1, y: 1, z: 1}
+    uprightRotation: {x: 0, y: -0, z: -0, w: 1}
+    size: {x: 0.07945364, y: 0.26, z: 0.07945364}
+  - itemId: gorro
+    mesh: {fileID: 6694305843709474752, guid: c0873e5b32f3d134b9156e6e07ded452, type: 3}
+    position: {x: -0, y: -0, z: -0}
+    rotation: {x: 0, y: 0, z: 0, w: 1}
+    scale: {x: 1, y: 1, z: 1}
+    uprightRotation: {x: 0, y: -0, z: -0, w: 1}
+    size: {x: 0.232, y: 0.234, z: 0.232}
+  - itemId: jaqueta
+    mesh: {fileID: -8468321939057904888, guid: 22a020dbe33f3d14c849a4d4181559d5, type: 3}
+    position: {x: 0.00000008940697, y: 0.075, z: 0.3037085}
+    rotation: {x: -0.70710677, y: 0, z: 0, w: 0.70710677}
+    scale: {x: 1, y: 1, z: 1}
+    uprightRotation: {x: 0, y: -0, z: -0, w: 1}
+    size: {x: 0.95645666, y: 0.16300003, z: 0.6425829}
+  - itemId: kit_medico
+    mesh: {fileID: 6814812247843042781, guid: 376c93587c884924cbfe9a54d8f935b3, type: 3}
+    position: {x: -0, y: -0, z: -0.0050000027}
+    rotation: {x: 0, y: 0, z: 0, w: 1}
+    scale: {x: 1, y: 1, z: 1}
+    uprightRotation: {x: 0, y: -0, z: -0, w: 1}
+    size: {x: 0.34, y: 0.284, z: 0.14}
+  - itemId: lata_feijao
+    mesh: {fileID: -5488860768903607784, guid: f27984770f1921247bcfb06a3972abb8, type: 3}
+    position: {x: -0, y: -0, z: -0}
+    rotation: {x: 0, y: 0, z: 0, w: 1}
+    scale: {x: 1, y: 1, z: 1}
+    uprightRotation: {x: 0, y: -0, z: -0, w: 1}
+    size: {x: 0.09890988, y: 0.132, z: 0.104}
+  - itemId: machado
+    mesh: {fileID: -7155574301111145916, guid: 9632eeecfade6964fbadf57098f53207, type: 3}
+    position: {x: -0.004999995, y: 0.02300001, z: 0.17749995}
+    rotation: {x: -0.70710677, y: 0, z: 0, w: 0.70710677}
+    scale: {x: 1, y: 1, z: 1}
+    uprightRotation: {x: 0, y: -0, z: -0, w: 1}
+    size: {x: 0.3, y: 0.04600004, z: 0.69499993}
+  - itemId: madeira
+    mesh: {fileID: -5500179358676203757, guid: e27e1268b1cfa2140bb29d0edfae6cbe, type: 3}
+    position: {x: -0.0059999824, y: -0, z: 0.009137869}
+    rotation: {x: 0, y: 0, z: 0, w: 1}
+    scale: {x: 1, y: 1, z: 1}
+    uprightRotation: {x: 0, y: -0, z: -0, w: 1}
+    size: {x: 0.712, y: 0.068, z: 0.24782127}
+  - itemId: mochila_media
+    mesh: {fileID: 7897107180373137929, guid: 172f2f02371233c428376570037efd49, type: 3}
+    position: {x: -0, y: -0, z: 0.003000006}
+    rotation: {x: 0, y: 0, z: 0, w: 1}
+    scale: {x: 1, y: 1, z: 1}
+    uprightRotation: {x: 0, y: -0, z: -0, w: 1}
+    size: {x: 0.426, y: 0.563, z: 0.338}
+  - itemId: mochila_militar
+    mesh: {fileID: -7290207911278635389, guid: 40396d7a8e399b44c88eb5a4ac55ad32, type: 3}
+    position: {x: -0, y: -0, z: -0.0055000037}
+    rotation: {x: 0, y: 0, z: 0, w: 1}
+    scale: {x: 1, y: 1, z: 1}
+    uprightRotation: {x: 0, y: -0, z: -0, w: 1}
+    size: {x: 0.53, y: 0.73200005, z: 0.431}
+  - itemId: mochila_pequena
+    mesh: {fileID: 1346513617670161519, guid: 108714e951452ee44a2600e8fdc8ea21, type: 3}
+    position: {x: -0, y: -0, z: -0.0040000007}
+    rotation: {x: 0, y: 0, z: 0, w: 1}
+    scale: {x: 1, y: 1, z: 1}
+    uprightRotation: {x: 0, y: -0, z: -0, w: 1}
+    size: {x: 0.265, y: 0.35, z: 0.244}
+  - itemId: municao_556
+    mesh: {fileID: -5115102384927527137, guid: 7f44241f2d02b3c4f98da6c4bf934771, type: 3}
+    position: {x: 0.018338077, y: -0, z: -0.010938734}
+    rotation: {x: 0, y: 0, z: 0, w: 1}
+    scale: {x: 1, y: 1, z: 1}
+    uprightRotation: {x: 0, y: -0, z: -0, w: 1}
+    size: {x: 0.17067616, y: 0.09817012, z: 0.122779846}
+  - itemId: pedra
+    mesh: {fileID: -7097689819927803397, guid: 4a39bc0cc953e6c44b4183e2918b751e, type: 3}
+    position: {x: 0.026705027, y: -0, z: 0.00033047795}
+    rotation: {x: 0, y: 0, z: 0, w: 1}
+    scale: {x: 1, y: 1, z: 1}
+    uprightRotation: {x: 0, y: -0, z: -0, w: 1}
+    size: {x: 0.29107562, y: 0.14995055, z: 0.19870788}
+  - itemId: rifle
+    mesh: {fileID: 8102799565460619342, guid: 02aaeeceedf0c17499fd52d46e1022fd, type: 3}
+    position: {x: -0.15399998, y: 0.033000007, z: -0.0058373213}
+    rotation: {x: -0.70710677, y: 0, z: 0, w: 0.70710677}
+    scale: {x: 1, y: 1, z: 1}
+    uprightRotation: {x: 0, y: -0, z: -0, w: 1}
+    size: {x: 0.90199995, y: 0.066000015, z: 0.30832535}
+  - itemId: sucata_metal
+    mesh: {fileID: -2254523769418255300, guid: 36d9ce92a1eacc44d86b7a9f5bdd019e, type: 3}
+    position: {x: 0.004670799, y: -0, z: -0.00015294552}
+    rotation: {x: 0, y: 0, z: 0, w: 1}
+    scale: {x: 1, y: 1, z: 1}
+    uprightRotation: {x: 0, y: -0, z: -0, w: 1}
+    size: {x: 0.40934163, y: 0.14698899, z: 0.3396941}
+  - itemId: taco
+    mesh: {fileID: 6893353446679997172, guid: a24344dd5fe799c46bf4fd52779fadb9, type: 3}
+    position: {x: -0, y: 0.040000003, z: 0.29849997}
+    rotation: {x: -0.70710677, y: 0, z: 0, w: 0.70710677}
+    scale: {x: 1, y: 1, z: 1}
+    uprightRotation: {x: 0, y: -0, z: -0, w: 1}
+    size: {x: 0.076084524, y: 0.08000004, z: 0.82699996}

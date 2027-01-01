@@ -32,8 +32,10 @@ namespace ZombieSurvival.EditorTools
             public ItemDatabase Database;
             public InventorySettings InventorySettings;
             public BleedingSettings BleedingSettings;
+            public ItemModelCatalog ItemModels;
             public WorldItem WorldItemPrefab;
             public LootContainer ArmarioPrefab;
+            public LootContainer ArmarioRemediosPrefab;
             public LootContainer CaixaPrefab;
             public LootTable LootCidade;
             public LootTable LootHospital;
@@ -110,17 +112,11 @@ namespace ZombieSurvival.EditorTools
             Item("carvao_ativado", "Carvão ativado", "CARVÃO", ItemCategory.Medico, 1, 1, 0.05f, 4, new Color(0.2f, 0.2f, 0.22f),
                 "Trata a intoxicação.", d => d.curePoison = 60f);
 
-            // Sangramento (Sistema 12): a bandagem usada fica suja e pode ser lavada com água limpa.
+            // Sangramento (Sistema 12): bandagens são achadas limpas ou sujas; a suja pode infeccionar.
             Item("bandagem_suja", "Bandagem suja", "B. SUJA", ItemCategory.Medico, 1, 1, 0.1f, 5, new Color(0.5f, 0.42f, 0.32f),
-                "Lave com água limpa antes de usar.");
+                "Estanca, mas pode infeccionar. Limpe antes de usar.");
             SetUpBleedingItems(items);
             r.BleedingSettings = GetOrCreateAsset<BleedingSettings>(DataFolder + "/BleedingSettings.asset");
-            if (r.BleedingSettings.dirtyBandage == null)
-            {
-                r.BleedingSettings.dirtyBandage = items["bandagem_suja"];
-                EditorUtility.SetDirty(r.BleedingSettings);
-            }
-
             r.Database = GetOrCreateAsset<ItemDatabase>(DataFolder + "/ItemDatabase.asset");
             List<ItemDefinition> all = new List<ItemDefinition>(r.Database.Items);
             foreach (ItemDefinition d in items.Values)
@@ -165,7 +161,7 @@ namespace ZombieSurvival.EditorTools
             if (r.InventorySettings.debugBleedingKit == null || r.InventorySettings.debugBleedingKit.Count == 0)
             {
                 r.InventorySettings.debugBleedingKit = new List<InventorySettings.DebugKitEntry>
-                    { Kit(items["bandagem"], 2), Kit(items["bandagem_suja"], 2), Kit(items["garrafa_agua"], 2), Kit(items["kit_medico"], 1) };
+                    { Kit(items["bandagem"], 2), Kit(items["bandagem_suja"], 3), Kit(items["kit_medico"], 1) };
                 EditorUtility.SetDirty(r.InventorySettings);
             }
 
@@ -252,9 +248,12 @@ namespace ZombieSurvival.EditorTools
             Material zombieMat = GetOrCreateMaterial("M_Zumbi", Color.white);
             Material eyeMat = GetOrCreateMaterial("M_Zumbi_Olhos", new Color(0.9f, 0.1f, 0.1f));
 
-            r.WorldItemPrefab = CreateWorldItemPrefab(r.Database, itemMat);
+            r.ItemModels = ItemModelAssets.PrepareCatalog();
+            r.WorldItemPrefab = CreateWorldItemPrefab(r.Database, r.ItemModels, itemMat);
             r.ArmarioPrefab = CreateContainerPrefab("Armario", new Vector3(1.1f, 2.0f, 0.6f),
                 GetOrCreateMaterial("M_Armario", new Color(0.5f, 0.33f, 0.2f)), GetOrCreateMaterial("M_Armario_Porta", new Color(0.35f, 0.22f, 0.12f)));
+            r.ArmarioRemediosPrefab = CreateContainerPrefab("Armario_Remedios", new Vector3(1.0f, 1.95f, 0.5f),
+                GetOrCreateMaterial("M_Armario_Remedios", new Color(0.88f, 0.9f, 0.87f)), GetOrCreateMaterial("M_Armario_Remedios_Porta", new Color(0.53f, 0.71f, 0.77f)));
             r.CaixaPrefab = CreateContainerPrefab("Caixa_Militar", new Vector3(1.4f, 0.7f, 0.8f),
                 GetOrCreateMaterial("M_Caixa_Militar", new Color(0.3f, 0.38f, 0.22f)), GetOrCreateMaterial("M_Caixa_Militar_Tampa", new Color(0.2f, 0.26f, 0.15f)));
             // Modelo 3D animado (Art/Models/Zumbi). Se não estiver no projeto, usa o boneco de formas simples.
@@ -269,6 +268,7 @@ namespace ZombieSurvival.EditorTools
             {
                 r.WorldItemPrefab.GetComponent<NetworkObject>(),
                 r.ArmarioPrefab.GetComponent<NetworkObject>(),
+                r.ArmarioRemediosPrefab.GetComponent<NetworkObject>(),
                 r.CaixaPrefab.GetComponent<NetworkObject>(),
                 r.ZumbiComum.GetComponent<NetworkObject>(),
                 r.ZumbiCorredor.GetComponent<NetworkObject>(),
@@ -301,19 +301,17 @@ namespace ZombieSurvival.EditorTools
         /// </summary>
         private static void SetUpBleedingItems(Dictionary<string, ItemDefinition> items)
         {
-            ItemDefinition clean = items["bandagem"], dirty = items["bandagem_suja"], water = items["garrafa_agua"], kit = items["kit_medico"];
+            ItemDefinition clean = items["bandagem"], dirty = items["bandagem_suja"], kit = items["kit_medico"];
             if (dirty.bandage != BandageKind.Nenhuma)
                 return;
 
             clean.bandage = BandageKind.Limpa;
-            clean.description = "Estanca sangramentos. Suja com o uso: troque e lave.";
+            clean.description = "Estanca sangramentos.";
             dirty.bandage = BandageKind.Suja;
             dirty.washedItem = clean;
-            water.washesItems = true;
-            water.description = "Mata a sede. Também lava bandagens sujas.";
             kit.closesWound = true;
-            kit.description = "Cura bastante e fecha ferimentos.";
-            foreach (ItemDefinition d in new[] { clean, dirty, water, kit })
+            kit.description = "Cura bastante e estanca sangramentos.";
+            foreach (ItemDefinition d in new[] { clean, dirty, kit })
                 EditorUtility.SetDirty(d);
         }
 
@@ -365,7 +363,7 @@ namespace ZombieSurvival.EditorTools
 
         // ------------------------------------------------------------------ Prefabs
 
-        private static WorldItem CreateWorldItemPrefab(ItemDatabase database, Material mat)
+        private static WorldItem CreateWorldItemPrefab(ItemDatabase database, ItemModelCatalog models, Material mat)
         {
             GameObject root = new GameObject("ItemNoChao");
             try
@@ -387,6 +385,7 @@ namespace ZombieSurvival.EditorTools
                 visual.GetComponent<Renderer>().sharedMaterial = mat;
 
                 SetSerialized(item, "database", database);
+                SetSerialized(item, "models", models);
                 SetSerialized(item, "visual", visual.transform);
 
                 EnsureFolder(PrefabsFolder);
@@ -399,7 +398,7 @@ namespace ZombieSurvival.EditorTools
             }
         }
 
-        /// <summary>Armário/caixa: bloco sólido (não dá para atravessar) com uma faixa mais escura na frente (lado +Z).</summary>
+        /// <summary>Armário/caixa: colisor sólido + modelo 3D com portas (frente = +Z). Sem o modelo, usa um bloco com uma faixa na frente.</summary>
         private static LootContainer CreateContainerPrefab(string name, Vector3 size, Material bodyMat, Material frontMat)
         {
             GameObject root = new GameObject(name);
@@ -411,6 +410,14 @@ namespace ZombieSurvival.EditorTools
 
                 root.AddComponent<NetworkObject>();
                 root.AddComponent<LootContainer>();
+
+                if (ItemModelAssets.TryAddFurniture(name, root))
+                {
+                    EnsureFolder(PrefabsFolder);
+                    GameObject savedModel = PrefabUtility.SaveAsPrefabAsset(root, PrefabsFolder + "/" + name + ".prefab");
+                    return savedModel.GetComponent<LootContainer>();
+                }
+                Debug.LogWarning($"[Zombie Survival] Modelo de '{name}' não encontrado; usando o bloco simples.");
 
                 GameObject body = GameObject.CreatePrimitive(PrimitiveType.Cube);
                 body.name = "Visual";

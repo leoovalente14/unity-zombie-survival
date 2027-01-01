@@ -27,7 +27,7 @@ namespace ZombieSurvival.EditorTools
     /// - Teste_DiaNoite (Sistema 9): cidade com zumbis começando no fim da tarde, com relógio e atalhos de tempo.
     /// - Teste_Temperatura (Sistema 10): noite fria com fogueira, casa (abrigo), lago, câmara fria, sauna e roupas.
     /// - Teste_Doencas (Sistema 11): zumbis que infectam, mesa com comida estragada, água suja e remédios.
-    /// - Teste_Sangramento (Sistema 12): zumbis que ferem; bandagens, água e kit médico pelo atalho U.
+    /// - Teste_Sangramento (Sistema 12): zumbis que ferem; bandagens e kit médico pelo atalho U.
     /// </summary>
     public static class PrototypeSceneBuilder
     {
@@ -104,8 +104,8 @@ namespace ZombieSurvival.EditorTools
             "<b>DOENÇAS</b>\nZumbis infectam, comida estragada intoxica\nJ kit de remédios  |  B mordida de teste\n";
 
         private const string HelpBleeding =
-            "<b>SANGRAMENTO</b>\nU kit de bandagens, água e kit médico\nL ferimento de teste (2x = grave)  |  F4 tempo x20\n" +
-            "Bandagem estanca e suja com o tempo: troque\nSuja: clique direito lava (gasta água limpa)\n";
+            "<b>SANGRAMENTO</b>\nU kit de bandagens limpas, sujas e kit médico\nL ferimento de teste (2x = grave)  |  F4 tempo x20\n" +
+            "Bandagem estanca (clique direito no inventário)\nA suja também, mas pode causar infecção\n";
         private const string HelpBleedingShort =
             "<b>SANGRAMENTO</b>\nU kit de bandagens  |  L ferimento de teste\n";
 
@@ -168,6 +168,7 @@ namespace ZombieSurvival.EditorTools
             LootTable lootMilitar = LoadLoot("Loot_Militar");
             GameObject lootRoot = loot ? new GameObject("Loot") : null;
             LootContainer armario = loot ? LoadPrefab<LootContainer>("Armario") : null;
+            LootContainer armarioRemedios = loot ? LoadPrefab<LootContainer>("Armario_Remedios") : null;
             LootContainer caixa = loot ? LoadPrefab<LootContainer>("Caixa_Militar") : null;
             WorldItem worldItem = loot ? LoadPrefab<WorldItem>("ItemNoChao") : null;
             Material table = GetOrCreateMaterial("M_Mesa", new Color(0.6f, 0.45f, 0.3f));
@@ -204,8 +205,8 @@ namespace ZombieSurvival.EditorTools
                 {
                     for (int i = 0; i < 6; i++)
                         LootPoint(lootRoot, new Vector3(36f + (i % 2) * 8f, 0f, 4f + (i / 2) * 5f), lootHospital, worldItem, 60f);
-                    ContainerPoint(lootRoot, "Armário de remédios", new Vector3(36f, 0f, 18.5f), 180f, armario, lootHospital, 5, 4, 2, 4, 150f);
-                    ContainerPoint(lootRoot, "Armário de remédios", new Vector3(44f, 0f, 18.5f), 180f, armario, lootHospital, 5, 4, 2, 4, 150f);
+                    ContainerPoint(lootRoot, "Armário de remédios", new Vector3(36f, 0f, 18.5f), 180f, armarioRemedios, lootHospital, 5, 4, 2, 4, 150f);
+                    ContainerPoint(lootRoot, "Armário de remédios", new Vector3(44f, 0f, 18.5f), 180f, armarioRemedios, lootHospital, 5, 4, 2, 4, 150f);
                 }
 
                 // Área militar: muro com caixas a oeste (loot melhor, mais perigoso).

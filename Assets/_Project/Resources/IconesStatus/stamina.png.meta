@@ -3,7 +3,7 @@ guid: f49b0882d12348b3bfebf16bddcd3a8c
 TextureImporter:
   internalIDToNameTable:
   - first:
-      213: -9088952373934807646
+      213: 4110334464669333300
     second: stamina_0
   externalObjects: {}
   serializedVersion: 13
@@ -130,8 +130,8 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: -1
       bones: []
-      spriteID: 2a52c23a8fd8dd180800000000000000
-      internalID: -9088952373934807646
+      spriteID: 43739aa0b67da0930800000000000000
+      internalID: 4110334464669333300
       vertices: []
       indices: 
       edges: []

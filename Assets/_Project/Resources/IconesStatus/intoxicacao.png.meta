@@ -3,7 +3,7 @@ guid: 5e6d3faf58724ca8ae5c273be2fe718e
 TextureImporter:
   internalIDToNameTable:
   - first:
-      213: 6397177394416960145
+      213: 4305445597308641846
     second: intoxicacao_0
   externalObjects: {}
   serializedVersion: 13
@@ -130,8 +130,8 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: -1
       bones: []
-      spriteID: 192c16f42f657c850800000000000000
-      internalID: 6397177394416960145
+      spriteID: 632e953a5f300cb30800000000000000
+      internalID: 4305445597308641846
       vertices: []
       indices: 
       edges: []

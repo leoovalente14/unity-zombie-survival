@@ -129,6 +129,7 @@ MonoBehaviour:
   _addedNetworkObject: {fileID: 1856207423426917495}
   _networkObjectCache: {fileID: 0}
   database: {fileID: 11400000, guid: 3283b85da431b8840b33e60ea1b90b8b, type: 2}
+  models: {fileID: 11400000, guid: 13ecab9bde0076840b00f61e3e27101d, type: 2}
   visual: {fileID: 6845029131119038455}
   bagColor: {r: 0.35, g: 0.25, b: 0.15, a: 1}
 --- !u!1 &8147205760593927264

@@ -3,7 +3,7 @@ guid: 4c8afd5f5f644366a3aac6eabfa49bdc
 TextureImporter:
   internalIDToNameTable:
   - first:
-      213: -5078211293167698768
+      213: 3028732332291817731
     second: ossoquebrado_0
   externalObjects: {}
   serializedVersion: 13
@@ -130,8 +130,8 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: -1
       bones: []
-      spriteID: 0bcbc500cb19689b0800000000000000
-      internalID: -5078211293167698768
+      spriteID: 3018ef16208380a20800000000000000
+      internalID: 3028732332291817731
       vertices: []
       indices: 
       edges: []

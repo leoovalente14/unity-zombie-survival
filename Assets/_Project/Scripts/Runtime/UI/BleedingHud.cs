@@ -6,7 +6,7 @@ using ZombieSurvival.Vitals;
 namespace ZombieSurvival.UI
 {
     /// <summary>
-    /// Avisos de sangramento no meio da tela (apresentação pura): feriu, estancou, bandagem suja, ferimento fechou.
+    /// Avisos de sangramento no meio da tela (apresentação pura): feriu, piorou, estancou, infeccionou.
     /// O ícone com a gravidade aparece na StatusHud (o PlayerBleeding informa por IStatusSource).
     /// </summary>
     public sealed class BleedingHud : MonoBehaviour
@@ -38,6 +38,8 @@ namespace ZombieSurvival.UI
             if (_noticeTimer <= 0f)
                 return;
             _noticeTimer -= Time.deltaTime;
+            if (PlayerVitals.Local != null && PlayerVitals.Local.IsDead)
+                _noticeTimer = 0f; // não fica na tela de morte
             if (_noticeTimer <= 0f)
                 _notice.text = string.Empty;
         }

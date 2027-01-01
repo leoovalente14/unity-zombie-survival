@@ -155,9 +155,12 @@ namespace ZombieSurvival.UI
             float inset = (SquareSize - IconSize) * 0.5f;
             slot.Icon = UiFactory.Image("Icone", root, new Vector2(left + inset, inset), new Vector2(IconSize, IconSize), Color.white);
             slot.Icon.preserveAspect = true;
-            slot.Name = UiFactory.Text("Nome", root, new Vector2(0f, SquareSize + 3f), new Vector2(SlotWidth, 16f), 13, TextAnchor.UpperCenter);
-            slot.Detail = UiFactory.Text("Detalhe", root, new Vector2(0f, SquareSize + 19f), new Vector2(SlotWidth, 15f), 12, TextAnchor.UpperCenter);
+            slot.Name = UiFactory.Text("Nome", root, new Vector2(0f, SquareSize + 3f), new Vector2(SlotWidth, 18f), 14, TextAnchor.UpperCenter);
+            slot.Detail = UiFactory.Text("Detalhe", root, new Vector2(0f, SquareSize + 20f), new Vector2(SlotWidth, 18f), 14, TextAnchor.UpperCenter);
             slot.Name.horizontalOverflow = slot.Detail.horizontalOverflow = HorizontalWrapMode.Overflow;
+            // Contorno escuro: o texto fica legível também em cima de chão ou parede clara.
+            slot.Name.gameObject.AddComponent<Outline>().effectColor = new Color(0f, 0f, 0f, 0.9f);
+            slot.Detail.gameObject.AddComponent<Outline>().effectColor = new Color(0f, 0f, 0f, 0.9f);
             return slot;
         }
 

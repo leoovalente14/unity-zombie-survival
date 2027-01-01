@@ -24,6 +24,8 @@ namespace ZombieSurvival.Interaction
     public sealed class WorldItem : NetworkBehaviour, IInteractable
     {
         [SerializeField] private ItemDatabase database;
+        [Tooltip("Modelos 3D por item. Item sem modelo aparece como cubo colorido.")]
+        [SerializeField] private ItemModelCatalog models;
         [Tooltip("Cubo que representa o item (ganha a cor e o tamanho do item).")]
         [SerializeField] private Transform visual;
         [SerializeField] private Color bagColor = new Color(0.35f, 0.25f, 0.15f);
@@ -37,12 +39,19 @@ namespace ZombieSurvival.Interaction
 
         private readonly List<ItemStackData> _stacks = new List<ItemStackData>();
         private string _bagName;
+        private Mesh _cubeMesh;
+        private Material _cubeMaterial;
 
         public string Prompt => _isBag.Value ? $"Pegar itens: {_label.Value}" : $"Pegar {_label.Value}";
         public IReadOnlyList<ItemStackData> ServerStacks => _stacks;
 
         private void Awake()
         {
+            if (visual != null)
+            {
+                _cubeMesh = visual.GetComponent<MeshFilter>().sharedMesh;
+                _cubeMaterial = visual.GetComponent<Renderer>().sharedMaterial;
+            }
             _visualItemId.OnChange += (_, _, _) => RefreshVisual();
             _isBag.OnChange += (_, _, _) => RefreshVisual();
         }
@@ -167,6 +176,32 @@ namespace ZombieSurvival.Interaction
             if (visual == null)
                 return;
 
+            ItemModelCatalog.Entry model = default;
+            bool hasModel = models != null && (_isBag.Value ? models.TryGetBag(out model) : models.TryGet(_visualItemId.Value, out model));
+            if (hasModel)
+                ShowModel(model);
+            else
+                ShowCube();
+        }
+
+        private void ShowModel(ItemModelCatalog.Entry model)
+        {
+            visual.localPosition = model.position;
+            visual.localRotation = model.rotation;
+            visual.localScale = model.scale;
+            visual.GetComponent<MeshFilter>().sharedMesh = model.mesh;
+            Renderer r = visual.GetComponent<Renderer>();
+            r.sharedMaterial = models.Material;
+            r.SetPropertyBlock(null);
+            FitCollider(model.size);
+        }
+
+        private void ShowCube()
+        {
+            visual.GetComponent<MeshFilter>().sharedMesh = _cubeMesh;
+            visual.GetComponent<Renderer>().sharedMaterial = _cubeMaterial;
+            visual.localRotation = Quaternion.identity;
+
             Color color = bagColor;
             Vector3 size = new Vector3(0.6f, 0.35f, 0.5f);
             if (!_isBag.Value)
@@ -191,6 +226,11 @@ namespace ZombieSurvival.Interaction
                 r.SetPropertyBlock(block);
             }
 
+            FitCollider(size);
+        }
+
+        private void FitCollider(Vector3 size)
+        {
             BoxCollider box = GetComponent<BoxCollider>();
             if (box != null)
             {

@@ -112,13 +112,7 @@ namespace ZombieSurvival.Persistence
                 data.infectionHold = d.InfectionHold;
             }
             if (_bleeding != null)
-            {
-                BleedingState b = _bleeding.ServerState;
-                data.bleeding = b.Bleeding;
-                data.bandaged = b.Bandaged;
-                data.bandageCleanLeft = b.CleanLeft;
-                data.woundHealLeft = b.HealLeft;
-            }
+                data.bleeding = _bleeding.ServerState;
             SaveSystem.Save(Slot, data);
             Saved?.Invoke();
         }
@@ -158,15 +152,7 @@ namespace ZombieSurvival.Persistence
             if (_disease != null)
                 _disease.ServerLoadState(new DiseaseState { Infection = data.infection, Poison = data.poison, InfectionHold = data.infectionHold });
             if (_bleeding != null)
-            {
-                _bleeding.ServerLoadState(new BleedingState
-                {
-                    Bleeding = data.bleeding,
-                    Bandaged = data.bandaged,
-                    CleanLeft = data.bandageCleanLeft,
-                    HealLeft = data.woundHealLeft,
-                });
-            }
+                _bleeding.ServerLoadState(data.bleeding);
             if (_motor != null)
                 _motor.ServerTeleport(data.position, data.yaw);
 

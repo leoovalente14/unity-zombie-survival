@@ -20,11 +20,16 @@ MonoBehaviour:
   height: 2
   weight: 0.8
   maxStack: 1
+  icon: {fileID: 21300000, guid: eff226259f10eba42a10de2b6058b2fd, type: 3}
   color: {r: 0.25, g: 0.35, b: 0.6, a: 1}
   shortName: JEANS
   food: 0
   water: 0
   heal: 0
+  cureInfection: 0
+  curePoison: 0
+  poisonChance: 0
+  poison: 0
   meleeDamage: 0
   meleeRange: 2
   meleeCooldown: 0.7
