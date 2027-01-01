@@ -15,14 +15,16 @@ namespace ZombieSurvival.UI
     /// </summary>
     public sealed class HotbarHud : MonoBehaviour
     {
-        private const float SlotSize = 62f;
+        private const float SlotSize = 80f;
+        /// <summary>Altura do meio dos ícones de vida e do item na mão (StatusHud, HeldItemHud): a hotbar fica na mesma linha.</summary>
+        private const float CenterLine = 65f;
         private const float Gap = 8f;
         private const float FlashSeconds = 0.25f;
 
         /// <summary>Item que acabou: o desenho fica apagado, esperando o jogador achar outro.</summary>
         public const float EmptyAlpha = 0.3f;
 
-        private static readonly Color BackColor = new Color(0.03f, 0.04f, 0.045f, 0.42f);
+        private static readonly Color BackColor = new Color(0.16f, 0.18f, 0.19f, 0.5f);
         private static readonly Color LineColor = new Color(1f, 1f, 1f, 0.22f);
 
         private sealed class Slot
@@ -45,7 +47,7 @@ namespace ZombieSurvival.UI
         public static HotbarHud Create(Transform canvas, int siblingIndex)
         {
             RectTransform rt = UiFactory.Rect("HUD_Hotbar", canvas, Vector2.zero, Vector2.zero);
-            UiFactory.Anchor(rt, new Vector2(0.5f, 0f), new Vector2(InventoryModel.MaxHotbarSlots * (SlotSize + Gap), SlotSize), new Vector2(0f, 24f));
+            UiFactory.Anchor(rt, new Vector2(0.5f, 0f), new Vector2(InventoryModel.MaxHotbarSlots * (SlotSize + Gap), SlotSize), new Vector2(0f, CenterLine - SlotSize * 0.5f));
             rt.SetSiblingIndex(siblingIndex);
             return rt.gameObject.AddComponent<HotbarHud>();
         }
@@ -76,11 +78,11 @@ namespace ZombieSurvival.UI
                 s.Outline = UiShapes.Outline("Contorno", s.Root, Vector2.zero, size, LineColor, 6);
                 s.Icon = UiFactory.Image("Icone", s.Root, Vector2.zero, size, Color.white);
                 s.Icon.preserveAspect = true;
-                UiFactory.Center(s.Icon.rectTransform, size - Vector2.one * 12f);
-                s.Name = UiFactory.Text("Nome", s.Root, new Vector2(3f, 20f), new Vector2(SlotSize - 6f, 24f), 10, TextAnchor.MiddleCenter);
-                s.Number = UiFactory.Text("Tecla", s.Root, new Vector2(6f, 3f), new Vector2(20f, 18f), 13, TextAnchor.UpperLeft);
+                UiFactory.Center(s.Icon.rectTransform, size - Vector2.one * 8f);
+                s.Name = UiFactory.Text("Nome", s.Root, new Vector2(3f, SlotSize * 0.5f - 12f), new Vector2(SlotSize - 6f, 24f), 12, TextAnchor.MiddleCenter);
+                s.Number = UiFactory.Text("Tecla", s.Root, new Vector2(6f, 3f), new Vector2(20f, 20f), 15, TextAnchor.UpperLeft);
                 s.Number.text = (i + 1).ToString();
-                s.Count = UiFactory.Text("Qtd", s.Root, new Vector2(0f, SlotSize - 21f), new Vector2(SlotSize - 6f, 18f), 14, TextAnchor.LowerRight);
+                s.Count = UiFactory.Text("Qtd", s.Root, new Vector2(0f, SlotSize - 23f), new Vector2(SlotSize - 6f, 20f), 16, TextAnchor.LowerRight);
                 _slots[i] = s;
             }
         }

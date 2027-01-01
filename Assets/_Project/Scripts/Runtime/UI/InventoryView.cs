@@ -36,7 +36,7 @@ namespace ZombieSurvival.UI
         private const float LootX = 1000f;
         private const float Pad = 24f;
         private const float SlotLabel = 26f; // faixa do nome embaixo dos espaços de roupa/mochila/mão
-        private const float HotbarSize = 62f;
+        private const float HotbarSize = 72f;
         private const float HotbarGap = 8f;
         private static readonly Vector2 WindowSize = new Vector2(LootX + LootW, Top + PanelH);
 
