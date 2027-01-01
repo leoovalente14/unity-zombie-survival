@@ -19,6 +19,7 @@ GameObject:
   - component: {fileID: 5076756837672790953}
   - component: {fileID: 2748525639441213187}
   - component: {fileID: 4733988632647450947}
+  - component: {fileID: 8868111089193940424}
   - component: {fileID: 557304597312358953}
   - component: {fileID: 5698556368522226731}
   - component: {fileID: 8548341334579248216}
@@ -283,6 +284,21 @@ MonoBehaviour:
   hitNoiseRadius: 8
   swingNoiseRadius: 3
   itemModels: {fileID: 11400000, guid: 13ecab9bde0076840b00f61e3e27101d, type: 2}
+--- !u!114 &8868111089193940424
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8283708606450225047}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d0ccaebfa3920f94c8c1f2d491e2a6db, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: ZombieSurvival.Runtime::ZombieSurvival.Firearms.PlayerFirearm
+  _componentIndexCache: 255
+  _addedNetworkObject: {fileID: 7565206567909539766}
+  _networkObjectCache: {fileID: 0}
 --- !u!114 &557304597312358953
 MonoBehaviour:
   m_ObjectHideFlags: 0

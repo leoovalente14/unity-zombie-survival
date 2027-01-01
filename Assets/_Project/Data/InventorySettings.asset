@@ -61,3 +61,8 @@ MonoBehaviour:
     count: 3
   - item: {fileID: 11400000, guid: 7845627e033ff8f4f8259281f45baf73, type: 2}
     count: 1
+  debugGunKit:
+  - item: {fileID: 11400000, guid: 17594eeb87cf7f545b0d02cf4d17b7ac, type: 2}
+    count: 1
+  - item: {fileID: 11400000, guid: c789ec3cbf42a9d419bc0dec713d4f1f, type: 2}
+    count: 90
