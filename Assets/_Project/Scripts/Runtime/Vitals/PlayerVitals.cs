@@ -172,8 +172,9 @@ namespace ZombieSurvival.Vitals
 
         private void OnHealthChanged(float prev, float next, bool asServer)
         {
-            // No host esta função roda duas vezes (lado servidor e lado cliente); avisa só uma vez.
-            if (asServer && IsClientInitialized)
+            // No host esta função roda duas vezes; vale a do servidor: na do cliente o FishNet já entrega
+            // prev igual ao valor novo, e a morte nunca seria percebida.
+            if (!asServer && IsServerInitialized)
                 return;
 
             if (prev > 0f && next <= 0f)
