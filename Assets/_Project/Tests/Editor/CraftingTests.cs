@@ -219,7 +219,7 @@ namespace ZombieSurvival.Tests
             // Desfazer o que se fabrica não pode dar lucro (gorro -> tecido -> gorro...).
             foreach (RecipeDefinition make in book.Recipes)
             {
-                foreach (RecipeDefinition undo in book.Recipes.Where(u => u.ingredients.Count == 1 && u.ingredients[0].item == make.output))
+                foreach (RecipeDefinition undo in book.Recipes.Where(u => u.ingredients.Count == 1 && u.ingredients[0].item == make.output && make.ingredients.Any(i => i.item == u.output)))
                 {
                     int cost = make.ingredients.Where(i => i.item == undo.output).Sum(i => i.count) * undo.ingredients[0].count;
                     Assert.Less(undo.outputCount * make.outputCount, cost, $"{make.id} e {undo.id} criam material do nada");
