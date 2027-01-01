@@ -20,8 +20,8 @@ namespace ZombieSurvival.Crafting
 
         /// <summary>(Dono) começou, parou ou passou para o próximo da fila.</summary>
         public event Action ProgressChanged;
-        /// <summary>(Dono) um item ficou pronto.</summary>
-        public event Action<RecipeDefinition> Crafted;
+        /// <summary>(Dono) um item ficou pronto. true = não coube e caiu no chão.</summary>
+        public event Action<RecipeDefinition, bool> Crafted;
         /// <summary>(Dono) o servidor recusou ou parou no meio.</summary>
         public event Action<CraftResult> Failed;
 
@@ -74,7 +74,7 @@ namespace ZombieSurvival.Crafting
             RecipeDefinition recipe = book != null ? book.Get(recipeId) : null;
             CraftResult check = _vitals != null && _vitals.IsDead
                 ? CraftResult.Morto
-                : CraftingLogic.Check(_inventory.ServerModel, recipe, _inventory.MaxWeight, _inventory.Database);
+                : CraftingLogic.Check(_inventory.ServerModel, recipe, _inventory.Database);
             if (check != CraftResult.Ok)
             {
                 TargetFailed(Owner, check);
@@ -102,7 +102,7 @@ namespace ZombieSurvival.Crafting
                 return;
 
             // O inventário pode ter mudado enquanto fabricava: confere tudo de novo.
-            CraftResult result = _inventory.ServerCraft(_serverRecipe);
+            CraftResult result = _inventory.ServerCraft(_serverRecipe, out bool dropped);
             if (result != CraftResult.Ok)
             {
                 TargetFailed(Owner, result);
@@ -110,7 +110,7 @@ namespace ZombieSurvival.Crafting
                 return;
             }
 
-            TargetCrafted(Owner, _serverRecipe.id);
+            TargetCrafted(Owner, _serverRecipe.id, dropped);
             _serverRemaining--;
             if (_serverRemaining > 0)
                 StartNext();
@@ -143,7 +143,7 @@ namespace ZombieSurvival.Crafting
         }
 
         [TargetRpc]
-        private void TargetCrafted(NetworkConnection conn, string recipeId) => Crafted?.Invoke(book.Get(recipeId));
+        private void TargetCrafted(NetworkConnection conn, string recipeId, bool dropped) => Crafted?.Invoke(book.Get(recipeId), dropped);
 
         [TargetRpc]
         private void TargetFailed(NetworkConnection conn, CraftResult result) => Failed?.Invoke(result);

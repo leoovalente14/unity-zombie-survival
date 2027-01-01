@@ -6,6 +6,7 @@ using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.TestTools;
 using ZombieSurvival.Crafting;
+using ZombieSurvival.Interaction;
 using ZombieSurvival.Items;
 using ZombieSurvival.Persistence;
 using ZombieSurvival.UI;
@@ -69,7 +70,8 @@ namespace ZombieSurvival.Tests
 
             int done = 0;
             CraftResult? failed = null;
-            crafting.Crafted += _ => done++;
+            bool fell = false;
+            crafting.Crafted += (_, dropped) => { done++; fell = dropped; };
             crafting.Failed += r => failed = r;
 
             // Fila de 2 bandagens sujas: gasta 4 tecidos.
@@ -110,6 +112,20 @@ namespace ZombieSurvival.Tests
             Assert.AreEqual(CraftResult.FaltaMaterial, failed);
             view.Select(crafting.Book.Get("faca"));
             yield return Photo("falta");
+
+            // Inventário cheio: fabrica do mesmo jeito e o resultado aparece no chão.
+            inv.ServerModel.Clear();
+            Give(inv, "tecido", 10);
+            while (Give(inv, "municao_556", 30)) { } // leve: enche a grade antes do peso
+            int before = Object.FindObjectsByType<WorldItem>(FindObjectsSortMode.None).Length;
+            view.Select(bandage);
+            crafting.RequestCraft(bandage, 1);
+            yield return Until(() => done == 4, 20f);
+            Assert.IsTrue(fell);
+            Assert.AreEqual(8, inv.ServerModel.CountOf(cloth));
+            Assert.AreEqual(0, inv.ServerModel.CountOf(Get(inv, "bandagem_suja")));
+            Assert.AreEqual(before + 1, Object.FindObjectsByType<WorldItem>(FindObjectsSortMode.None).Length);
+            yield return Photo("chao");
 
             // O inventário abre por cima e a tela de fabricar some.
             Object.FindAnyObjectByType<InventoryView>().Open();

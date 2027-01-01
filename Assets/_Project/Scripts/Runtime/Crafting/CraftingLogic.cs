@@ -12,8 +12,6 @@ namespace ZombieSurvival.Crafting
         ReceitaInvalida,
         FaltaMaterial,
         FaltaFerramenta,
-        SemEspaco,
-        PesadoDemais,
         Morto,
     }
 
@@ -31,7 +29,8 @@ namespace ZombieSurvival.Crafting
     }
 
     /// <summary>
-    /// Regras de fabricação em C# puro (testável). Ou tudo dá certo, ou nada muda no inventário.
+    /// Regras de fabricação em C# puro (testável). Se faltar algo, nada muda no inventário.
+    /// Sem espaço (ou peso) para o resultado, a receita é feita do mesmo jeito e quem chama põe a sobra no chão.
     /// Só gasta o que está guardado nos bolsos ou na mochila: nunca a roupa vestida nem a arma na mão.
     /// </summary>
     public static class CraftingLogic
@@ -79,7 +78,7 @@ namespace ZombieSurvival.Crafting
         }
 
         /// <summary>Dá para fabricar agora? Não muda nada.</summary>
-        public static CraftResult Check(InventoryModel model, RecipeDefinition recipe, float maxWeight, ItemDatabase database)
+        public static CraftResult Check(InventoryModel model, RecipeDefinition recipe, ItemDatabase database)
         {
             if (model == null || database == null || recipe == null || recipe.output == null || (recipe.washes == null && recipe.ingredients.Count == 0))
                 return CraftResult.ReceitaInvalida;
@@ -93,41 +92,25 @@ namespace ZombieSurvival.Crafting
                     return CraftResult.FaltaMaterial;
                 missing = CraftResult.FaltaFerramenta;
             }
-            if (missing != CraftResult.Ok)
-                return missing;
-
-            // Ensaia numa cópia: gastar os materiais pode abrir o espaço que o resultado precisa.
-            InventoryModel copy = new InventoryModel(model.Pockets.Width, model.Pockets.Height);
-            copy.Load(model.ToSnapshot(), database);
-            return Apply(copy, recipe, maxWeight);
+            return missing;
         }
 
-        /// <summary>Gasta os materiais e guarda o resultado. Se não der, o inventário fica como estava.</summary>
-        public static CraftResult TryCraft(InventoryModel model, RecipeDefinition recipe, float maxWeight, ItemDatabase database)
+        /// <summary>Gasta os materiais e guarda o resultado. Se faltar algo, o inventário fica como estava.</summary>
+        /// <param name="overflow">Unidades do resultado que não couberam (espaço ou peso): vão para o chão.</param>
+        public static CraftResult TryCraft(InventoryModel model, RecipeDefinition recipe, float maxWeight, ItemDatabase database, out int overflow)
         {
-            CraftResult result = Check(model, recipe, maxWeight, database);
-            return result == CraftResult.Ok ? Apply(model, recipe, maxWeight) : result;
-        }
+            overflow = 0;
+            CraftResult result = Check(model, recipe, database);
+            if (result != CraftResult.Ok)
+                return result;
 
-        /// <summary>Pode parar no meio se falhar: só use no inventário de verdade depois do ensaio.</summary>
-        private static CraftResult Apply(InventoryModel model, RecipeDefinition recipe, float maxWeight)
-        {
-            if (recipe.washes != null)
-            {
-                ItemInstance dirty = model.FindStored(recipe.washes);
-                return dirty != null && model.TryWash(dirty.Uid) == InventoryResult.Ok ? CraftResult.Ok : CraftResult.FaltaMaterial;
-            }
+            if (recipe.washes != null) // a pilha limpa fica no lugar da suja
+                return model.TryWash(model.FindStored(recipe.washes).Uid) == InventoryResult.Ok ? CraftResult.Ok : CraftResult.ReceitaInvalida;
 
-            float before = model.TotalWeight;
             foreach (RecipeDefinition.Ingredient i in recipe.ingredients)
-            {
-                if (!model.TryTakeStored(i.item, i.count))
-                    return CraftResult.FaltaMaterial;
-            }
-            float after = model.TotalWeight + recipe.output.weight * recipe.outputCount;
-            if (maxWeight > 0f && after > maxWeight + 0.0001f && after > before)
-                return CraftResult.PesadoDemais;
-            return model.TryAdd(recipe.output, recipe.outputCount) == recipe.outputCount ? CraftResult.Ok : CraftResult.SemEspaco;
+                model.TryTakeStored(i.item, i.count);
+            overflow = recipe.outputCount - model.TryAdd(recipe.output, recipe.outputCount, maxWeight);
+            return CraftResult.Ok;
         }
 
         public static string Describe(CraftResult result)
@@ -137,8 +120,6 @@ namespace ZombieSurvival.Crafting
                 case CraftResult.Ok: return "Pronto para fabricar";
                 case CraftResult.FaltaMaterial: return "Falta material";
                 case CraftResult.FaltaFerramenta: return "Falta a ferramenta";
-                case CraftResult.SemEspaco: return "Sem espaço para guardar o resultado";
-                case CraftResult.PesadoDemais: return "Peso máximo atingido";
                 case CraftResult.Morto: return "Você está morto";
                 default: return "Receita inválida";
             }

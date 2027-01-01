@@ -16,6 +16,7 @@ namespace ZombieSurvival.Tests
         private ItemDefinition _pano, _faca, _mochila, _gorro, _suja, _limpa, _alcool, _pedra;
         private ItemDatabase _db;
         private InventoryModel _inv;
+        private int _overflow;
 
         [SetUp]
         public void SetUp()
@@ -78,7 +79,7 @@ namespace ZombieSurvival.Tests
             return r;
         }
 
-        private CraftResult Craft(RecipeDefinition r, float maxWeight = 0f) => CraftingLogic.TryCraft(_inv, r, maxWeight, _db);
+        private CraftResult Craft(RecipeDefinition r, float maxWeight = 0f) => CraftingLogic.TryCraft(_inv, r, maxWeight, _db, out _overflow);
 
         [Test]
         public void GastaMateriaisEGuardaResultado()
@@ -112,13 +113,14 @@ namespace ZombieSurvival.Tests
         }
 
         [Test]
-        public void InventarioCheioNaoGastaMaterial()
+        public void SemEspacoFabricaEASobraVaiParaOChao()
         {
             _inv.TryAdd(_pano, 10);
             for (int i = 0; i < 5; i++)
                 _inv.TryAdd(_alcool, 3);
-            Assert.AreEqual(CraftResult.SemEspaco, Craft(Recipe(_suja, 1, null, (_pano, 2))), "a pilha de pano continua ocupando a célula");
-            Assert.AreEqual(10, _inv.CountOf(_pano));
+            Assert.AreEqual(CraftResult.Ok, Craft(Recipe(_suja, 2, null, (_pano, 2))));
+            Assert.AreEqual(2, _overflow);
+            Assert.AreEqual(8, _inv.CountOf(_pano));
             Assert.AreEqual(0, _inv.CountOf(_suja));
         }
 
@@ -129,16 +131,18 @@ namespace ZombieSurvival.Tests
             for (int i = 0; i < 5; i++)
                 _inv.TryAdd(_alcool, 3);
             Assert.AreEqual(CraftResult.Ok, Craft(Recipe(_suja, 1, null, (_pano, 2))));
+            Assert.AreEqual(0, _overflow);
             Assert.AreEqual(1, _inv.CountOf(_suja));
         }
 
         [Test]
-        public void PesoMaximoBarraMasDeixaFicarMaisLeve()
+        public void AcimaDoPesoMaximoVaiParaOChao()
         {
             _inv.TryAdd(_pano, 4);
-            Assert.AreEqual(CraftResult.PesadoDemais, Craft(Recipe(_pedra, 1, null, (_pano, 2)), 3f));
-            Assert.AreEqual(4, _inv.CountOf(_pano));
-            Assert.AreEqual(CraftResult.Ok, Craft(Recipe(_suja, 1, null, (_pano, 2)), 0.2f));
+            Assert.AreEqual(CraftResult.Ok, Craft(Recipe(_pedra, 1, null, (_pano, 2)), 3f));
+            Assert.AreEqual(1, _overflow);
+            Assert.AreEqual(2, _inv.CountOf(_pano));
+            Assert.AreEqual(0, _inv.CountOf(_pedra));
         }
 
         [Test]

@@ -121,7 +121,7 @@ recuo, espalhamento, barulho) ficam na ficha do item, em `Data/Items/rifle.asset
 
 - Cada receita é um arquivo em `Data/Recipes` (materiais, ferramenta, tempo, resultado), listado em `Data/RecipeBook.asset`.
 - Ferramenta é exigida, mas não é gasta. Roupa vestida e arma na mão nunca viram material.
-- `CraftingLogic` é C# puro: ensaia numa cópia do inventário antes, então ou dá tudo certo ou nada muda.
+- `CraftingLogic` é C# puro: se faltar algo, nada muda. Sem espaço ou peso, a receita é feita e a sobra cai no chão.
   `PlayerCrafting` liga à rede: o dono pede, o servidor conta o tempo e confere de novo no fim.
 - Álcool e produto de limpeza limpam uma pilha de bandagens sujas: pela receita, arrastando em cima ou com clique direito.
 - Cena `Teste_Crafting`.

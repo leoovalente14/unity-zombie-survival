@@ -120,7 +120,12 @@ namespace ZombieSurvival.UI
         }
 
         private void OnChanged() => _dirty = true;
-        private void OnCrafted(RecipeDefinition r) => ShowMessage($"Pronto: {(r.washes != null ? "bandagens limpas" : r.outputCount > 1 ? $"{r.output.displayName} x{r.outputCount}" : r.output.displayName)}", Green);
+        private void OnCrafted(RecipeDefinition r, bool dropped)
+        {
+            string what = r.washes != null ? "bandagens limpas" : r.outputCount > 1 ? $"{r.output.displayName} x{r.outputCount}" : r.output.displayName;
+            ShowMessage(dropped ? $"Pronto: {what}. Não coube tudo: caiu no chão" : $"Pronto: {what}", dropped ? InventoryView.Accent : Green);
+        }
+
         private void OnFailed(CraftResult r) => ShowMessage(CraftingLogic.Describe(r), Red);
 
         private void ShowMessage(string text, Color color)
@@ -295,7 +300,7 @@ namespace ZombieSurvival.UI
             DrawDetail(_selected);
         }
 
-        private CraftResult Check(RecipeDefinition r) => CraftingLogic.Check(_inventory.Model, r, _inventory.MaxWeight, _inventory.Database);
+        private CraftResult Check(RecipeDefinition r) => CraftingLogic.Check(_inventory.Model, r, _inventory.Database);
 
         private void DrawRow(Row row, float y)
         {

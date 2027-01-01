@@ -330,8 +330,11 @@ namespace ZombieSurvival.Items
         {
             int added = _server.TryAdd(def, count);
             if (added < count)
-                SpawnWorldItem(new List<ItemStackData> { new ItemStackData { ItemId = def.id, Count = count - added } }, false, DropPosition());
+                Drop(def, count - added);
         }
+
+        private void Drop(ItemDefinition def, int count) =>
+            SpawnWorldItem(new List<ItemStackData> { new ItemStackData { ItemId = def.id, Count = count } }, false, DropPosition());
 
         /// <summary>(Servidor) quanto as roupas vestidas esquentam, em °C.</summary>
         public float ServerClothingWarmth => _server != null ? _server.ClothingWarmth : 0f;
@@ -377,13 +380,20 @@ namespace ZombieSurvival.Items
         /// <summary>Arma na mão (servidor). Null = soco.</summary>
         public ItemDefinition ServerHeldWeapon => _server.HeldItem?.Definition;
 
-        /// <summary>Gasta os materiais e guarda o resultado de uma receita.</summary>
+        /// <summary>Gasta os materiais e guarda o resultado de uma receita. O que não couber cai no chão.</summary>
         [Server]
-        public CraftResult ServerCraft(RecipeDefinition recipe)
+        public CraftResult ServerCraft(RecipeDefinition recipe, out bool dropped)
         {
-            CraftResult r = IsDead ? CraftResult.Morto : CraftingLogic.TryCraft(_server, recipe, MaxWeight, database);
-            if (r == CraftResult.Ok)
-                Finish(InventoryResult.Ok);
+            dropped = false;
+            if (IsDead)
+                return CraftResult.Morto;
+            CraftResult r = CraftingLogic.TryCraft(_server, recipe, MaxWeight, database, out int overflow);
+            if (r != CraftResult.Ok)
+                return r;
+            dropped = overflow > 0;
+            if (dropped)
+                Drop(recipe.output, overflow);
+            Finish(InventoryResult.Ok);
             return r;
         }
 
