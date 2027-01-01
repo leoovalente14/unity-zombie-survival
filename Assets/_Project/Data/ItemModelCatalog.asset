@@ -29,6 +29,13 @@ MonoBehaviour:
     scale: {x: 1, y: 1, z: 1}
     uprightRotation: {x: 0, y: -0, z: -0, w: 1}
     size: {x: 0.076682, y: 0.26, z: 0.079841}
+  - itemId: alcool
+    mesh: {fileID: -8732876952398922066, guid: c0696e256aecf394e8cb1eea12c9225c, type: 3}
+    position: {x: -0, y: -0, z: -0.00032007694}
+    rotation: {x: 0, y: 0, z: 0, w: 1}
+    scale: {x: 1, y: 1, z: 1}
+    uprightRotation: {x: 0, y: -0, z: -0, w: 1}
+    size: {x: 0.072280295, y: 0.158, z: 0.076640144}
   - itemId: antibiotico
     mesh: {fileID: -5713951803130881584, guid: 6bc2cb47f7bfede4590d1ee4e3adbd5c, type: 3}
     position: {x: 0.018324241, y: -0, z: -0}
@@ -183,6 +190,13 @@ MonoBehaviour:
     scale: {x: 1, y: 1, z: 1}
     uprightRotation: {x: 0, y: -0, z: -0, w: 1}
     size: {x: 0.29107562, y: 0.14995055, z: 0.19870788}
+  - itemId: produto_limpeza
+    mesh: {fileID: 8755630630285299030, guid: 47c30721dff9fe24d9aa261e04926065, type: 3}
+    position: {x: -0.011500001, y: -0, z: -0.0022500008}
+    rotation: {x: 0, y: 0, z: 0, w: 1}
+    scale: {x: 1, y: 1, z: 1}
+    uprightRotation: {x: 0, y: -0, z: -0, w: 1}
+    size: {x: 0.117, y: 0.25, z: 0.0665}
   - itemId: rifle
     mesh: {fileID: 8102799565460619342, guid: 02aaeeceedf0c17499fd52d46e1022fd, type: 3}
     position: {x: -0.15399998, y: 0.033000007, z: -0.0058373213}
@@ -204,3 +218,10 @@ MonoBehaviour:
     scale: {x: 1, y: 1, z: 1}
     uprightRotation: {x: 0, y: -0, z: -0, w: 1}
     size: {x: 0.076084524, y: 0.08000004, z: 0.82699996}
+  - itemId: tecido
+    mesh: {fileID: -1410173674720216145, guid: d074658d9f0256846b4e9a73576835a4, type: 3}
+    position: {x: -0.0017258227, y: -0, z: -0.005397234}
+    rotation: {x: 0, y: 0, z: 0, w: 1}
+    scale: {x: 1, y: 1, z: 1}
+    uprightRotation: {x: 0, y: -0, z: -0, w: 1}
+    size: {x: 0.14507982, y: 0.048, z: 0.11983185}

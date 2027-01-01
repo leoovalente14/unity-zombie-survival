@@ -66,3 +66,22 @@ MonoBehaviour:
     count: 1
   - item: {fileID: 11400000, guid: c789ec3cbf42a9d419bc0dec713d4f1f, type: 2}
     count: 90
+  debugCraftingKit:
+  - item: {fileID: 11400000, guid: 5dc1cee8a35761f4cac495e1a6c67473, type: 2}
+    count: 1
+  - item: {fileID: 11400000, guid: b0eda9ca423696743b1407d0ce1d8f0f, type: 2}
+    count: 6
+  - item: {fileID: 11400000, guid: e434cbb511a5fb340b0437524dde644b, type: 2}
+    count: 3
+  - item: {fileID: 11400000, guid: 35056ff0e2893c64991f241b08c1aaf9, type: 2}
+    count: 1
+  - item: {fileID: 11400000, guid: b9d33b85db5ad3941a2c5e725c536df3, type: 2}
+    count: 1
+  - item: {fileID: 11400000, guid: 3d64f5e9a560f72428ffab40a19aae5d, type: 2}
+    count: 2
+  - item: {fileID: 11400000, guid: 232bfb56851ab6e46b16b073ba3c8b87, type: 2}
+    count: 1
+  - item: {fileID: 11400000, guid: 31d9646af9717a04aa106b45eae694cf, type: 2}
+    count: 1
+  - item: {fileID: 11400000, guid: 4489776bc7f52b34391d6a2343712ff4, type: 2}
+    count: 2
