@@ -33,6 +33,7 @@ MonoBehaviour:
   meleeDamage: 0
   meleeRange: 2
   meleeCooldown: 0.7
+  ammo: {fileID: 11400000, guid: c789ec3cbf42a9d419bc0dec713d4f1f, type: 2}
   backpackWidth: 0
   backpackHeight: 0
   clothingSlot: 0

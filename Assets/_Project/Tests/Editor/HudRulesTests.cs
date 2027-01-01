@@ -38,6 +38,15 @@ namespace ZombieSurvival.Tests
         }
 
         [Test]
+        public void Municao_ComESemPente()
+        {
+            Assert.AreEqual("sem munição", HudRules.AmmoText(false, 0, 0, null));
+            Assert.AreEqual("90 balas", HudRules.AmmoText(false, 0, 90, null));
+            Assert.AreEqual("30 / 90  ·  Auto", HudRules.AmmoText(true, 30, 90, "Auto"));
+            Assert.AreEqual("0 / 90", HudRules.AmmoText(true, 0, 90, null));
+        }
+
+        [Test]
         public void Tendencia_MedeAQuedaEEsquece()
         {
             TrendTracker trend = new TrendTracker();

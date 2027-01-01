@@ -29,6 +29,15 @@ namespace ZombieSurvival.UI
             return loss >= FastLoss ? 2 : loss >= SlowLoss ? 1 : 0;
         }
 
+        /// <summary>"30 / 90 · Auto" com pente; sem pente, só o que o jogador carrega: "90 balas".</summary>
+        public static string AmmoText(bool hasMagazine, int loaded, int carried, string fireMode)
+        {
+            if (!hasMagazine)
+                return carried == 0 ? "sem munição" : carried == 1 ? "1 bala" : $"{carried} balas";
+            string text = $"{loaded} / {carried}";
+            return string.IsNullOrEmpty(fireMode) ? text : $"{text}  ·  {fireMode}";
+        }
+
         /// <summary>Setas da temperatura: negativo = esfriando, positivo = esquentando. Só quando se afasta do normal.</summary>
         public static int TemperatureArrows(float body, float ratePerMinute, TemperatureSettings s)
         {

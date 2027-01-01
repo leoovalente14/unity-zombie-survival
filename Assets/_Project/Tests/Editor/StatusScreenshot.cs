@@ -7,6 +7,7 @@ using UnityEngine;
 using UnityEngine.TestTools;
 using ZombieSurvival.Bleeding;
 using ZombieSurvival.Diseases;
+using ZombieSurvival.Items;
 using ZombieSurvival.Persistence;
 using ZombieSurvival.Temperature;
 using ZombieSurvival.UI;
@@ -46,7 +47,13 @@ namespace ZombieSurvival.Tests
             canvas.worldCamera = cam;
             canvas.planeDistance = cam.nearClipPlane + 0.05f;
             vitals.ServerLoadState(new VitalsState { Health = 86f, Hunger = 72f, Thirst = 64f, RegenDelay = 60f });
+            PlayerInventory inv = vitals.GetComponent<PlayerInventory>();
+            inv.ServerModel.Clear();
+            inv.ServerAdd(inv.Database.Get("mochila_militar"), 1);
+            inv.ServerAdd(inv.Database.Get("municao_556"), 90);
+            Hold(inv, "rifle");
             yield return Photo(rt, "hud-normal");
+            Hold(inv, "taco");
 
             vitals.ServerLoadState(new VitalsState { Health = 34f, Hunger = 17f, Thirst = 48f, RegenDelay = 60f });
             vitals.GetComponent<PlayerDisease>().ServerLoadState(new DiseaseState { Infection = 42f });
@@ -68,6 +75,12 @@ namespace ZombieSurvival.Tests
                 foreach (string file in Directory.GetFiles(SaveSystem.Folder, prefix + "*"))
                     File.Delete(file);
             }
+        }
+
+        private static void Hold(PlayerInventory inv, string id)
+        {
+            inv.ServerAdd(inv.Database.Get(id), 1);
+            inv.RequestUse(inv.ServerModel.AllItems().Find(i => i.Definition.id == id).Uid);
         }
 
         private static IEnumerator Photo(RenderTexture rt, string name)

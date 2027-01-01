@@ -98,6 +98,10 @@ namespace ZombieSurvival.Items
         [Tooltip("Segundos entre golpes.")]
         [Min(0.1f)] public float meleeCooldown = 0.7f;
 
+        [Header("Arma de fogo (ainda não atira)")]
+        [Tooltip("Munição que a arma usa. Vazio = não é arma de fogo.")]
+        public ItemDefinition ammo;
+
         [Header("Mochila (0 = não é mochila)")]
         [Min(0)] public int backpackWidth;
         [Min(0)] public int backpackHeight;
