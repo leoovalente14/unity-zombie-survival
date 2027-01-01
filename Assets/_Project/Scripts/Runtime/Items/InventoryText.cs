@@ -27,6 +27,7 @@ namespace ZombieSurvival.Items
                 case InventoryResult.SemLimpeza: return "Precisa de álcool ou produto de limpeza";
                 case InventoryResult.SemEspacoParaArma: return "Sem espaço para guardar a arma da mão";
                 case InventoryResult.NaoVaiNaHotbar: return "Só armas, comida, bebida e remédios vão na hotbar";
+                case InventoryResult.NadaParaLimpar: return "Nada sujo para limpar";
                 default: return result.ToString();
             }
         }

@@ -5,6 +5,7 @@ using FishNet.Object;
 using FishNet.Object.Synchronizing;
 using UnityEngine;
 using ZombieSurvival.Bleeding;
+using ZombieSurvival.Crafting;
 using ZombieSurvival.Diseases;
 using ZombieSurvival.Interaction;
 using ZombieSurvival.Vitals;
@@ -179,6 +180,12 @@ namespace ZombieSurvival.Items
             {
                 // Clique direito: veste; se já está vestida, tira e guarda.
                 Finish(from == ContainerId.Clothing ? _server.TryUndress(uid) : _server.TryMove(uid, ContainerId.Clothing, (int)def.clothingSlot, 0, false));
+            }
+            else if (def.washesItems)
+            {
+                // Álcool, produto de limpeza: limpa a primeira pilha suja que achar.
+                ItemInstance dirty = _server.AllItems().Find(i => InventoryModel.CanWash(i.Definition, def));
+                Finish(dirty != null ? _server.TryWash(dirty.Uid, uid) : InventoryResult.NadaParaLimpar);
             }
             else
             {
@@ -369,6 +376,16 @@ namespace ZombieSurvival.Items
 
         /// <summary>Arma na mão (servidor). Null = soco.</summary>
         public ItemDefinition ServerHeldWeapon => _server.HeldItem?.Definition;
+
+        /// <summary>Gasta os materiais e guarda o resultado de uma receita.</summary>
+        [Server]
+        public CraftResult ServerCraft(RecipeDefinition recipe)
+        {
+            CraftResult r = IsDead ? CraftResult.Morto : CraftingLogic.TryCraft(_server, recipe, MaxWeight, database);
+            if (r == CraftResult.Ok)
+                Finish(InventoryResult.Ok);
+            return r;
+        }
 
         /// <summary>Recarrega a arma na mão com a munição guardada.</summary>
         [Server]

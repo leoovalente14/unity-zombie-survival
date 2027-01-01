@@ -40,15 +40,15 @@ namespace ZombieSurvival.UI
         private const float HotbarGap = 8f;
         private static readonly Vector2 WindowSize = new Vector2(LootX + LootW, Top + PanelH);
 
-        private static readonly Color GlassColor = new Color(0.045f, 0.055f, 0.06f, 0.78f);
-        private static readonly Color BorderColor = new Color(0.84f, 0.88f, 0.86f, 0.28f);
+        internal static readonly Color GlassColor = new Color(0.045f, 0.055f, 0.06f, 0.78f);
+        internal static readonly Color BorderColor = new Color(0.84f, 0.88f, 0.86f, 0.28f);
         private static readonly Color CellColor = new Color(0.03f, 0.04f, 0.045f, 0.42f);
-        private static readonly Color SlotColor = new Color(0.03f, 0.04f, 0.045f, 0.5f);
-        private static readonly Color LineColor = new Color(0.86f, 0.9f, 0.88f, 0.16f);
-        private static readonly Color Accent = new Color(0.95f, 0.71f, 0.2f);
+        internal static readonly Color SlotColor = new Color(0.03f, 0.04f, 0.045f, 0.5f);
+        internal static readonly Color LineColor = new Color(0.86f, 0.9f, 0.88f, 0.16f);
+        internal static readonly Color Accent = new Color(0.95f, 0.71f, 0.2f);
         private static readonly Color EquipColor = new Color(0.36f, 0.95f, 0.38f);
-        private static readonly Color DarkText = new Color(0.11f, 0.11f, 0.11f);
-        private static readonly Color SoftText = new Color(0.8f, 0.84f, 0.82f);
+        internal static readonly Color DarkText = new Color(0.11f, 0.11f, 0.11f);
+        internal static readonly Color SoftText = new Color(0.8f, 0.84f, 0.82f);
         private static readonly Color HiddenColor = new Color(0.27f, 0.3f, 0.31f, 0.85f);
         private static readonly Color SearchingColor = new Color(0.36f, 0.34f, 0.25f, 0.9f);
 
@@ -171,6 +171,8 @@ namespace ZombieSurvival.UI
 
         /// <summary>Abre pela aba Chão, igual ao Tab.</summary>
         public void Open() => SetOpen(true);
+
+        public void Close() => SetOpen(false);
 
         private void Awake()
         {
@@ -381,7 +383,7 @@ namespace ZombieSurvival.UI
 
             Text help = UiFactory.Text("Ajuda", _root.transform, Vector2.zero, Vector2.zero, 17, TextAnchor.MiddleCenter);
             UiFactory.Anchor(help.rectTransform, new Vector2(0.5f, 0f), new Vector2(1400f, 28f), new Vector2(0f, 30f));
-            help.text = "Arrastar: mover     |     R: girar     |     Ctrl + clique: passar para o outro lado     |     1 a 6: pôr na hotbar     |     Tab: fechar";
+            help.text = "Arrastar: mover     |     R: girar     |     Ctrl + clique: passar para o outro lado     |     1 a 6: pôr na hotbar     |     O: fabricar     |     Tab: fechar";
 
             // Acima dos painéis, ao lado das abas.
             _messageText = UiFactory.Text("Mensagem", _window, new Vector2(0f, 5f), new Vector2(InvX + PanelW, 34f), 22, TextAnchor.MiddleCenter, new Color(1f, 0.55f, 0.45f));

@@ -52,6 +52,9 @@ namespace ZombieSurvival.Items
         [Tooltip("Itens que G dá (Sistema 13): rifle e munição.")]
         public List<DebugKitEntry> debugGunKit = new List<DebugKitEntry>();
 
+        [Tooltip("Itens que P dá (Sistema 14): mochila e materiais de fabricação.")]
+        public List<DebugKitEntry> debugCraftingKit = new List<DebugKitEntry>();
+
         [System.Serializable]
         public struct DebugKitEntry
         {

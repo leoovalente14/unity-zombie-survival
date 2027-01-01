@@ -18,7 +18,7 @@ namespace ZombieSurvival.Debugging
     /// N pular para o próximo amanhecer/anoitecer | T tempo do dia acelerado | K kit de roupas (Sistema 10)
     /// J kit de doenças e remédios | Y mordida de teste, +25% de infecção (Sistema 11)
     /// U kit de bandagens | L ferimento de teste, +30% de sangramento (Sistema 12)
-    /// G rifle e 90 balas (Sistema 13)
+    /// G rifle e 90 balas (Sistema 13) | P materiais de fabricação (Sistema 14)
     /// Desligue em InventorySettings.allowDebugCommands.
     /// </summary>
     public sealed class PrototypeDebugCommands : NetworkBehaviour
@@ -42,6 +42,7 @@ namespace ZombieSurvival.Debugging
             GiveBleedingKit,
             TestWound,
             GiveGunKit,
+            GiveCraftingKit,
         }
 
         [SerializeField] private float testBiteInfection = 25f;
@@ -89,6 +90,7 @@ namespace ZombieSurvival.Debugging
                 if (kb.uKey.wasPressedThisFrame) ServerCommand(Command.GiveBleedingKit);
                 if (kb.lKey.wasPressedThisFrame) ServerCommand(Command.TestWound);
                 if (kb.gKey.wasPressedThisFrame) ServerCommand(Command.GiveGunKit);
+                if (kb.pKey.wasPressedThisFrame) ServerCommand(Command.GiveCraftingKit);
             }
         }
 
@@ -148,10 +150,11 @@ namespace ZombieSurvival.Debugging
                     }
                     break;
                 case Command.GiveGunKit:
-                    foreach (InventorySettings.DebugKitEntry e in s.debugGunKit)
+                case Command.GiveCraftingKit:
+                    foreach (InventorySettings.DebugKitEntry e in command == Command.GiveGunKit ? s.debugGunKit : s.debugCraftingKit)
                     {
-                        // A arma só vem uma vez; depois, só munição.
-                        if (e.item != null && !(e.item.IsWeapon && _inventory.ServerModel.CountOf(e.item) > 0))
+                        // A arma e a mochila só vêm uma vez; depois, só munição e materiais.
+                        if (e.item != null && !((e.item.IsWeapon || e.item.IsBackpack) && _inventory.ServerModel.CountOf(e.item) > 0))
                             Give(e.item, e.count);
                     }
                     break;
