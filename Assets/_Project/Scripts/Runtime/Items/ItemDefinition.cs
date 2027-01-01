@@ -24,6 +24,7 @@ namespace ZombieSurvival.Items
         Cabeca,
         Tronco,
         Pernas,
+        Cintura,
     }
 
     /// <summary>O item é uma bandagem? (Sangramento, Sistema 12.)</summary>
@@ -112,6 +113,10 @@ namespace ZombieSurvival.Items
         [Tooltip("Quanto a roupa esquenta, em °C de sensação térmica no frio (Sistema 10).")]
         [Min(0f)] public float warmth;
 
+        [Header("Hotbar")]
+        [Tooltip("Espaços a mais na hotbar enquanto a roupa ou a mochila está vestida (cinto, colete...).")]
+        [Min(0)] public int extraHotbarSlots;
+
         public bool IsClothing => clothingSlot != ClothingSlot.Nenhum;
         public bool IsConsumable => food > 0f || water > 0f || heal > 0f || cureInfection > 0f || curePoison > 0f || IsBandage || closesWound;
         public bool IsBandage => bandage != BandageKind.Nenhuma;
@@ -119,6 +124,8 @@ namespace ZombieSurvival.Items
         public bool IsMeleeWeapon => meleeDamage > 0f;
         /// <summary>Pode ir para a mão. Inclui armas de fogo, que ainda não atiram.</summary>
         public bool IsWeapon => IsMeleeWeapon || category == ItemCategory.Arma;
+        /// <summary>Pode ir na hotbar: tudo que se usa ou se segura.</summary>
+        public bool FitsHotbar => IsWeapon || IsConsumable;
         public bool IsStackable => maxStack > 1;
         public string Label => string.IsNullOrEmpty(shortName) ? displayName : shortName;
     }

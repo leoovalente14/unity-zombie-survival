@@ -47,6 +47,8 @@ namespace ZombieSurvival.Items
         SemLimpeza,
         /// <summary>A arma que está na mão não tem onde ser guardada.</summary>
         SemEspacoParaArma,
+        /// <summary>A hotbar só aceita o que se usa ou se segura.</summary>
+        NaoVaiNaHotbar,
     }
 
     /// <summary>Um item na "foto" do inventário que o servidor envia ao dono.</summary>
@@ -62,6 +64,15 @@ namespace ZombieSurvival.Items
         public bool Rotated;
     }
 
+    /// <summary>Um atalho da hotbar: aponta para um item, que continua guardado na mochila, nos bolsos ou na mão.</summary>
+    [System.Serializable]
+    public struct HotbarSlotData
+    {
+        /// <summary>Vazio = espaço livre.</summary>
+        public string ItemId;
+        public int Uid;
+    }
+
     /// <summary>"Foto" completa do inventário (servidor -> dono). No futuro, também é o que vai no salvamento.</summary>
     [System.Serializable]
     public struct InventorySnapshot
@@ -69,12 +80,15 @@ namespace ZombieSurvival.Items
         public InventoryItemData[] Items;
         /// <summary>Uid da arma na mão (0 = mãos livres).</summary>
         public int HeldUid;
+        /// <summary>Atalhos da hotbar (null em saves antigos).</summary>
+        public HotbarSlotData[] Hotbar;
     }
 
     /// <summary>
     /// Inventário do jogador em C# puro (sem rede, sem tela), fácil de testar:
     /// bolsos (grade fixa) + mochila vestida (a grade dela depende do modelo da mochila)
-    /// + roupas vestidas (1 por parte do corpo: cabeça, tronco, pernas) + arma na mão.
+    /// + roupas vestidas (1 por parte do corpo: cabeça, tronco, cintura, pernas) + arma na mão
+    /// + hotbar (atalhos para itens que estão nesses lugares).
     ///
     /// Regras:
     /// - Itens ocupam um retângulo de células e podem ser girados.
@@ -94,10 +108,11 @@ namespace ZombieSurvival.Items
         public int HeldUid => HeldItem?.Uid ?? 0;
 
         /// <summary>Partes do corpo que aceitam roupa (na ordem em que aparecem na tela).</summary>
-        public static readonly ClothingSlot[] ClothingSlots = { ClothingSlot.Cabeca, ClothingSlot.Tronco, ClothingSlot.Pernas };
+        public static readonly ClothingSlot[] ClothingSlots = { ClothingSlot.Cabeca, ClothingSlot.Tronco, ClothingSlot.Cintura, ClothingSlot.Pernas };
 
+        private const int ClothingArraySize = (int)ClothingSlot.Cintura + 1;
         // Índice = (int)ClothingSlot. O 0 (Nenhum) fica sempre vazio.
-        private readonly ItemInstance[] _clothing = new ItemInstance[4];
+        private readonly ItemInstance[] _clothing = new ItemInstance[ClothingArraySize];
         private int _nextUid = 1;
 
         public InventoryModel(int pocketsWidth, int pocketsHeight)
@@ -137,7 +152,7 @@ namespace ZombieSurvival.Items
             }
         }
 
-        private static bool IsValidSlot(ClothingSlot slot) => slot > ClothingSlot.Nenhum && (int)slot < 4;
+        private static bool IsValidSlot(ClothingSlot slot) => slot > ClothingSlot.Nenhum && (int)slot < ClothingArraySize;
 
         public InventoryGrid GetGrid(ContainerId container)
         {
@@ -220,6 +235,124 @@ namespace ZombieSurvival.Items
                 }
             }
             return total;
+        }
+
+        // ------------------------------------------------------------------ Hotbar
+
+        public const int BaseHotbarSlots = 3;
+        public const int MaxHotbarSlots = 6;
+
+        private struct HotbarLink
+        {
+            public ItemDefinition Definition; // null = espaço livre
+            public int Uid;
+        }
+
+        private readonly HotbarLink[] _hotbar = new HotbarLink[MaxHotbarSlots];
+
+        /// <summary>Espaços liberados agora: 3, mais os que as roupas e a mochila vestidas dão.</summary>
+        public int HotbarSlots
+        {
+            get
+            {
+                int slots = BaseHotbarSlots + (Backpack?.Definition.extraHotbarSlots ?? 0);
+                foreach (ItemInstance c in _clothing)
+                {
+                    if (c != null)
+                        slots += c.Definition.extraHotbarSlots;
+                }
+                return Mathf.Min(slots, MaxHotbarSlots);
+            }
+        }
+
+        /// <summary>O que foi posto neste espaço, mesmo que tenha acabado (null = livre ou bloqueado).</summary>
+        public ItemDefinition GetHotbarDefinition(int slot) =>
+            slot >= 0 && slot < HotbarSlots ? _hotbar[slot].Definition : null;
+
+        /// <summary>
+        /// O item que este espaço usa agora. Se aquele item acabou, vale outro igual que não esteja em outro espaço.
+        /// Null = espaço livre, bloqueado ou o jogador não tem mais nenhum.
+        /// </summary>
+        public ItemInstance GetHotbarItem(int slot)
+        {
+            ItemDefinition def = GetHotbarDefinition(slot);
+            if (def == null)
+                return null;
+            ItemInstance exact = ExactHotbarItem(slot);
+            if (exact != null)
+                return exact;
+
+            // Espaços anteriores também sem o item original escolhem primeiro.
+            int skip = 0;
+            for (int i = 0; i < slot; i++)
+            {
+                if (_hotbar[i].Definition == def && ExactHotbarItem(i) == null)
+                    skip++;
+            }
+            foreach (ItemInstance item in AllItems())
+            {
+                if (item.Definition == def && !IsExactInHotbar(item) && skip-- == 0)
+                    return item;
+            }
+            return null;
+        }
+
+        /// <summary>
+        /// Põe um item num espaço (uid 0 = esvaziar o espaço). O item não sai de onde está.
+        /// Se ele já estava em outro espaço, os dois trocam de lugar.
+        /// </summary>
+        public InventoryResult SetHotbar(int slot, int uid)
+        {
+            int slots = HotbarSlots;
+            if (slot < 0 || slot >= slots)
+                return InventoryResult.DestinoInvalido;
+            if (uid == 0)
+            {
+                _hotbar[slot] = default;
+                return InventoryResult.Ok;
+            }
+
+            ItemInstance item = Find(uid);
+            if (item == null)
+                return InventoryResult.ItemNaoEncontrado;
+            if (!item.Definition.FitsHotbar)
+                return InventoryResult.NaoVaiNaHotbar;
+
+            int from = -1;
+            for (int i = 0; i < slots && from < 0; i++)
+            {
+                if (GetHotbarItem(i) == item)
+                    from = i;
+            }
+            if (from >= 0)
+                _hotbar[from] = _hotbar[slot];
+            // Espaços bloqueados (sem o cinto) também soltam o item: ele só fica num lugar.
+            for (int i = slots; i < MaxHotbarSlots; i++)
+            {
+                if (_hotbar[i].Uid == uid)
+                    _hotbar[i] = default;
+            }
+            _hotbar[slot] = new HotbarLink { Definition = item.Definition, Uid = uid };
+            return InventoryResult.Ok;
+        }
+
+        private ItemInstance ExactHotbarItem(int slot)
+        {
+            if (_hotbar[slot].Definition == null)
+                return null;
+            ItemInstance item = Find(_hotbar[slot].Uid);
+            return item != null && item.Definition == _hotbar[slot].Definition ? item : null;
+        }
+
+        private bool IsExactInHotbar(ItemInstance item)
+        {
+            int slots = HotbarSlots;
+            for (int i = 0; i < slots; i++)
+            {
+                if (_hotbar[i].Definition == item.Definition && _hotbar[i].Uid == item.Uid)
+                    return true;
+            }
+            return false;
         }
 
         // ------------------------------------------------------------------ Ações
@@ -674,6 +807,7 @@ namespace ZombieSurvival.Items
             HeldItem = null;
             Backpack = null;
             System.Array.Clear(_clothing, 0, _clothing.Length);
+            System.Array.Clear(_hotbar, 0, _hotbar.Length);
             foreach (GridEntry e in new List<GridEntry>(Pockets.Entries))
                 Pockets.Remove(e.Item);
         }
@@ -699,7 +833,10 @@ namespace ZombieSurvival.Items
                 foreach (GridEntry e in BackpackGrid.Entries)
                     list.Add(ToData(e.Item, ContainerId.Backpack, e.X, e.Y, e.Rotated));
             }
-            return new InventorySnapshot { Items = list.ToArray(), HeldUid = HeldUid };
+            HotbarSlotData[] hotbar = new HotbarSlotData[MaxHotbarSlots];
+            for (int i = 0; i < hotbar.Length; i++)
+                hotbar[i] = new HotbarSlotData { ItemId = _hotbar[i].Definition != null ? _hotbar[i].Definition.id : string.Empty, Uid = _hotbar[i].Uid };
+            return new InventorySnapshot { Items = list.ToArray(), HeldUid = HeldUid, Hotbar = hotbar };
         }
 
         /// <summary>Recria o inventário a partir de uma foto (o cliente faz isso ao receber do servidor).</summary>
@@ -745,6 +882,13 @@ namespace ZombieSurvival.Items
             // Saves antigos: a arma na mão ainda estava guardada na grade.
             if (HeldItem == null && snapshot.HeldUid != 0)
                 ToggleHold(snapshot.HeldUid);
+
+            for (int i = 0; snapshot.Hotbar != null && database != null && i < Mathf.Min(snapshot.Hotbar.Length, MaxHotbarSlots); i++)
+            {
+                HotbarSlotData h = snapshot.Hotbar[i];
+                if (!string.IsNullOrEmpty(h.ItemId))
+                    _hotbar[i] = new HotbarLink { Definition = database.Get(h.ItemId), Uid = h.Uid };
+            }
         }
 
         // ------------------------------------------------------------------ Interno

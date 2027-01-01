@@ -91,6 +91,10 @@ namespace ZombieSurvival.Items
         public void RequestDrop(int uid) => ServerDrop(uid);
         /// <summary>Botão Organizar: junta pilhas e arruma bolsos e mochila.</summary>
         public void RequestSort() => ServerSort();
+        /// <summary>Põe um item num espaço da hotbar (uid 0 = esvaziar o espaço).</summary>
+        public void RequestSetHotbar(int slot, int uid) => ServerSetHotbar((byte)slot, uid);
+        /// <summary>Teclas 1 a 6: usa o item daquele espaço, igual ao clique direito.</summary>
+        public void RequestUseHotbar(int slot) => ServerUseHotbar((byte)slot);
 
         [ServerRpc]
         private void ServerMove(int uid, ContainerId target, byte x, byte y, bool rotated)
@@ -113,7 +117,22 @@ namespace ZombieSurvival.Items
         }
 
         [ServerRpc]
-        private void ServerUse(int uid)
+        private void ServerSetHotbar(byte slot, int uid)
+        {
+            Finish(IsDead ? InventoryResult.Morto : _server.SetHotbar(slot, uid));
+        }
+
+        [ServerRpc]
+        private void ServerUseHotbar(byte slot)
+        {
+            ItemInstance item = _server.GetHotbarItem(slot);
+            Use(item != null ? item.Uid : 0);
+        }
+
+        [ServerRpc]
+        private void ServerUse(int uid) => Use(uid);
+
+        private void Use(int uid)
         {
             if (IsDead)
             {

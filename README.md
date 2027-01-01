@@ -115,6 +115,8 @@ ScriptableObjects (`Data/Items`, `Data/Loot`, `Data/Zombies`, `Data/InventorySet
 | Tecla | Efeito |
 |---|---|
 | Tab / I | abrir/fechar inventário |
+| 1 a 6 | usar o item da hotbar; no inventário, com o mouse num item, põe ele naquele espaço |
+| K | kit de roupas (inclui o cinto de teste, que libera os espaços 4 a 6 da hotbar) |
 | F6 / F7 / F8 / F9 | kit de itens / próxima mochila / sucata pesada / esvaziar |
 | E | pegar item na mira |
 | Clique esquerdo | golpe |

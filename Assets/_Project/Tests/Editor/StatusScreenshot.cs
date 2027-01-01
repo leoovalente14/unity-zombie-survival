@@ -52,8 +52,17 @@ namespace ZombieSurvival.Tests
             inv.ServerAdd(inv.Database.Get("mochila_militar"), 1);
             inv.ServerAdd(inv.Database.Get("municao_556"), 90);
             Hold(inv, "rifle");
+            inv.ServerAdd(inv.Database.Get("bandagem"), 3);
+            SetHotbar(inv, 0, "rifle");
+            SetHotbar(inv, 1, "bandagem");
             yield return Photo(rt, "hud-normal");
             Hold(inv, "taco");
+            foreach (string id in new[] { "cinto", "garrafa_agua", "machado", "kit_medico" })
+                inv.ServerAdd(inv.Database.Get(id), 1);
+            SetHotbar(inv, 2, "taco");
+            SetHotbar(inv, 3, "garrafa_agua");
+            SetHotbar(inv, 4, "machado");
+            SetHotbar(inv, 5, "kit_medico");
 
             vitals.ServerLoadState(new VitalsState { Health = 34f, Hunger = 17f, Thirst = 48f, RegenDelay = 60f });
             vitals.GetComponent<PlayerDisease>().ServerLoadState(new DiseaseState { Infection = 42f });
@@ -76,6 +85,9 @@ namespace ZombieSurvival.Tests
                     File.Delete(file);
             }
         }
+
+        private static void SetHotbar(PlayerInventory inv, int slot, string id) =>
+            inv.RequestSetHotbar(slot, inv.ServerModel.AllItems().Find(i => i.Definition.id == id).Uid);
 
         private static void Hold(PlayerInventory inv, string id)
         {
