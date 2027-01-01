@@ -20,6 +20,7 @@ MonoBehaviour:
   height: 1
   weight: 0.05
   maxStack: 4
+  icon: {fileID: 21300000, guid: 05fe0b3f3b18f1f4faed5b3a40a53ee7, type: 3}
   color: {r: 0.2, g: 0.2, b: 0.22, a: 1}
   shortName: "CARV\xC3O"
   food: 0

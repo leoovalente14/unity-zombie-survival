@@ -20,11 +20,16 @@ MonoBehaviour:
   height: 2
   weight: 1.2
   maxStack: 1
+  icon: {fileID: 21300000, guid: 694a7bf752b74a84ca4f29b9df6b71f6, type: 3}
   color: {r: 0.35, g: 0.4, b: 0.5, a: 1}
   shortName: JAQUETA
   food: 0
   water: 0
   heal: 0
+  cureInfection: 0
+  curePoison: 0
+  poisonChance: 0
+  poison: 0
   meleeDamage: 0
   meleeRange: 2
   meleeCooldown: 0.7

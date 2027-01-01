@@ -20,6 +20,7 @@ MonoBehaviour:
   height: 1
   weight: 0.05
   maxStack: 4
+  icon: {fileID: 21300000, guid: c65e676e77a8e5044b9841031898d34f, type: 3}
   color: {r: 0.95, g: 0.95, b: 0.95, a: 1}
   shortName: "ANTIBI\xD3T."
   food: 0
