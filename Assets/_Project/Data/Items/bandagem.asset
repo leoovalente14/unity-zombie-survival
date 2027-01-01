@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: ZombieSurvival.Runtime::ZombieSurvival.Items.ItemDefinition
   id: bandagem
   displayName: Bandagem
-  description: Cura um pouco.
+  description: Estanca sangramentos.
   category: 3
   width: 1
   height: 1
@@ -30,6 +30,10 @@ MonoBehaviour:
   curePoison: 0
   poisonChance: 0
   poison: 0
+  bandage: 1
+  closesWound: 0
+  washedItem: {fileID: 0}
+  washesItems: 0
   meleeDamage: 0
   meleeRange: 2
   meleeCooldown: 0.7

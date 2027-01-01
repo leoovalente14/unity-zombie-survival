@@ -1,4 +1,5 @@
 using FishNet.Object;
+using ZombieSurvival.Bleeding;
 using ZombieSurvival.Diseases;
 using UnityEngine;
 using ZombieSurvival.Items;
@@ -9,7 +10,7 @@ using ZombieSurvival.Vitals;
 namespace ZombieSurvival.Persistence
 {
     /// <summary>
-    /// Salva e carrega o jogador (posição, vida/fome/sede, temperatura, doenças, inventário, tempo vivo). Só no servidor.
+    /// Salva e carrega o jogador (posição, vida/fome/sede, temperatura, doenças, sangramento, inventário, tempo vivo). Só no servidor.
     /// Salva sozinho a cada autosaveSeconds, ao renascer e ao fechar o jogo.
     /// Um save por cena por enquanto (cada cena de teste tem o seu).
     /// </summary>
@@ -26,6 +27,7 @@ namespace ZombieSurvival.Persistence
         private PlayerLife _life;
         private PlayerTemperature _temperature;
         private PlayerDisease _disease;
+        private PlayerBleeding _bleeding;
         private float _timer;
         private bool _loaded;
 
@@ -37,6 +39,7 @@ namespace ZombieSurvival.Persistence
             _life = GetComponent<PlayerLife>();
             _temperature = GetComponent<PlayerTemperature>();
             _disease = GetComponent<PlayerDisease>();
+            _bleeding = GetComponent<PlayerBleeding>();
         }
 
         /// <summary>Nome do arquivo. No multiplayer de verdade vai usar a conta do jogador.</summary>
@@ -108,6 +111,8 @@ namespace ZombieSurvival.Persistence
                 data.poison = d.Poison;
                 data.infectionHold = d.InfectionHold;
             }
+            if (_bleeding != null)
+                data.bleeding = _bleeding.ServerState;
             SaveSystem.Save(Slot, data);
             Saved?.Invoke();
         }
@@ -146,6 +151,8 @@ namespace ZombieSurvival.Persistence
             }
             if (_disease != null)
                 _disease.ServerLoadState(new DiseaseState { Infection = data.infection, Poison = data.poison, InfectionHold = data.infectionHold });
+            if (_bleeding != null)
+                _bleeding.ServerLoadState(data.bleeding);
             if (_motor != null)
                 _motor.ServerTeleport(data.position, data.yaw);
 

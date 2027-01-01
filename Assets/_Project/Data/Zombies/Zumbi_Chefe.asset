@@ -27,6 +27,8 @@ MonoBehaviour:
   attackRange: 2.4
   attackDamage: 30
   attackCooldown: 2
+  bleedingChance: 0.8
+  bleedingAmount: 60
   loseTargetSeconds: 4
   searchSeconds: 5
   wanderRadius: 8

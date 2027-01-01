@@ -39,6 +39,10 @@ namespace ZombieSurvival.Items
         LootNaoAceita,
         /// <summary>O item não é roupa, ou é de outra parte do corpo.</summary>
         NaoERoupa,
+        /// <summary>Bandagem sem ferimento para cobrir.</summary>
+        SemFerimento,
+        /// <summary>Falta um item de limpeza (álcool, produto de limpeza).</summary>
+        SemLimpeza,
     }
 
     /// <summary>Um item na "foto" do inventário que o servidor envia ao dono.</summary>
@@ -486,6 +490,8 @@ namespace ZombieSurvival.Items
             ItemInstance target = Find(targetUid);
             if (source == null || target == null)
                 return InventoryResult.ItemNaoEncontrado;
+            if (CanWash(source.Definition, target.Definition))
+                return TryWash(source.Uid, target.Uid);
             if (source.Definition != target.Definition || !source.Definition.IsStackable)
                 return InventoryResult.NaoEmpilha;
 
@@ -499,6 +505,38 @@ namespace ZombieSurvival.Items
             if (source.Count <= 0)
                 RemoveFromContainer(source, from);
             return InventoryResult.Ok;
+        }
+
+        /// <summary>Este item sujo pode ser limpo com este outro? (Ex.: bandagem suja com álcool.)</summary>
+        public static bool CanWash(ItemDefinition dirty, ItemDefinition washer) =>
+            dirty != null && washer != null && dirty.washedItem != null && washer.washesItems;
+
+        /// <summary>
+        /// Limpa a pilha inteira e gasta 1 unidade do item de limpeza. Sem washerUid, usa o primeiro que achar.
+        /// </summary>
+        public InventoryResult TryWash(int dirtyUid, int washerUid = 0)
+        {
+            ItemInstance dirty = Find(dirtyUid, out ContainerId dirtyFrom);
+            if (dirty == null)
+                return InventoryResult.ItemNaoEncontrado;
+            ItemInstance washer = washerUid != 0 ? Find(washerUid) : AllItems().Find(i => i.Definition.washesItems);
+            if (washer == null || !CanWash(dirty.Definition, washer.Definition))
+                return InventoryResult.SemLimpeza;
+
+            InventoryGrid grid = GetGrid(dirtyFrom);
+            if (grid == null || !grid.TryGetEntry(dirty, out GridEntry entry))
+                return InventoryResult.DestinoInvalido;
+
+            // A limpa fica no mesmo lugar da suja.
+            ItemInstance clean = new ItemInstance(_nextUid, dirty.Definition.washedItem, dirty.Count);
+            grid.Remove(dirty);
+            if (!grid.TryPlace(clean, entry.X, entry.Y, entry.Rotated))
+            {
+                grid.TryPlace(dirty, entry.X, entry.Y, entry.Rotated);
+                return InventoryResult.SemEspaco;
+            }
+            _nextUid++;
+            return TryTakeCount(washer.Uid, 1);
         }
 
         /// <summary>Gasta 1 unidade de um consumível. Quem chama aplica o efeito (comer/beber/curar).</summary>

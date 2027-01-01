@@ -30,6 +30,10 @@ MonoBehaviour:
   curePoison: 0
   poisonChance: 0
   poison: 0
+  bandage: 0
+  closesWound: 0
+  washedItem: {fileID: 0}
+  washesItems: 0
   meleeDamage: 0
   meleeRange: 2
   meleeCooldown: 0.7

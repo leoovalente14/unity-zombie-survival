@@ -46,6 +46,9 @@ namespace ZombieSurvival.Items
         [Tooltip("Itens que J dá (Sistema 11): comida estragada, água suja e remédios.")]
         public List<ItemDefinition> debugDiseaseKit = new List<ItemDefinition>();
 
+        [Tooltip("Itens que U dá (Sistema 12): bandagens limpas e sujas e kit médico.")]
+        public List<DebugKitEntry> debugBleedingKit = new List<DebugKitEntry>();
+
         [System.Serializable]
         public struct DebugKitEntry
         {

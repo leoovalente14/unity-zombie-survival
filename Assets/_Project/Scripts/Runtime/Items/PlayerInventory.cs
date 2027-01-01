@@ -4,6 +4,7 @@ using FishNet.Connection;
 using FishNet.Object;
 using FishNet.Object.Synchronizing;
 using UnityEngine;
+using ZombieSurvival.Bleeding;
 using ZombieSurvival.Diseases;
 using ZombieSurvival.Interaction;
 using ZombieSurvival.Vitals;
@@ -38,6 +39,7 @@ namespace ZombieSurvival.Items
         private InventoryModel _client;
         private PlayerVitals _vitals;
         private PlayerDisease _disease;
+        private PlayerBleeding _bleeding;
 
         public InventorySettings Settings => settings;
         public ItemDatabase Database => database;
@@ -56,6 +58,7 @@ namespace ZombieSurvival.Items
             _client = new InventoryModel(w, h);
             _vitals = GetComponent<PlayerVitals>();
             _disease = GetComponent<PlayerDisease>();
+            _bleeding = GetComponent<PlayerBleeding>();
         }
 
         public override void OnStartClient()
@@ -126,7 +129,11 @@ namespace ZombieSurvival.Items
             }
 
             ItemDefinition def = item.Definition;
-            if (def.IsConsumable)
+            if (def.IsBandage)
+            {
+                UseBandage(item);
+            }
+            else if (def.IsConsumable)
             {
                 InventoryResult r = _server.TryConsume(uid, out _);
                 if (r == InventoryResult.Ok && _vitals != null)
@@ -137,6 +144,8 @@ namespace ZombieSurvival.Items
                 }
                 if (r == InventoryResult.Ok && _disease != null)
                     _disease.ServerConsume(def);
+                if (r == InventoryResult.Ok && def.closesWound && _bleeding != null)
+                    _bleeding.ServerCloseWound();
                 Finish(r);
             }
             else if (def.IsWeapon)
@@ -156,6 +165,29 @@ namespace ZombieSurvival.Items
             {
                 Finish(InventoryResult.NaoConsumivel);
             }
+        }
+
+        /// <summary>
+        /// Sangrando: a bandagem estanca e é gasta (a suja pode infeccionar).
+        /// Sem sangrar, a suja é limpa com um item de limpeza, se houver.
+        /// </summary>
+        private void UseBandage(ItemInstance item)
+        {
+            ItemDefinition def = item.Definition;
+            if (_bleeding == null || !_bleeding.ServerIsBleeding)
+            {
+                Finish(def.washedItem != null ? _server.TryWash(item.Uid) : InventoryResult.SemFerimento);
+                return;
+            }
+
+            InventoryResult r = _server.TryConsume(item.Uid, out _);
+            if (r == InventoryResult.Ok)
+            {
+                if (def.heal > 0f && _vitals != null)
+                    _vitals.Heal(def.heal);
+                _bleeding.ServerBandage(def.bandage == BandageKind.Limpa);
+            }
+            Finish(r);
         }
 
         [ServerRpc]

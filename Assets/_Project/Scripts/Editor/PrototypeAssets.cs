@@ -5,6 +5,7 @@ using FishNet.Object;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.AI;
+using ZombieSurvival.Bleeding;
 using ZombieSurvival.Interaction;
 using ZombieSurvival.Items;
 using ZombieSurvival.Loot;
@@ -30,6 +31,7 @@ namespace ZombieSurvival.EditorTools
         {
             public ItemDatabase Database;
             public InventorySettings InventorySettings;
+            public BleedingSettings BleedingSettings;
             public ItemModelCatalog ItemModels;
             public WorldItem WorldItemPrefab;
             public LootContainer ArmarioPrefab;
@@ -110,6 +112,11 @@ namespace ZombieSurvival.EditorTools
             Item("carvao_ativado", "Carvão ativado", "CARVÃO", ItemCategory.Medico, 1, 1, 0.05f, 4, new Color(0.2f, 0.2f, 0.22f),
                 "Trata a intoxicação.", d => d.curePoison = 60f);
 
+            // Sangramento (Sistema 12): bandagens são achadas limpas ou sujas; a suja pode infeccionar.
+            Item("bandagem_suja", "Bandagem suja", "B. SUJA", ItemCategory.Medico, 1, 1, 0.1f, 5, new Color(0.5f, 0.42f, 0.32f),
+                "Estanca, mas pode infeccionar. Limpe antes de usar.");
+            SetUpBleedingItems(items);
+            r.BleedingSettings = GetOrCreateAsset<BleedingSettings>(DataFolder + "/BleedingSettings.asset");
             r.Database = GetOrCreateAsset<ItemDatabase>(DataFolder + "/ItemDatabase.asset");
             List<ItemDefinition> all = new List<ItemDefinition>(r.Database.Items);
             foreach (ItemDefinition d in items.Values)
@@ -151,6 +158,13 @@ namespace ZombieSurvival.EditorTools
                 EditorUtility.SetDirty(r.InventorySettings);
             }
 
+            if (r.InventorySettings.debugBleedingKit == null || r.InventorySettings.debugBleedingKit.Count == 0)
+            {
+                r.InventorySettings.debugBleedingKit = new List<InventorySettings.DebugKitEntry>
+                    { Kit(items["bandagem"], 2), Kit(items["bandagem_suja"], 3), Kit(items["kit_medico"], 1) };
+                EditorUtility.SetDirty(r.InventorySettings);
+            }
+
             // ---------------------------------------------------------- Loot
             r.LootCidade = GetOrCreateLoot("Loot_Cidade", new[]
             {
@@ -163,6 +177,7 @@ namespace ZombieSurvival.EditorTools
                 Entry(items["casaco_inverno"], 0.7f, 1, 1), Entry(items["calca_termica"], 0.7f, 1, 1));
             AddMissing(r.LootCidade, Entry(items["comida_estragada"], 3f, 1, 1), Entry(items["agua_suja"], 2.5f, 1, 1),
                 Entry(items["carvao_ativado"], 0.8f, 1, 2), Entry(items["antibiotico"], 0.5f, 1, 1));
+            AddMissing(r.LootCidade, Entry(items["bandagem_suja"], 2f, 1, 2));
             r.LootRoupas = GetOrCreateLoot("Loot_Roupas", new[]
             {
                 Entry(items["gorro"], 2, 1, 1), Entry(items["jaqueta"], 2, 1, 1), Entry(items["casaco_inverno"], 1, 1, 1),
@@ -206,6 +221,8 @@ namespace ZombieSurvival.EditorTools
                 z.hearingMultiplier = 1.3f;
                 z.infectionChance = 0.25f;
                 z.infectionAmount = 15f;
+                z.bleedingChance = 0.4f;
+                z.bleedingAmount = 20f;
             });
             ZombieDefinition chefe = GetOrCreateZombie("Zumbi_Chefe", z =>
             {
@@ -222,6 +239,8 @@ namespace ZombieSurvival.EditorTools
                 z.sightRange = 22f;
                 z.infectionChance = 0.6f;
                 z.infectionAmount = 35f;
+                z.bleedingChance = 0.8f;
+                z.bleedingAmount = 60f;
             });
 
             // ---------------------------------------------------------- Prefabs
@@ -274,6 +293,26 @@ namespace ZombieSurvival.EditorTools
             init(def);
             EditorUtility.SetDirty(def);
             return def;
+        }
+
+        /// <summary>
+        /// Liga as propriedades do Sistema 12 também nos itens que já existiam. Só mexe no que nunca foi configurado,
+        /// para não desfazer ajustes feitos no Inspector.
+        /// </summary>
+        private static void SetUpBleedingItems(Dictionary<string, ItemDefinition> items)
+        {
+            ItemDefinition clean = items["bandagem"], dirty = items["bandagem_suja"], kit = items["kit_medico"];
+            if (dirty.bandage != BandageKind.Nenhuma)
+                return;
+
+            clean.bandage = BandageKind.Limpa;
+            clean.description = "Estanca sangramentos.";
+            dirty.bandage = BandageKind.Suja;
+            dirty.washedItem = clean;
+            kit.closesWound = true;
+            kit.description = "Cura bastante e estanca sangramentos.";
+            foreach (ItemDefinition d in new[] { clean, dirty, kit })
+                EditorUtility.SetDirty(d);
         }
 
         private static LootTable GetOrCreateLoot(string name, LootTable.Entry[] entries)
