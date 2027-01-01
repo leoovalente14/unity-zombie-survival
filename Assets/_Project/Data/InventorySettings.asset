@@ -48,6 +48,7 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 4489776bc7f52b34391d6a2343712ff4, type: 2}
   - {fileID: 11400000, guid: 2b3b2c663ab8fea44b2c15c752dbcf6e, type: 2}
   - {fileID: 11400000, guid: a54a9ebaef8b19640a74431bb930792b, type: 2}
+  - {fileID: 11400000, guid: 63382d3bfcc94d2681a3cf4c72a96995, type: 2}
   debugDiseaseKit:
   - {fileID: 11400000, guid: 29a2540e98972bf4c84ee8db3874b00c, type: 2}
   - {fileID: 11400000, guid: c1e5090dff5574242b3351b985c81793, type: 2}

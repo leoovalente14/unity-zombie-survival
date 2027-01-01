@@ -380,6 +380,121 @@ namespace ZombieSurvival.Tests
             Assert.AreEqual(0, CountDuplicateUids(copy));
         }
 
+        // ------------------------------------------------------------------ Hotbar
+
+        [Test]
+        public void HotbarApontaParaOItemSemTirarDoLugar()
+        {
+            InventoryModel inv = new InventoryModel(6, 4);
+            inv.TryAdd(_machado, 1);
+            inv.TryAdd(_pedra, 1);
+            int machado = inv.Pockets.Entries[0].Item.Uid, pedra = inv.Pockets.Entries[1].Item.Uid;
+
+            Assert.AreEqual(InventoryResult.Ok, inv.SetHotbar(0, machado));
+            Assert.IsNotNull(inv.Find(machado, out ContainerId where));
+            Assert.AreEqual(ContainerId.Pockets, where);
+            inv.ToggleHold(machado);
+            Assert.AreEqual(machado, inv.GetHotbarItem(0).Uid, "continua valendo com a arma na mão");
+
+            Assert.AreEqual(InventoryResult.NaoVaiNaHotbar, inv.SetHotbar(1, pedra));
+            Assert.AreEqual(InventoryResult.ItemNaoEncontrado, inv.SetHotbar(1, 999));
+            Assert.AreEqual(InventoryResult.DestinoInvalido, inv.SetHotbar(3, machado), "sem cinto são só 3");
+            Assert.AreEqual(InventoryResult.DestinoInvalido, inv.SetHotbar(-1, machado));
+            Assert.AreEqual(InventoryResult.Ok, inv.SetHotbar(0, 0));
+            Assert.IsNull(inv.GetHotbarItem(0));
+        }
+
+        [Test]
+        public void HotbarTrocaDeEspaco()
+        {
+            InventoryModel inv = new InventoryModel(6, 4);
+            inv.TryAdd(_machado, 1);
+            inv.TryAdd(_lata, 1);
+            int machado = inv.Pockets.Entries[0].Item.Uid, lata = inv.Pockets.Entries[1].Item.Uid;
+            inv.SetHotbar(0, machado);
+            inv.SetHotbar(1, lata);
+            inv.SetHotbar(1, machado);
+            Assert.AreEqual(lata, inv.GetHotbarItem(0).Uid);
+            Assert.AreEqual(machado, inv.GetHotbarItem(1).Uid);
+            inv.SetHotbar(2, machado);
+            Assert.IsNull(inv.GetHotbarItem(1), "o item fica num espaço só");
+            inv.SetHotbar(2, machado);
+            Assert.AreEqual(machado, inv.GetHotbarItem(2).Uid, "pôr no mesmo lugar não muda nada");
+        }
+
+        [Test]
+        public void HotbarPassaParaOutroIgualQuandoAcaba()
+        {
+            InventoryModel inv = new InventoryModel(6, 4);
+            inv.TryAdd(_lata, 3);
+            int a = inv.Pockets.Entries[0].Item.Uid, b = inv.Pockets.Entries[1].Item.Uid, c = inv.Pockets.Entries[2].Item.Uid;
+            inv.SetHotbar(0, a);
+            inv.SetHotbar(1, b);
+            inv.TryConsume(a, out _);
+            Assert.AreEqual(c, inv.GetHotbarItem(0).Uid, "a que já está no outro espaço não conta");
+            inv.TryConsume(c, out _);
+            Assert.IsNull(inv.GetHotbarItem(0));
+            Assert.AreEqual(_lata, inv.GetHotbarDefinition(0), "o espaço lembra do que era");
+            inv.TryConsume(b, out _);
+            inv.TryAdd(_lata, 2);
+            Assert.IsNotNull(inv.GetHotbarItem(0), "achou outra: volta a valer");
+            Assert.AreNotEqual(inv.GetHotbarItem(0), inv.GetHotbarItem(1));
+        }
+
+        [Test]
+        public void CintoLiberaEspacosELembraOsAtalhos()
+        {
+            ItemDefinition cinto = Def("cinto", 2, 1, 0.4f);
+            cinto.clothingSlot = ClothingSlot.Cintura;
+            cinto.extraHotbarSlots = 3;
+            _db.SetItems(new[] { _lata, _machado, cinto });
+            try
+            {
+                InventoryModel inv = new InventoryModel(6, 4);
+                Assert.AreEqual(3, inv.HotbarSlots);
+                inv.TryAdd(cinto, 1);
+                Assert.AreEqual(cinto, inv.GetClothing(ClothingSlot.Cintura).Definition);
+                Assert.AreEqual(6, inv.HotbarSlots);
+                inv.TryAdd(_lata, 1);
+                int lata = inv.Pockets.Entries[0].Item.Uid, uid = inv.GetClothing(ClothingSlot.Cintura).Uid;
+                Assert.AreEqual(InventoryResult.Ok, inv.SetHotbar(5, lata));
+
+                // O cinto e os atalhos sobrevivem à rede e ao save (JSON).
+                InventoryModel copy = new InventoryModel(6, 4);
+                copy.Load(JsonUtility.FromJson<InventorySnapshot>(JsonUtility.ToJson(inv.ToSnapshot())), _db);
+                Assert.AreEqual(6, copy.HotbarSlots);
+                Assert.AreEqual(lata, copy.GetHotbarItem(5).Uid);
+
+                inv.TryUndress(uid);
+                Assert.AreEqual(3, inv.HotbarSlots);
+                Assert.IsNull(inv.GetHotbarItem(5), "espaço bloqueado não funciona");
+                inv.TryMove(uid, ContainerId.Clothing, 0, 0, false);
+                Assert.AreEqual(lata, inv.GetHotbarItem(5).Uid, "vestiu de novo: o atalho volta");
+
+                inv.TryUndress(uid);
+                inv.SetHotbar(0, lata);
+                inv.TryMove(uid, ContainerId.Clothing, 0, 0, false);
+                Assert.IsNull(inv.GetHotbarDefinition(5), "o item não fica em dois espaços");
+                cinto.extraHotbarSlots = 20;
+                Assert.AreEqual(InventoryModel.MaxHotbarSlots, inv.HotbarSlots);
+                inv.Clear();
+                Assert.IsNull(inv.GetHotbarDefinition(0));
+            }
+            finally
+            {
+                Object.DestroyImmediate(cinto);
+            }
+        }
+
+        [Test]
+        public void SaveAntigoSemHotbarCarrega()
+        {
+            InventoryModel inv = new InventoryModel(6, 4);
+            inv.Load(new InventorySnapshot { Items = new InventoryItemData[0] }, _db);
+            for (int i = 0; i < InventoryModel.MaxHotbarSlots; i++)
+                Assert.IsNull(inv.GetHotbarDefinition(i));
+        }
+
         // ------------------------------------------------------------------ Peso
 
         [Test]

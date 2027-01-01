@@ -18,6 +18,7 @@ namespace ZombieSurvival.UI
     ///
     /// Tab ou I abre/fecha | arrastar move | R gira enquanto arrasta | clique direito usa/segura/veste
     /// soltar em item igual junta a pilha | soltar fora da janela larga no chão.
+    /// Embaixo fica a hotbar: arrastar um item até ela, ou apertar 1 a 6 com o mouse em cima dele, cria o atalho.
     /// À esquerda ficam o personagem em 3D (arrastar em cima gira), as roupas, a mochila e a arma na mão.
     /// À direita fica o painel de loot: aba "Chão" (itens no chão/mesas por perto) ou o armário aberto com E,
     /// cujos itens aparecem como "?" até serem identificados.
@@ -35,6 +36,8 @@ namespace ZombieSurvival.UI
         private const float LootX = 1000f;
         private const float Pad = 24f;
         private const float SlotLabel = 26f; // faixa do nome embaixo dos espaços de roupa/mochila/mão
+        private const float HotbarSize = 72f;
+        private const float HotbarGap = 8f;
         private static readonly Vector2 WindowSize = new Vector2(LootX + LootW, Top + PanelH);
 
         private static readonly Color GlassColor = new Color(0.045f, 0.055f, 0.06f, 0.78f);
@@ -69,6 +72,8 @@ namespace ZombieSurvival.UI
             public string ItemId;
             public int Count;
             public bool Rotated;
+            /// <summary>Espaço da hotbar, de 1 a 6 (0 = não é da hotbar). Nele, Uid 0 = o item acabou.</summary>
+            public int Hotbar;
         }
 
         /// <summary>Botão ou aba clicável.</summary>
@@ -125,7 +130,8 @@ namespace ZombieSurvival.UI
         private string _containerTitle;
         private RectTransform _slotBox;
         private Text _clothingTitle;
-        private readonly RectTransform[] _clothingBoxes = new RectTransform[3];
+        private readonly RectTransform[] _clothingBoxes = new RectTransform[InventoryModel.ClothingSlots.Length];
+        private readonly RectTransform[] _hotbarBoxes = new RectTransform[InventoryModel.MaxHotbarSlots];
         private RectTransform _itemsLayer;
         private Image _ghost;
         private Text _ghostLabel;
@@ -155,6 +161,7 @@ namespace ZombieSurvival.UI
         // Arrasto
         private bool _dragging;
         private bool _dragFromLoot;
+        private int _dragHotbar; // espaço de 1 a 6 de onde o atalho saiu (0 = é o item mesmo)
         private int _dragUid;
         private ContainerId _dragFrom;
         private ItemDefinition _dragDef;
@@ -358,6 +365,7 @@ namespace ZombieSurvival.UI
             BuildCharacterPanel();
             BuildInventoryPanel();
             BuildLootPanel();
+            BuildHotbar();
 
             _itemsLayer = UiFactory.Rect("Itens", _window, Vector2.zero, WindowSize);
             _hoverFrame = UiShapes.Outline("Destaque", _window, Vector2.zero, Vector2.one, Accent);
@@ -366,15 +374,17 @@ namespace ZombieSurvival.UI
             BuildSlotMark(_slotBox);
             foreach (RectTransform box in _clothingBoxes)
                 BuildSlotMark(box);
+            foreach (RectTransform box in _hotbarBoxes)
+                BuildSlotMark(box);
             _dropMark = UiShapes.Fill("Destino", _window, Vector2.zero, Vector2.one, Color.white);
             _dropMark.enabled = false;
 
             Text help = UiFactory.Text("Ajuda", _root.transform, Vector2.zero, Vector2.zero, 17, TextAnchor.MiddleCenter);
-            UiFactory.Anchor(help.rectTransform, new Vector2(0.5f, 0f), new Vector2(1300f, 28f), new Vector2(0f, 52f));
-            help.text = "Arrastar: mover     |     R: girar     |     Ctrl + clique: passar para o outro lado     |     Tab: fechar";
+            UiFactory.Anchor(help.rectTransform, new Vector2(0.5f, 0f), new Vector2(1400f, 28f), new Vector2(0f, 30f));
+            help.text = "Arrastar: mover     |     R: girar     |     Ctrl + clique: passar para o outro lado     |     1 a 6: pôr na hotbar     |     Tab: fechar";
 
-            _messageText = UiFactory.Text("Mensagem", _root.transform, Vector2.zero, Vector2.zero, 22, TextAnchor.MiddleCenter, new Color(1f, 0.55f, 0.45f));
-            UiFactory.Anchor(_messageText.rectTransform, new Vector2(0.5f, 0f), new Vector2(1000f, 34f), new Vector2(0f, 84f));
+            // Acima dos painéis, ao lado das abas.
+            _messageText = UiFactory.Text("Mensagem", _window, new Vector2(0f, 5f), new Vector2(InvX + PanelW, 34f), 22, TextAnchor.MiddleCenter, new Color(1f, 0.55f, 0.45f));
 
             Image tip = UiShapes.Fill("Dica", _root.transform, Vector2.zero, new Vector2(330f, 100f), new Color(0.06f, 0.07f, 0.08f, 0.94f), 6);
             _tooltipBox = tip.rectTransform;
@@ -448,9 +458,9 @@ namespace ZombieSurvival.UI
             _preview.Setup(raw);
 
             float left = Pad, right = PanelW - Pad - 110f, y = Top + 82f;
-            // Roupas (Sistema 10), na mesma ordem de InventoryModel.ClothingSlots: cabeça, tronco e pernas.
-            float[] tops = { y, y + 150f, y + 320f };
-            float[] heights = { 120f, 140f, 140f };
+            // Roupas (Sistema 10), na mesma ordem de InventoryModel.ClothingSlots: cabeça, tronco, cintura e pernas.
+            float[] tops = { y, y + 108f, y + 236f, y + 336f };
+            float[] heights = { 98f, 118f, 90f, 124f };
             for (int i = 0; i < _clothingBoxes.Length; i++)
                 _clothingBoxes[i] = BuildSlot(InventoryText.SlotName(InventoryModel.ClothingSlots[i]), left, tops[i], 110f, heights[i]);
             _slotBox = BuildSlot("Mochila", right, y, 110f, 160f);
@@ -488,6 +498,25 @@ namespace ZombieSurvival.UI
             _backpack = new GridArea { Container = ContainerId.Backpack, Origin = new Vector2(x, Top + 266f) };
             AddButton("Organizar", new Rect(x, Top + PanelH - 24f - 42f, 128f, 42f), Accent, DarkText, () => _inventory.RequestSort());
         }
+
+        /// <summary>Sempre os 6 espaços; os que o cinto ainda não liberou ficam apagados.</summary>
+        private void BuildHotbar()
+        {
+            float total = _hotbarBoxes.Length * HotbarSize + (_hotbarBoxes.Length - 1) * HotbarGap;
+            float x = (WindowSize.x - total) * 0.5f, y = WindowSize.y + 16f;
+            for (int i = 0; i < _hotbarBoxes.Length; i++)
+            {
+                Vector2 pos = new Vector2(x + i * (HotbarSize + HotbarGap), y);
+                Image box = UiShapes.Fill($"Hotbar_{i + 1}", _window, pos, Vector2.one * HotbarSize, GlassColor, 6);
+                UiFactory.Stretch(UiShapes.Outline("Contorno", box.transform, Vector2.zero, Vector2.one, BorderColor, 6).rectTransform);
+                DrawHotbarNumber(box.transform, i);
+                box.gameObject.AddComponent<CanvasGroup>();
+                _hotbarBoxes[i] = box.rectTransform;
+            }
+        }
+
+        private static void DrawHotbarNumber(Transform parent, int slot) =>
+            UiFactory.Text("Tecla", parent, new Vector2(6f, 3f), new Vector2(20f, 18f), 13, TextAnchor.UpperLeft).text = (slot + 1).ToString();
 
         private void BuildLootPanel()
         {
@@ -602,7 +631,28 @@ namespace ZombieSurvival.UI
             if (model.HeldItem != null)
                 DrawInBox(model.HeldItem, ContainerId.Hand, _handBox);
 
+            DrawHotbar(model);
+
             DrawLoot();
+        }
+
+        private void DrawHotbar(InventoryModel model)
+        {
+            int unlocked = model.HotbarSlots;
+            for (int i = 0; i < _hotbarBoxes.Length; i++)
+            {
+                _hotbarBoxes[i].GetComponent<CanvasGroup>().alpha = i < unlocked ? 1f : 0.35f;
+                ItemDefinition def = model.GetHotbarDefinition(i);
+                if (def == null)
+                    continue;
+                ItemInstance item = model.GetHotbarItem(i);
+                Rect area = BoxRect(_hotbarBoxes[i]);
+                Image img = DrawBox(def, model.CountOf(def), area, false);
+                DrawHotbarNumber(img.transform, i);
+                if (item == null)
+                    img.gameObject.AddComponent<CanvasGroup>().alpha = HotbarHud.EmptyAlpha;
+                _views.Add(new ItemView { Uid = item != null ? item.Uid : 0, Area = area, Hotbar = i + 1 });
+            }
         }
 
         /// <summary>Desenha um item preenchendo um espaço do personagem (roupa, mochila, mão).</summary>
@@ -664,7 +714,7 @@ namespace ZombieSurvival.UI
             _views.Add(new ItemView { Uid = item.Uid, Container = container, Area = area });
         }
 
-        private void DrawBox(ItemDefinition def, int count, Rect area, bool rotated)
+        private Image DrawBox(ItemDefinition def, int count, Rect area, bool rotated)
         {
             Color fill = Color.Lerp(def.color, new Color(0.08f, 0.09f, 0.1f), 0.5f);
             fill.a = 0.82f;
@@ -691,6 +741,7 @@ namespace ZombieSurvival.UI
                 qty.fontStyle = FontStyle.Bold;
                 qty.text = "x" + count;
             }
+            return img;
         }
 
         /// <summary>Centraliza o ícone. Girado, ele deita: largura e altura trocam antes de rodar 90 graus.</summary>
@@ -908,6 +959,23 @@ namespace ZombieSurvival.UI
             ItemView h = hover.Value;
             bool ctrl = kb != null && (kb.leftCtrlKey.isPressed || kb.rightCtrlKey.isPressed);
 
+            int slot = HotbarHud.PressedSlot(kb);
+            if (slot >= 0 && h.Loot)
+                ShowMessage(PickUpFirst);
+            else if (slot >= _inventory.Model.HotbarSlots)
+                ShowMessage(SlotLocked);
+            else if (slot >= 0 && h.Uid != 0)
+                _inventory.RequestSetHotbar(slot, h.Uid);
+
+            if (h.Hotbar > 0)
+            {
+                if (mouse.leftButton.wasPressedThisFrame)
+                    StartDrag(h);
+                else if (mouse.rightButton.wasPressedThisFrame)
+                    _inventory.RequestSetHotbar(h.Hotbar - 1, 0);
+                return;
+            }
+
             if (mouse.leftButton.wasPressedThisFrame)
             {
                 if (h.Loot && h.Hidden)
@@ -934,6 +1002,9 @@ namespace ZombieSurvival.UI
                 }
             }
         }
+
+        private const string PickUpFirst = "Pegue o item antes de pôr na hotbar";
+        private const string SlotLocked = "Vista um cinto para liberar esse espaço";
 
         private static void SetRect(RectTransform rt, Rect area, float inset)
         {
@@ -979,6 +1050,7 @@ namespace ZombieSurvival.UI
             }
 
             _dragging = true;
+            _dragHotbar = view.Hotbar;
             _dragUid = view.Uid;
             _dragFrom = view.Container;
             _ghost.gameObject.SetActive(true);
@@ -1039,6 +1111,7 @@ namespace ZombieSurvival.UI
                 case DropKind.LootPlace:
                 case DropKind.Equip:
                 case DropKind.Hold:
+                case DropKind.Hotbar:
                     color = new Color(0.4f, 0.95f, 0.4f, 0.35f);
                     break;
                 case DropKind.Merge:
@@ -1096,15 +1169,21 @@ namespace ZombieSurvival.UI
         private bool _dropOnLoot;
 
         /// <summary>
-        /// Place/Merge/Equip = no inventário; Hold = segurar a arma; LootPlace/LootMerge = no armário; Drop = largar no chão.
+        /// Place/Merge/Equip = no inventário; Hold = segurar a arma; LootPlace/LootMerge = no armário; Drop = largar no chão;
+        /// Hotbar = criar o atalho (x = espaço); ClearHotbar = atalho arrastado para fora.
         /// O que cada um faz depende de onde o item veio (inventário ou painel de loot).
         /// </summary>
-        private enum DropKind { None, Place, Merge, Equip, Hold, Drop, Invalid, LootPlace, LootMerge }
+        private enum DropKind { None, Place, Merge, Equip, Hold, Drop, Invalid, LootPlace, LootMerge, Hotbar, ClearHotbar }
 
         /// <summary>O item arrastado pode ir neste espaço do personagem? (Vale para o contorno verde e para soltar.)</summary>
         private bool CanEquipIn(RectTransform box)
         {
             InventoryModel model = _inventory.Model;
+            int hotbar = System.Array.IndexOf(_hotbarBoxes, box);
+            if (hotbar >= 0)
+                return !_dragFromLoot && hotbar < model.HotbarSlots && _dragDef.FitsHotbar;
+            if (_dragHotbar > 0)
+                return false; // é só o atalho: o item não sai do lugar
             if (box == _handBox)
                 return _dragDef.IsWeapon && (_dragFromLoot || _dragUid != model.HeldUid);
             // Vindo do armário/chão, o espaço precisa estar vazio; do próprio inventário, os dois trocam de lugar.
@@ -1138,6 +1217,23 @@ namespace ZombieSurvival.UI
                 if (dragged == null)
                     return DropKind.None;
             }
+
+            for (int i = 0; i < _hotbarBoxes.Length; i++)
+            {
+                if (!BoxRect(_hotbarBoxes[i]).Contains(p))
+                    continue;
+                _dropBox = _hotbarBoxes[i];
+                x = i;
+                if (_dragHotbar == i + 1)
+                    return DropKind.None;
+                return CanEquipIn(_hotbarBoxes[i]) ? DropKind.Hotbar : DropKind.Invalid;
+            }
+            if (_dragHotbar > 0)
+                return DropKind.ClearHotbar;
+            // Errou o espaço por pouco: não larga o item no chão.
+            Vector2 margin = Vector2.one * 14f;
+            if (new Rect(BoxRect(_hotbarBoxes[0]).min - margin, BoxRect(_hotbarBoxes[_hotbarBoxes.Length - 1]).max - BoxRect(_hotbarBoxes[0]).min + margin * 2f).Contains(p))
+                return DropKind.None;
 
             Rect windowRect = new Rect(Vector2.zero, _window.sizeDelta);
             if (!windowRect.Contains(p))
@@ -1237,7 +1333,20 @@ namespace ZombieSurvival.UI
         private void Drop(Vector2 p)
         {
             DropKind kind = Resolve(p, out ContainerId target, out int x, out int y, out int mergeUid);
-            if (_dragFromLoot)
+            if (kind == DropKind.Hotbar)
+            {
+                _inventory.RequestSetHotbar(x, _dragUid);
+            }
+            else if (kind == DropKind.ClearHotbar)
+            {
+                _inventory.RequestSetHotbar(_dragHotbar - 1, 0);
+            }
+            else if (kind == DropKind.Invalid && _dropBox != null && System.Array.IndexOf(_hotbarBoxes, _dropBox) >= 0)
+            {
+                ShowMessage(_dragFromLoot ? PickUpFirst
+                    : !_dragDef.FitsHotbar ? InventoryText.Describe(InventoryResult.NaoVaiNaHotbar) : SlotLocked);
+            }
+            else if (_dragFromLoot)
             {
                 switch (kind)
                 {
@@ -1317,7 +1426,17 @@ namespace ZombieSurvival.UI
                 return;
 
             ItemView h = hover.Value;
-            if (h.Loot && h.Hidden)
+            if (h.Hotbar > 0)
+            {
+                ItemDefinition d = _inventory.Model.GetHotbarDefinition(h.Hotbar - 1);
+                if (d == null)
+                    return;
+                _tooltip.text = $"<size=18><b>{d.displayName}</b></size>\n" +
+                                $"Tecla {h.Hotbar}: {(d.IsWeapon ? "segurar ou guardar" : "usar")}\n" +
+                                (h.Uid == 0 ? "<color=#bbbbbb>Você não tem mais. Volta a funcionar\nquando achar outro.</color>\n" : "") +
+                                "<color=#f2b632>Arrastar: trocar de espaço\nClique direito: tirar da hotbar</color>";
+            }
+            else if (h.Loot && h.Hidden)
             {
                 _tooltip.text = "<b>Item não identificado</b>\n<color=#bbbbbb>Fique com o armário aberto: os itens são\nidentificados um por um.</color>";
             }
@@ -1370,7 +1489,8 @@ namespace ZombieSurvival.UI
                 if (d.closesWound) effects += " estanca sangramento";
                 if (d.IsMeleeWeapon) effects += $" dano {d.meleeDamage:0}";
                 if (d.IsBackpack) effects += $" espaço {d.backpackWidth}x{d.backpackHeight}";
-                if (d.IsClothing) effects += $" {InventoryText.SlotName(d.clothingSlot).ToLowerInvariant()}, +{d.warmth:0} °C no frio";
+                if (d.warmth > 0f) effects += $" {InventoryText.SlotName(d.clothingSlot).ToLowerInvariant()}, +{d.warmth:0} °C no frio";
+                if (d.extraHotbarSlots > 0) effects += $" +{d.extraHotbarSlots} espaços na hotbar";
 
                 _tooltip.text = $"<size=18><b>{d.displayName}</b>{(count > 1 ? " x" + count : "")}</size>\n" +
                                 $"{d.width}x{d.height}  |  {weight:0.00} kg\n" +

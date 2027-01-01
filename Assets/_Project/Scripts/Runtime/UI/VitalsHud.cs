@@ -6,7 +6,7 @@ using ZombieSurvival.Vitals;
 namespace ZombieSurvival.UI
 {
     /// <summary>
-    /// Raiz da HUD (apresentação pura). Cria os ícones, os avisos, o item na mão e a tela de morte, então vale em todas as cenas,
+    /// Raiz da HUD (apresentação pura). Cria os ícones, os avisos, o item na mão, a hotbar e a tela de morte, então vale em todas as cenas,
     /// e controla os textos de teste (H mostra e esconde a lista de atalhos).
     /// Não muda nada do jogo. Fica num Canvas da cena (uma por máquina).
     /// </summary>
@@ -27,6 +27,7 @@ namespace ZombieSurvival.UI
             StatusHud.Create(transform, 0);
             NoticeHud.Create(transform, 1);
             HeldItemHud.Create(transform, 2);
+            HotbarHud.Create(transform, 3);
             DeathScreen.Create(transform);
         }
 

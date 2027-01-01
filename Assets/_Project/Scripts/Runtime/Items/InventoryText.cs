@@ -26,6 +26,7 @@ namespace ZombieSurvival.Items
                 case InventoryResult.SemFerimento: return "Você não está sangrando";
                 case InventoryResult.SemLimpeza: return "Precisa de álcool ou produto de limpeza";
                 case InventoryResult.SemEspacoParaArma: return "Sem espaço para guardar a arma da mão";
+                case InventoryResult.NaoVaiNaHotbar: return "Só armas, comida, bebida e remédios vão na hotbar";
                 default: return result.ToString();
             }
         }
@@ -37,6 +38,7 @@ namespace ZombieSurvival.Items
                 case ClothingSlot.Cabeca: return "Cabeça";
                 case ClothingSlot.Tronco: return "Tronco";
                 case ClothingSlot.Pernas: return "Pernas";
+                case ClothingSlot.Cintura: return "Cintura";
                 default: return "-";
             }
         }

@@ -35,7 +35,7 @@ namespace ZombieSurvival.Tests
             Assert.IsNotNull(inv, "o jogador não nasceu");
 
             inv.ServerModel.Clear();
-            string[] ids = { "mochila_militar", "gorro", "jaqueta", "calca_jeans", "rifle", "kit_medico", "taco", "machado", "garrafa_agua", "faca" };
+            string[] ids = { "mochila_militar", "gorro", "jaqueta", "calca_jeans", "cinto", "rifle", "kit_medico", "taco", "machado", "garrafa_agua", "faca" };
             foreach (string id in ids)
                 inv.ServerAdd(inv.Database.Get(id), 1);
             inv.ServerAdd(inv.Database.Get("madeira"), 8);
@@ -49,6 +49,17 @@ namespace ZombieSurvival.Tests
                     break;
                 }
             }
+            string[] hotbar = { "taco", "garrafa_agua", "lata_feijao", "bandagem", "rifle", "kit_medico" };
+            for (int i = 0; i < hotbar.Length; i++)
+                inv.RequestSetHotbar(i, inv.ServerModel.AllItems().Find(item => item.Definition.id == hotbar[i]).Uid);
+            // Os pedidos passam pela rede: espera a tela (Model) receber cada resposta.
+            limit = Time.realtimeSinceStartup + 10f;
+            while (inv.Model.GetHotbarItem(hotbar.Length - 1) == null && Time.realtimeSinceStartup < limit)
+                yield return null;
+            Assert.IsNotNull(inv.Model.GetHotbarItem(1), "a hotbar não foi preenchida");
+            inv.RequestUse(inv.Model.GetHotbarItem(1).Uid); // bebe a água: o espaço fica apagado
+            while (inv.Model.GetHotbarItem(1) != null && Time.realtimeSinceStartup < limit)
+                yield return null;
 
             // Sem janela de jogo não dá para fotografar um Canvas "Overlay": desenha pela câmera numa imagem.
             RenderTexture rt = new RenderTexture(1920, 1080, 24);

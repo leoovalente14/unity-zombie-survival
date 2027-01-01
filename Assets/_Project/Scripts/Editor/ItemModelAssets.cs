@@ -44,6 +44,14 @@ namespace ZombieSurvival.EditorTools
             return mat;
         }
 
+        /// <summary>Depois de pôr um modelo ou ícone novo na pasta, sem remontar as cenas.</summary>
+        [MenuItem("Zombie Survival/Atualizar modelos e ícones dos itens")]
+        public static void Refresh()
+        {
+            PrepareCatalog();
+            ItemIcons.LinkAll(); // também salva
+        }
+
         /// <summary>Lê a pasta de modelos e preenche o catálogo (id do item -> modelo e pose no chão).</summary>
         internal static ItemModelCatalog PrepareCatalog()
         {

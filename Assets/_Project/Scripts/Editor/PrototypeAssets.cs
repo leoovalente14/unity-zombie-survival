@@ -107,6 +107,8 @@ namespace ZombieSurvival.EditorTools
             Clothing("casaco_inverno", "Casaco de inverno", "CASACO", ClothingSlot.Tronco, 13f, 2, 3, 2.5f, new Color(0.2f, 0.3f, 0.45f), "Muito quente. No calor incomoda.");
             Clothing("calca_jeans", "Calça jeans", "JEANS", ClothingSlot.Pernas, 3f, 2, 2, 0.8f, new Color(0.25f, 0.35f, 0.6f), "Calça comum.");
             Clothing("calca_termica", "Calça térmica", "TÉRMICA", ClothingSlot.Pernas, 6f, 2, 2, 1.0f, new Color(0.3f, 0.3f, 0.3f), "Calça para o frio.");
+            Item("cinto", "Cinto de teste", "CINTO", ItemCategory.Roupa, 2, 1, 0.4f, 1, new Color(0.45f, 0.3f, 0.18f), "Cinto provisório. Libera 3 espaços a mais na hotbar.",
+                d => { d.clothingSlot = ClothingSlot.Cintura; d.extraHotbarSlots = 3; });
 
             // Doenças (Sistema 11): comida estragada e água suja podem intoxicar; remédios curam.
             Item("comida_estragada", "Comida estragada", "ESTRAG.", ItemCategory.Comida, 1, 1, 0.4f, 1, new Color(0.45f, 0.5f, 0.25f),
@@ -153,7 +155,7 @@ namespace ZombieSurvival.EditorTools
 
             if (r.InventorySettings.debugClothes == null || r.InventorySettings.debugClothes.Count == 0)
             {
-                r.InventorySettings.debugClothes = new List<ItemDefinition> { items["gorro"], items["jaqueta"], items["calca_jeans"], items["casaco_inverno"] };
+                r.InventorySettings.debugClothes = new List<ItemDefinition> { items["gorro"], items["jaqueta"], items["calca_jeans"], items["casaco_inverno"], items["cinto"] };
                 EditorUtility.SetDirty(r.InventorySettings);
             }
 
