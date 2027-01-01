@@ -86,11 +86,21 @@ namespace ZombieSurvival.Items
         /// <summary>Clique direito: come/bebe/cura, segura a arma ou veste a mochila.</summary>
         public void RequestUse(int uid) => ServerUse(uid);
         public void RequestDrop(int uid) => ServerDrop(uid);
+        /// <summary>Botão Organizar: junta pilhas e arruma bolsos e mochila.</summary>
+        public void RequestSort() => ServerSort();
 
         [ServerRpc]
         private void ServerMove(int uid, ContainerId target, byte x, byte y, bool rotated)
         {
             Finish(IsDead ? InventoryResult.Morto : _server.TryMove(uid, target, x, y, rotated));
+        }
+
+        [ServerRpc]
+        private void ServerSort()
+        {
+            if (!IsDead)
+                _server.Sort();
+            Finish(IsDead ? InventoryResult.Morto : InventoryResult.Ok);
         }
 
         [ServerRpc]

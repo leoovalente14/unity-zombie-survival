@@ -117,6 +117,7 @@ namespace ZombieSurvival.EditorTools
                     all.Add(d);
             }
             all.RemoveAll(d => d == null);
+            ItemIcons.LinkAll();
             r.Database.SetItems(all);
             EditorUtility.SetDirty(r.Database);
 
