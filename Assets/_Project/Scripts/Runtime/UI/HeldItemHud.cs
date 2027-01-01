@@ -31,6 +31,8 @@ namespace ZombieSurvival.UI
 
         private CanvasGroup _group;
         private Image _icon;
+        private Shadow _iconShadow;
+        private Material _silhouette;
         private Text _name;
         private Text _ammo;
 
@@ -51,11 +53,15 @@ namespace ZombieSurvival.UI
             _group = gameObject.AddComponent<CanvasGroup>();
             _name = UiFactory.Text("Nome", transform, new Vector2(0f, 8f), new Vector2(TextWidth, 24f), 18, TextAnchor.MiddleRight, HudRules.White);
             _ammo = UiFactory.Text("Municao", transform, new Vector2(0f, 30f), new Vector2(TextWidth, 36f), 18, TextAnchor.MiddleRight);
-            _icon = UiFactory.Image("Icone", transform, Vector2.zero, IconBox, Color.white);
-            Shadow shadow = _icon.gameObject.AddComponent<Shadow>();
-            shadow.effectColor = new Color(0f, 0f, 0f, 0.6f);
-            shadow.effectDistance = new Vector2(1.5f, -1.5f);
+            _icon = UiFactory.Image("Icone", transform, Vector2.zero, IconBox, HudRules.White);
+            // O shader de texto usa só o recorte da imagem: o desenho colorido vira silhueta branca, como os ícones da esquerda.
+            _silhouette = new Material(UiFactory.Font.material.shader) { hideFlags = HideFlags.HideAndDontSave };
+            _icon.material = _silhouette;
+            _iconShadow = _icon.gameObject.AddComponent<Shadow>();
+            _iconShadow.effectColor = new Color(0f, 0f, 0f, 0.7f);
         }
+
+        private void OnDestroy() => Destroy(_silhouette);
 
         private void Update()
         {
@@ -95,6 +101,7 @@ namespace ZombieSurvival.UI
             UiFactory.Anchor(_icon.rectTransform, new Vector2(1f, 0.5f), size * scale, new Vector2(-w * scale * 0.5f, 0f));
             _icon.rectTransform.pivot = new Vector2(0.5f, 0.5f);
             _icon.rectTransform.localRotation = Quaternion.Euler(0f, 0f, upright ? 90f : 0f);
+            _iconShadow.effectDistance = new Vector2(upright ? -1.5f : 1.5f, -1.5f); // gira junto: assim cai sempre para baixo
             // O texto encosta no desenho, que pode ser mais estreito que a caixa.
             float textWidth = TextWidth + IconBox.x - w * scale;
             _name.rectTransform.sizeDelta = new Vector2(textWidth, 24f);
