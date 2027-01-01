@@ -242,6 +242,52 @@ namespace ZombieSurvival.Tests
         }
 
         [Test]
+        public void MoverArmaNaMaoNaoGuarda()
+        {
+            InventoryModel inv = new InventoryModel(6, 4);
+            inv.TryAdd(_machado, 1);
+            int uid = inv.Pockets.Entries[0].Item.Uid;
+            inv.ToggleHold(uid);
+            Assert.AreEqual(InventoryResult.Ok, inv.TryMove(uid, ContainerId.Pockets, 3, 0, false));
+            Assert.AreEqual(uid, inv.HeldUid);
+        }
+
+        [Test]
+        public void OrganizarJuntaPilhasEPoeOsGrandesPrimeiro()
+        {
+            InventoryModel inv = new InventoryModel(6, 4);
+            inv.TryAddAt(_pedra, 7, ContainerId.Pockets, 5, 3, false, 0f, out _);
+            inv.TryAddAt(_pedra, 5, ContainerId.Pockets, 0, 3, false, 0f, out _);
+            inv.TryAddAt(_rifle, 1, ContainerId.Pockets, 1, 1, false, 0f, out _);
+            float weight = inv.TotalWeight;
+            inv.Sort();
+
+            Assert.AreEqual(3, inv.Pockets.Entries.Count);
+            Assert.AreEqual(_rifle, inv.Pockets.ItemAt(0, 0).Definition);
+            Assert.AreEqual(12, inv.CountOf(_pedra));
+            Assert.AreEqual(10, inv.Pockets.ItemAt(4, 0).Count, "a pilha cheia vem antes");
+            Assert.AreEqual(weight, inv.TotalWeight, 0.001f);
+        }
+
+        [Test]
+        public void OrganizarGradeCheiaNaoPerdeNada()
+        {
+            InventoryGrid g = new InventoryGrid(5, 4);
+            ItemInstance[] items =
+            {
+                new ItemInstance(1, _rifle, 1), new ItemInstance(2, _rifle, 1), new ItemInstance(3, _garrafa, 1), new ItemInstance(4, _garrafa, 1),
+            };
+            Assert.IsTrue(g.TryPlace(items[0], 0, 0, false));
+            Assert.IsTrue(g.TryPlace(items[1], 0, 2, false));
+            Assert.IsTrue(g.TryPlace(items[2], 4, 0, false));
+            Assert.IsTrue(g.TryPlace(items[3], 4, 2, false));
+            g.Sort();
+            Assert.AreEqual(4, g.Entries.Count);
+            foreach (ItemInstance i in items)
+                Assert.IsTrue(g.Contains(i));
+        }
+
+        [Test]
         public void FotoIdaEVoltaMantemTudo()
         {
             InventoryModel inv = new InventoryModel(6, 2);

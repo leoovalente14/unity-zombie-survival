@@ -50,8 +50,10 @@ namespace ZombieSurvival.Items
         [Tooltip("Quantas unidades cabem numa mesma célula (1 = não empilha).")]
         [Min(1)] public int maxStack = 1;
 
-        [Header("Ícone provisório")]
-        [Tooltip("Cor do quadrado na grade até termos ícones de verdade.")]
+        [Header("Ícone")]
+        [Tooltip("Desenho do item na grade, em pé (128 px por célula). Vazio = quadrado colorido com o nome.")]
+        public Sprite icon;
+        [Tooltip("Cor do quadrado na grade (fundo do ícone).")]
         public Color color = new Color(0.5f, 0.5f, 0.5f);
         [Tooltip("Texto curto mostrado no quadrado (ex.: 'FEIJÃO').")]
         public string shortName;

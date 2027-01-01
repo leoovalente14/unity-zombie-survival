@@ -116,6 +116,37 @@ namespace ZombieSurvival.Items
             return item != null && TryFindSpace(item.Definition, out int x, out int y, out bool rot) && TryPlace(item, x, y, rot);
         }
 
+        /// <summary>
+        /// Arruma a grade: itens maiores primeiro, iguais lado a lado.
+        /// Se nessa ordem algum item não couber, deixa tudo como estava e devolve false.
+        /// </summary>
+        public bool Sort()
+        {
+            List<GridEntry> before = new List<GridEntry>(_entries);
+            List<GridEntry> order = new List<GridEntry>(_entries);
+            order.Sort((a, b) =>
+            {
+                ItemDefinition da = a.Item.Definition, db = b.Item.Definition;
+                int c = (db.width * db.height).CompareTo(da.width * da.height);
+                if (c == 0) c = Mathf.Max(db.width, db.height).CompareTo(Mathf.Max(da.width, da.height));
+                if (c == 0) c = da.category.CompareTo(db.category);
+                if (c == 0) c = string.CompareOrdinal(da.id, db.id);
+                if (c == 0) c = b.Item.Count.CompareTo(a.Item.Count);
+                return c != 0 ? c : a.Item.Uid.CompareTo(b.Item.Uid);
+            });
+
+            _entries.Clear();
+            foreach (GridEntry e in order)
+            {
+                if (TryAutoPlace(e.Item))
+                    continue;
+                _entries.Clear();
+                _entries.AddRange(before);
+                return false;
+            }
+            return true;
+        }
+
         public bool Remove(ItemInstance item)
         {
             int index = IndexOf(item);
