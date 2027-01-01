@@ -26,6 +26,8 @@ namespace ZombieSurvival.UI
         private Text _hitMarker;
         private Text _help;
         private Image _damageEdges;
+        private RectTransform _scope;
+        private CanvasGroup _scopeGroup;
         private float _damage;
 
         private PlayerVitals _vitals;
@@ -65,6 +67,36 @@ namespace ZombieSurvival.UI
             // As bordas vermelhas ficam atrás dos ícones (a VitalsHud já criou a fileira no Awake).
             _damageEdges.transform.SetParent(transform.parent, false);
             _damageEdges.transform.SetAsFirstSibling();
+            CreateScope();
+        }
+
+        /// <summary>Luneta: a imagem redonda no meio e preto nos lados da tela. Fica atrás de todos os ícones.</summary>
+        private void CreateScope()
+        {
+            _scope = UiFactory.Rect("Luneta", transform.parent, Vector2.zero, Vector2.zero);
+            _scope.SetAsFirstSibling();
+            _scopeGroup = _scope.gameObject.AddComponent<CanvasGroup>();
+            _scopeGroup.alpha = 0f;
+            UiFactory.Stretch(UiShapes.Scope("Visao", _scope).rectTransform);
+            for (int side = 0; side <= 1; side++)
+            {
+                RectTransform bar = UiFactory.Image(side == 0 ? "Lado_E" : "Lado_D", _scope, Vector2.zero, Vector2.zero, Color.black).rectTransform;
+                bar.anchorMin = new Vector2(side, 0f);
+                bar.anchorMax = new Vector2(side, 1f);
+                bar.pivot = new Vector2(1f - side, 0.5f);
+                bar.sizeDelta = new Vector2(3000f, 0f);
+                bar.anchoredPosition = Vector2.zero;
+            }
+        }
+
+        private void UpdateScope(bool visible)
+        {
+            float blend = visible && _firearm != null ? _firearm.ScopeBlend : 0f;
+            _scopeGroup.alpha = blend;
+            if (blend <= 0f)
+                return;
+            float height = ((RectTransform)_scope.parent).rect.height;
+            UiFactory.Center(_scope, new Vector2(height, height));
         }
 
         private void OnDestroy()
@@ -145,6 +177,7 @@ namespace ZombieSurvival.UI
             bool dead = hasPlayer && _vitals.IsDead;
             bool menu = _inventoryView != null && _inventoryView.IsOpen;
 
+            UpdateScope(hasPlayer && !dead);
             _crosshair.enabled = hasPlayer && !dead && !menu;
 
             string prompt = _interactor != null && !menu ? _interactor.CurrentPrompt : null;

@@ -16,6 +16,7 @@ namespace ZombieSurvival.UI
         private static readonly Dictionary<int, Sprite> _cache = new Dictionary<int, Sprite>();
         private static Sprite _chevron;
         private static Sprite _vignette;
+        private static Sprite _scope;
 
         /// <summary>Retângulo arredondado cheio.</summary>
         public static Image Fill(string name, Transform parent, Vector2 pos, Vector2 size, Color color, int radius = 5) =>
@@ -49,6 +50,23 @@ namespace ZombieSurvival.UI
             {
                 float d = new Vector2((x - 80f) / 80f, (y - 45f) / 45f).magnitude / Mathf.Sqrt(2f);
                 return Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.5f, 1f, d));
+            }));
+            return img;
+        }
+
+        /// <summary>Visão da luneta: um quadrado preto com um furo redondo e as linhas da mira.</summary>
+        public static Image Scope(string name, Transform parent)
+        {
+            Image img = UiFactory.Image(name, parent, Vector2.zero, Vector2.zero, Color.black);
+            img.sprite = _scope != null ? _scope : (_scope = Draw(1024, 1024, (x, y) =>
+            {
+                float dx = Mathf.Abs(x - 512f), dy = Mathf.Abs(y - 512f);
+                float d = Mathf.Sqrt(dx * dx + dy * dy);
+                float rim = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(430f, 490f, d));
+                // Linhas finas que param antes do centro e engrossam perto da borda.
+                float along = Mathf.Max(dx, dy), across = Mathf.Min(dx, dy);
+                float line = along < 22f ? 0f : Mathf.Clamp01((along > 250f ? 3.5f : 1.1f) + 0.5f - across) * 0.85f;
+                return Mathf.Max(rim, line);
             }));
             return img;
         }

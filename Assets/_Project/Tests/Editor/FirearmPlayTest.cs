@@ -102,18 +102,19 @@ namespace ZombieSurvival.Tests
             yield return Wait(0.6f);
             Photo("tiro-mirando");
             _controls.FirePressed = true;
-            yield return null;
-            yield return null;
-            Photo("tiro-clarao");
             yield return Wait(0.5f);
             Assert.AreEqual(29, Loaded(gun));
             Assert.AreEqual(29, inv.ServerModel.HeldItem.Loaded, "servidor e dono iguais");
             Assert.AreEqual(60f, loudest, 0.01f, "barulho do tiro");
 
+            _controls.AimHeld = false;
+            yield return Wait(0.5f);
+            Assert.AreEqual(0f, gun.ScopeBlend, "soltou a mira, a luneta some");
             // 1 s de automático.
             _controls.FirePressed = _controls.FireHeld = true;
             yield return Wait(1f);
             _controls.FireHeld = false;
+            Photo("tiro-clarao");
             yield return null;
             int fired = 29 - Loaded(gun);
             Assert.That(fired, Is.InRange(11, 14), "700 tiros por minuto");

@@ -71,6 +71,8 @@ namespace ZombieSurvival.Firearms
 
         /// <summary>0 = arma na cintura, 1 = mirando.</summary>
         public float AimBlend { get; private set; }
+        /// <summary>Visão da luneta: 0 = não aparece, 1 = tela inteira. Só em 1ª pessoa, no fim do movimento de mirar.</summary>
+        public float ScopeBlend { get; private set; }
         /// <summary>Tranco do último tiro (1 = acabou de atirar).</summary>
         public float Kick { get; private set; }
         /// <summary>Quanto a arma está abaixada (recarregando ou acabou de ser empunhada).</summary>
@@ -261,6 +263,8 @@ namespace ZombieSurvival.Firearms
             float smooth = Mathf.SmoothStep(0f, 1f, AimBlend);
             float fov = s != null ? s.aimFov : rig.NormalFov;
             rig.SetAim(smooth, fov);
+            bool scope = s != null && s.scoped && rig.Mode == PlayerCameraRig.ViewMode.FirstPerson;
+            ScopeBlend = scope ? Mathf.InverseLerp(0.7f, 1f, AimBlend) : 0f;
             _input.LookScale = Mathf.Lerp(1f, FirearmLogic.AimSensitivity(fov, rig.NormalFov), smooth);
         }
 

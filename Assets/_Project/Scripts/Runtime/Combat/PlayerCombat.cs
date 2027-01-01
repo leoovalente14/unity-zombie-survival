@@ -182,7 +182,8 @@ namespace ZombieSurvival.Combat
                 return;
 
             bool firstPerson = PlayerCameraRig.Instance == null || PlayerCameraRig.Instance.Mode == PlayerCameraRig.ViewMode.FirstPerson;
-            bool visible = firstPerson && (_vitals == null || !_vitals.IsDead);
+            bool scoped = _firearm != null && _firearm.ScopeBlend > 0.3f; // olhando pela luneta, a arma não tapa a visão
+            bool visible = firstPerson && !scoped && (_vitals == null || !_vitals.IsDead);
             if (_viewModel.gameObject.activeSelf != visible)
                 _viewModel.gameObject.SetActive(visible);
             if (!visible)

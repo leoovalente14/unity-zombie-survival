@@ -58,7 +58,9 @@ namespace ZombieSurvival.Firearms
 
         [Header("Mira")]
         [Tooltip("Campo de visão vertical mirando (menor = mais zoom).")]
-        [Range(10f, 90f)] public float aimFov = 42f;
+        [Range(10f, 90f)] public float aimFov = 32f;
+        [Tooltip("Tem luneta: em 1ª pessoa, mirar mostra a visão dela na tela inteira.")]
+        public bool scoped = true;
         [Tooltip("Segundos para levantar a mira.")]
         [Min(0.01f)] public float aimSeconds = 0.18f;
 
@@ -71,8 +73,8 @@ namespace ZombieSurvival.Firearms
         public Vector3 muzzle = new Vector3(0.61f, 0.062f, 0f);
         [Tooltip("Posição da pegada em relação à câmera, sem mirar.")]
         public Vector3 hipPosition = new Vector3(0.2f, -0.2f, 0.42f);
-        [Tooltip("Posição da pegada em relação à câmera, mirando (a luneta fica logo abaixo do centro da tela).")]
-        public Vector3 aimPosition = new Vector3(0f, -0.172f, 0.32f);
+        [Tooltip("Posição da pegada em relação à câmera, mirando (com luneta, a arma some quando a visão dela aparece).")]
+        public Vector3 aimPosition = new Vector3(0f, -0.128f, 0.32f);
 
         public float ShotInterval => 60f / Mathf.Max(1f, roundsPerMinute);
 

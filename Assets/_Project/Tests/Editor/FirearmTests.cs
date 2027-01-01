@@ -197,7 +197,7 @@ namespace ZombieSurvival.Tests
         public void MirarReduzASensibilidade()
         {
             Assert.AreEqual(1f, FirearmLogic.AimSensitivity(60f, 60f), 0.001f);
-            Assert.That(FirearmLogic.AimSensitivity(42f, 60f), Is.InRange(0.6f, 0.7f));
+            Assert.That(FirearmLogic.AimSensitivity(32f, 60f), Is.InRange(0.45f, 0.55f));
         }
     }
 }

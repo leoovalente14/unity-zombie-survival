@@ -49,6 +49,8 @@ namespace ZombieSurvival.Firearms
 
         private Material _material;
         private Material _markMaterial;
+        private Material _flashMaterial;
+        private Texture2D _flashTexture;
         private Mesh _quad;
         private ParticleSystem _particles;
         private Transform _flash;
@@ -70,6 +72,8 @@ namespace ZombieSurvival.Firearms
         {
             _material = new Material(Shader.Find("Sprites/Default"));
             _markMaterial = new Material(_material) { color = new Color(0.07f, 0.06f, 0.05f, 0.9f) };
+            _flashTexture = CreateFlashTexture();
+            _flashMaterial = new Material(_material) { mainTexture = _flashTexture };
             _quad = CreateQuad();
             CreateFlash();
             CreateParticles();
@@ -84,7 +88,7 @@ namespace ZombieSurvival.Firearms
 
         private void OnDestroy()
         {
-            foreach (UnityEngine.Object o in new UnityEngine.Object[] { _material, _markMaterial, _quad, _shot, _dry, _mode, _reload })
+            foreach (UnityEngine.Object o in new UnityEngine.Object[] { _material, _markMaterial, _flashMaterial, _flashTexture, _quad, _shot, _dry, _mode, _reload })
                 Destroy(o);
         }
 
@@ -210,10 +214,10 @@ namespace ZombieSurvival.Firearms
         {
             _flash = new GameObject("Clarao").transform;
             _flash.SetParent(transform, false);
-            // Um losango de frente e dois ao longo do cano: aparece de qualquer ângulo.
-            AddFlashPart(new Color(1f, 0.8f, 0.35f, 0.9f), Vector3.zero, new Vector3(0f, 0f, 45f), new Vector3(0.13f, 0.13f, 1f));
-            AddFlashPart(new Color(1f, 0.6f, 0.2f, 0.8f), new Vector3(0f, 0f, 0.1f), new Vector3(0f, 90f, 0f), new Vector3(0.26f, 0.05f, 1f));
-            AddFlashPart(new Color(1f, 0.6f, 0.2f, 0.8f), new Vector3(0f, 0f, 0.1f), new Vector3(90f, 0f, 0f), new Vector3(0.05f, 0.26f, 1f));
+            // Uma estrela de frente e duas línguas ao longo do cano: aparece de qualquer ângulo.
+            AddFlashPart(new Color(1f, 0.85f, 0.45f, 1f), Vector3.zero, Vector3.zero, new Vector3(0.34f, 0.34f, 1f));
+            AddFlashPart(new Color(1f, 0.6f, 0.2f, 0.8f), new Vector3(0f, 0f, 0.1f), new Vector3(0f, 90f, 0f), new Vector3(0.36f, 0.12f, 1f));
+            AddFlashPart(new Color(1f, 0.6f, 0.2f, 0.8f), new Vector3(0f, 0f, 0.1f), new Vector3(90f, 0f, 0f), new Vector3(0.12f, 0.36f, 1f));
             _flashLight = _flash.gameObject.AddComponent<Light>();
             _flashLight.type = LightType.Point;
             _flashLight.color = new Color(1f, 0.72f, 0.35f);
@@ -225,7 +229,7 @@ namespace ZombieSurvival.Firearms
 
         private void AddFlashPart(Color color, Vector3 position, Vector3 euler, Vector3 scale)
         {
-            Transform part = CreateQuadObject("Parte", _flash, _material, 1f);
+            Transform part = CreateQuadObject("Parte", _flash, _flashMaterial, 1f);
             part.localPosition = position;
             part.localRotation = Quaternion.Euler(euler);
             part.localScale = scale;
@@ -246,6 +250,25 @@ namespace ZombieSurvival.Firearms
             r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             go.SetActive(false);
             return go.transform;
+        }
+
+        /// <summary>Estrela de quatro pontas com a borda sumindo aos poucos.</summary>
+        private static Texture2D CreateFlashTexture()
+        {
+            const int size = 64;
+            Texture2D tex = new Texture2D(size, size, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp };
+            for (int y = 0; y < size; y++)
+            {
+                for (int x = 0; x < size; x++)
+                {
+                    Vector2 p = new Vector2(x + 0.5f - size * 0.5f, y + 0.5f - size * 0.5f) / (size * 0.5f);
+                    float point = Mathf.Pow(Mathf.Abs(Mathf.Cos(2f * Mathf.Atan2(p.y, p.x))), 5f);
+                    float a = Mathf.Clamp01(1f - p.magnitude / Mathf.Lerp(0.42f, 1f, point));
+                    tex.SetPixel(x, y, new Color(1f, 1f, 1f, Mathf.Clamp01(a * 2f)));
+                }
+            }
+            tex.Apply();
+            return tex;
         }
 
         private static Mesh CreateQuad()
