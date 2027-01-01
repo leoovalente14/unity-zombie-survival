@@ -25,6 +25,10 @@ namespace ZombieSurvival.UI
         private const float TextWidth = 360f;
         private const float Gap = 16f;
 
+        // PROVISÓRIO: só visual, até existir o sistema de tiro (IFirearmStatus).
+        private const int ExampleLoaded = 30;
+        private const string ExampleFireMode = "Auto";
+
         private CanvasGroup _group;
         private Image _icon;
         private Text _name;
@@ -46,7 +50,7 @@ namespace ZombieSurvival.UI
         {
             _group = gameObject.AddComponent<CanvasGroup>();
             _name = UiFactory.Text("Nome", transform, new Vector2(0f, 8f), new Vector2(TextWidth, 24f), 18, TextAnchor.MiddleRight, HudRules.White);
-            _ammo = UiFactory.Text("Municao", transform, new Vector2(0f, 34f), new Vector2(TextWidth, 24f), 18, TextAnchor.MiddleRight);
+            _ammo = UiFactory.Text("Municao", transform, new Vector2(0f, 30f), new Vector2(TextWidth, 36f), 18, TextAnchor.MiddleRight);
             _icon = UiFactory.Image("Icone", transform, Vector2.zero, IconBox, Color.white);
             Shadow shadow = _icon.gameObject.AddComponent<Shadow>();
             shadow.effectColor = new Color(0f, 0f, 0f, 0.6f);
@@ -73,7 +77,7 @@ namespace ZombieSurvival.UI
             _name.text = held.displayName;
             ShowAmmo(held, model);
             // Sem a linha da munição, o nome fica no meio da altura do desenho.
-            _name.rectTransform.anchoredPosition = new Vector2(0f, held.ammo != null ? -8f : -21f);
+            _name.rectTransform.anchoredPosition = new Vector2(0f, held.ammo != null ? -4f : -21f);
         }
 
         /// <summary>Os desenhos são em pé, como na grade; taco, faca e machado deitam para ficarem maiores aqui.</summary>
@@ -94,7 +98,7 @@ namespace ZombieSurvival.UI
             // O texto encosta no desenho, que pode ser mais estreito que a caixa.
             float textWidth = TextWidth + IconBox.x - w * scale;
             _name.rectTransform.sizeDelta = new Vector2(textWidth, 24f);
-            _ammo.rectTransform.sizeDelta = new Vector2(textWidth, 24f);
+            _ammo.rectTransform.sizeDelta = new Vector2(textWidth, 36f);
         }
 
         private void ShowAmmo(ItemDefinition held, InventoryModel model)
@@ -103,12 +107,13 @@ namespace ZombieSurvival.UI
             if (held.ammo == null)
                 return;
 
-            int carried = model.CountOf(held.ammo);
-            int loaded = 0;
-            string fireMode = null;
-            bool hasMagazine = _firearm != null && _firearm.TryGetFirearm(out loaded, out fireMode);
-            _ammo.text = HudRules.AmmoText(hasMagazine, loaded, carried, fireMode);
-            _ammo.color = (hasMagazine ? loaded : carried) == 0 ? HudRules.Red : HudRules.White;
+            if (_firearm == null || !_firearm.TryGetFirearm(out int loaded, out string fireMode))
+            {
+                loaded = ExampleLoaded;
+                fireMode = ExampleFireMode;
+            }
+            _ammo.text = HudRules.AmmoText(loaded, model.CountOf(held.ammo), fireMode);
+            _ammo.color = loaded == 0 ? HudRules.Red : HudRules.White;
         }
     }
 }

@@ -38,12 +38,10 @@ namespace ZombieSurvival.Tests
         }
 
         [Test]
-        public void Municao_ComESemPente()
+        public void Municao_MostraModoPenteEReserva()
         {
-            Assert.AreEqual("sem munição", HudRules.AmmoText(false, 0, 0, null));
-            Assert.AreEqual("90 balas", HudRules.AmmoText(false, 0, 90, null));
-            Assert.AreEqual("30 / 90  ·  Auto", HudRules.AmmoText(true, 30, 90, "Auto"));
-            Assert.AreEqual("0 / 90", HudRules.AmmoText(true, 0, 90, null));
+            Assert.AreEqual("<size=14>AUTO</size>    <size=30><b>30</b></size> / 90", HudRules.AmmoText(30, 90, "Auto"));
+            Assert.AreEqual("<size=30><b>0</b></size> / 90", HudRules.AmmoText(0, 90, null));
         }
 
         [Test]
