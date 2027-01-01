@@ -6,7 +6,9 @@ using ZombieSurvival.Bleeding;
 using ZombieSurvival.Items;
 using ZombieSurvival.Loot;
 using ZombieSurvival.Player;
+using ZombieSurvival.Temperature;
 using ZombieSurvival.Vitals;
+using ZombieSurvival.World;
 
 namespace ZombieSurvival.UI
 {
@@ -100,6 +102,14 @@ namespace ZombieSurvival.UI
         private bool _rotatingCharacter;
         private CharacterPreview _preview;
         private BackgroundBlur _blur;
+        private Text _clockText;
+        private Text _healthText;
+        private Text _hungerText;
+        private Text _thirstText;
+        private Text _bodyText;
+        private Text _feltText;
+        private Text _problemsText;
+        private readonly System.Text.StringBuilder _problems = new System.Text.StringBuilder();
         private RectTransform _weightFill;
         private Image _weightImage;
         private Text _weightLevel;
@@ -198,6 +208,7 @@ namespace ZombieSurvival.UI
                 Redraw();
 
             UpdateWeight();
+            UpdateStats();
             UpdateSearchBar();
             HandleMouse(kb);
             UpdateButtons();
@@ -398,6 +409,13 @@ namespace ZombieSurvival.UI
             return t;
         }
 
+        /// <summary>"Vida      86" numa coluna estreita. Devolve o texto do valor.</summary>
+        private Text BuildStat(string name, float x, float y)
+        {
+            Label(name, x, y, 110f, 15, TextAnchor.UpperLeft, SoftText);
+            return Label(string.Empty, x, y, 110f, 15, TextAnchor.UpperRight, Color.white);
+        }
+
         private RectTransform BuildSlot(string label, float x, float y, float w, float h)
         {
             Image box = UiShapes.Fill("Espaco_" + label, _window, new Vector2(x, y), new Vector2(w, h), SlotColor, 6);
@@ -438,7 +456,17 @@ namespace ZombieSurvival.UI
             _slotBox = BuildSlot("Mochila", right, y, 110f, 160f);
             _handBox = BuildSlot("Na mão", right, y + 190f, 110f, 270f);
 
+            // Os números exatos do que a HUD mostra só com ícones.
+            _clockText = Label(string.Empty, left, Top + 26f, PanelW - Pad * 2f, 17, TextAnchor.UpperRight, SoftText);
+            float statsY = y + 476f;
+            _healthText = BuildStat("Vida", left, statsY);
+            _hungerText = BuildStat("Fome", left, statsY + 24f);
+            _thirstText = BuildStat("Sede", left, statsY + 48f);
+            _bodyText = BuildStat("Corpo", right, statsY);
+            _feltText = BuildStat("Sensação", right, statsY + 24f);
+
             float w = PanelW - Pad * 2f, barY = Top + PanelH - 86f;
+            _problemsText = Label(string.Empty, left, barY - 66f, w, 14, TextAnchor.UpperCenter, Color.white);
             Label("Peso", left, barY - 28f, w, 18, TextAnchor.UpperLeft, Color.white);
             _weightText = Label(string.Empty, left, barY - 28f, w, 17, TextAnchor.UpperRight, SoftText);
             UiShapes.Fill("Barra_Peso_Fundo", _window, new Vector2(left, barY), new Vector2(w, 16f), new Color(0f, 0f, 0f, 0.6f), 4);
@@ -789,6 +817,39 @@ namespace ZombieSurvival.UI
             _weightImage.color = color;
             _weightLevel.color = color;
             _weightLevel.text = level == LoadLevel.Leve ? string.Empty : InventoryText.Describe(level);
+        }
+
+        private void UpdateStats()
+        {
+            DayNightCycle cycle = DayNightCycle.Instance;
+            _clockText.text = cycle != null && cycle.Settings != null ? DayNightLogic.FormatClock(cycle.TotalHours) : string.Empty;
+
+            PlayerVitals vitals = PlayerVitals.Local;
+            if (vitals != null)
+            {
+                _healthText.text = $"{Mathf.CeilToInt(vitals.Health)}";
+                _hungerText.text = $"{Mathf.CeilToInt(vitals.Hunger)}";
+                _thirstText.text = $"{Mathf.CeilToInt(vitals.Thirst)}";
+            }
+
+            PlayerTemperature t = PlayerTemperature.Local;
+            bool hasTemperature = t != null && t.Settings != null;
+            _bodyText.text = hasTemperature ? $"{t.Body:0.0} °C" : "-";
+            _feltText.text = hasTemperature ? $"{t.Felt:0} °C" : "-";
+
+            _problems.Clear();
+            if (StatusHud.Instance != null)
+            {
+                foreach (StatusEntry e in StatusHud.Instance.Problems)
+                {
+                    if (e.Kind == StatusKind.Peso)
+                        continue; // já tem a barra de peso
+                    if (_problems.Length > 0) _problems.Append("  ·  ");
+                    _problems.Append("<color=#").Append(ColorUtility.ToHtmlStringRGB(StatusRules.ColorOf(e.Kind, e.Severity))).Append('>')
+                        .Append(StatusRules.NameOf(e.Kind)).Append(' ').Append(e.Detail).Append("</color>");
+                }
+            }
+            _problemsText.text = _problems.ToString();
         }
 
         // ------------------------------------------------------------------ Mouse

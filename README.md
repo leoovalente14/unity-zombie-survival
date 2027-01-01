@@ -70,7 +70,7 @@ Depois é só apertar Play.
   10 s sem levar dano, a vida regenera. Números em `Data/VitalsSettings.asset`.
 - **Stamina** (`StaminaLogic`): correr e pular gastam; zerou = exausto, só volta a correr com 30.
   Fica dentro do estado do movimento porque o cliente precisa prever a corrida. Números em `Data/StaminaSettings.asset`.
-- **HUD** (`VitalsHud` + `HudBar`): 4 barras no canto inferior esquerdo; piscam abaixo de 20%.
+- **HUD** (`VitalsHud` + `StatusHud`): só ícones no canto inferior esquerdo, que esvaziam e ficam amarelos e vermelhos; os números ficam no inventário. H mostra os atalhos de teste.
 - Morte por enquanto só trava o movimento e mostra um aviso; o renascimento de verdade é o Sistema 8.
 
 ### Montar a cena de teste

@@ -14,6 +14,8 @@ namespace ZombieSurvival.UI
         private const int OutlineUnits = 2;
 
         private static readonly Dictionary<int, Sprite> _cache = new Dictionary<int, Sprite>();
+        private static Sprite _chevron;
+        private static Sprite _vignette;
 
         /// <summary>Retângulo arredondado cheio.</summary>
         public static Image Fill(string name, Transform parent, Vector2 pos, Vector2 size, Color color, int radius = 5) =>
@@ -22,6 +24,56 @@ namespace ZombieSurvival.UI
         /// <summary>Só o contorno do retângulo arredondado.</summary>
         public static Image Outline(string name, Transform parent, Vector2 pos, Vector2 size, Color color, int radius = 5) =>
             Make(name, parent, pos, size, color, radius, true);
+
+        /// <summary>Setinha "v" (para apontar para cima, inverta a escala Y).</summary>
+        public static Image Chevron(string name, Transform parent, Vector2 pos, Vector2 size)
+        {
+            Image img = UiFactory.Image(name, parent, pos, size, Color.white);
+            img.sprite = _chevron != null ? _chevron : (_chevron = Draw(64, 36, (x, y) =>
+            {
+                // Distância até as duas linhas que se encontram embaixo, no meio.
+                Vector2 p = new Vector2(Mathf.Abs(x - 32f), y);
+                Vector2 a = new Vector2(0f, 7f), b = new Vector2(26f, 29f);
+                float t = Mathf.Clamp01(Vector2.Dot(p - a, b - a) / (b - a).sqrMagnitude);
+                return Mathf.Clamp01(5.5f - Vector2.Distance(p, a + (b - a) * t));
+            }));
+            return img;
+        }
+
+        /// <summary>Cobre o pai inteiro: transparente no meio e colorido nas bordas.</summary>
+        public static Image Vignette(string name, Transform parent, Color color)
+        {
+            Image img = UiFactory.Image(name, parent, Vector2.zero, Vector2.zero, color);
+            UiFactory.Stretch(img.rectTransform);
+            img.sprite = _vignette != null ? _vignette : (_vignette = Draw(160, 90, (x, y) =>
+            {
+                float d = new Vector2((x - 80f) / 80f, (y - 45f) / 45f).magnitude / Mathf.Sqrt(2f);
+                return Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.5f, 1f, d));
+            }));
+            return img;
+        }
+
+        private static Sprite Draw(int width, int height, System.Func<float, float, float> alpha)
+        {
+            Texture2D tex = new Texture2D(width, height, TextureFormat.RGBA32, false)
+            {
+                name = "UI_Forma",
+                wrapMode = TextureWrapMode.Clamp,
+                filterMode = FilterMode.Bilinear,
+                hideFlags = HideFlags.HideAndDontSave,
+            };
+            Color32[] pixels = new Color32[width * height];
+            for (int y = 0; y < height; y++)
+            {
+                for (int x = 0; x < width; x++)
+                    pixels[y * width + x] = new Color32(255, 255, 255, (byte)Mathf.RoundToInt(alpha(x + 0.5f, y + 0.5f) * 255f));
+            }
+            tex.SetPixels32(pixels);
+            tex.Apply(false, true);
+            Sprite sprite = Sprite.Create(tex, new Rect(0, 0, width, height), new Vector2(0.5f, 0.5f), 100f, 0, SpriteMeshType.FullRect);
+            sprite.hideFlags = HideFlags.HideAndDontSave;
+            return sprite;
+        }
 
         private static Image Make(string name, Transform parent, Vector2 pos, Vector2 size, Color color, int radius, bool outline)
         {
