@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: ZombieSurvival.Runtime::ZombieSurvival.Items.ItemDefinition
   id: bandagem_suja
   displayName: Bandagem suja
-  description: "Lave com \xE1gua limpa antes de usar."
+  description: Estanca, mas pode infeccionar. Limpe antes de usar.
   category: 3
   width: 1
   height: 1

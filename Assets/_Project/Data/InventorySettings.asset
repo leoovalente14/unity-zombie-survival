@@ -57,8 +57,6 @@ MonoBehaviour:
   - item: {fileID: 11400000, guid: e62b9faa6a98f7f4da95b0f254b50da8, type: 2}
     count: 2
   - item: {fileID: 11400000, guid: e434cbb511a5fb340b0437524dde644b, type: 2}
-    count: 2
-  - item: {fileID: 11400000, guid: fa8663c1717197e4594dca138e6da77e, type: 2}
-    count: 2
+    count: 3
   - item: {fileID: 11400000, guid: 7845627e033ff8f4f8259281f45baf73, type: 2}
     count: 1

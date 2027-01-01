@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: ZombieSurvival.Runtime::ZombieSurvival.Items.ItemDefinition
   id: kit_medico
   displayName: "Kit m\xE9dico"
-  description: Cura bastante e fecha ferimentos.
+  description: Cura bastante e estanca sangramentos.
   category: 3
   width: 2
   height: 2

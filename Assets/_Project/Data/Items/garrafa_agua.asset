@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: ZombieSurvival.Runtime::ZombieSurvival.Items.ItemDefinition
   id: garrafa_agua
   displayName: "Garrafa de \xE1gua"
-  description: "Mata a sede. Tamb\xE9m lava bandagens sujas."
+  description: Mata a sede.
   category: 2
   width: 1
   height: 2
@@ -33,7 +33,7 @@ MonoBehaviour:
   bandage: 0
   closesWound: 0
   washedItem: {fileID: 0}
-  washesItems: 1
+  washesItems: 0
   meleeDamage: 0
   meleeRange: 2
   meleeCooldown: 0.7

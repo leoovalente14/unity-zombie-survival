@@ -43,6 +43,13 @@ MonoBehaviour:
     scale: {x: 1, y: 1, z: 1}
     uprightRotation: {x: 0, y: -0, z: -0, w: 1}
     size: {x: 0.16046666, y: 0.09065, z: 0.079}
+  - itemId: bandagem_suja
+    mesh: {fileID: 3707985925348984725, guid: aa0c2de70e7135d468345cc05bec3858, type: 3}
+    position: {x: 0.041266672, y: -0, z: -0}
+    rotation: {x: 0, y: 0, z: 0, w: 1}
+    scale: {x: 1, y: 1, z: 1}
+    uprightRotation: {x: 0, y: -0, z: -0, w: 1}
+    size: {x: 0.16946666, y: 0.08846667, z: 0.079}
   - itemId: calca_jeans
     mesh: {fileID: -3050708786152345893, guid: 89cfee74b4b8e9d409aa44fbf225590a, type: 3}
     position: {x: -0, y: 0.085, z: 0.36749998}

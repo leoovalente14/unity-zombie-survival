@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: ZombieSurvival.Runtime::ZombieSurvival.Items.ItemDefinition
   id: bandagem
   displayName: Bandagem
-  description: 'Estanca sangramentos. Suja com o uso: troque e lave.'
+  description: Estanca sangramentos.
   category: 3
   width: 1
   height: 1

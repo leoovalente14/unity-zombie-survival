@@ -16,11 +16,5 @@ MonoBehaviour:
   lightDamagePerSecond: 0.25
   severeDamagePerSecond: 0.8
   clotPerMinute: 15
-  healSeconds: 300
-  cleanSeconds: 180
-  dirtyBandage: {fileID: 11400000, guid: e434cbb511a5fb340b0437524dde644b, type: 2}
-  dirtyApplyChance: 0.6
-  dirtyApplyInfection: 15
-  dirtyCheckSeconds: 30
-  dirtyWearChance: 0.35
-  dirtyWearInfection: 8
+  dirtyInfectionChance: 0.6
+  dirtyInfectionAmount: 15
