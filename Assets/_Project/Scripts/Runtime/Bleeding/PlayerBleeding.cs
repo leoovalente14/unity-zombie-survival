@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using FishNet.Connection;
 using FishNet.Object;
 using FishNet.Object.Synchronizing;
@@ -6,6 +7,7 @@ using FishNet.Utility.Template;
 using UnityEngine;
 using ZombieSurvival.Diseases;
 using ZombieSurvival.Items;
+using ZombieSurvival.UI;
 using ZombieSurvival.Vitals;
 
 namespace ZombieSurvival.Bleeding
@@ -17,7 +19,7 @@ namespace ZombieSurvival.Bleeding
     /// Quem chama de fora: o zumbi (ServerHit, quando o soco acerta) e o inventário (ServerUseBandage / ServerCloseWound).
     /// O dono recebe os números por SyncVars só para a HUD, e um aviso curto quando algo acontece.
     /// </summary>
-    public sealed class PlayerBleeding : TickNetworkBehaviour
+    public sealed class PlayerBleeding : TickNetworkBehaviour, IStatusSource
     {
         /// <summary>Ferimento do jogador desta máquina (null até ele nascer). A HUD usa isto.</summary>
         public static PlayerBleeding Local { get; private set; }
@@ -105,6 +107,16 @@ namespace ZombieSurvival.Bleeding
             // Por último: o dano pode matar, e a morte zera o ferimento.
             if (r.Damage > 0f && _vitals != null)
                 _vitals.ApplyDamage(r.Damage);
+        }
+
+        /// <summary>Ícone de sangramento na HUD: sangrando (leve/grave) ou com a bandagem suja.</summary>
+        public void GetStatuses(List<StatusEntry> list)
+        {
+            if (Bandage == BandageStatus.Suja)
+                list.Add(new StatusEntry(StatusKind.Sangramento, StatusSeverity.Leve, "bandagem suja"));
+            else if (Stage != BleedingStage.Nenhum)
+                list.Add(new StatusEntry(StatusKind.Sangramento, Stage == BleedingStage.Grave ? StatusSeverity.Grave : StatusSeverity.Leve,
+                    $"{Mathf.CeilToInt(Bleeding)}%"));
         }
 
         // ------------------------------------------------------------------ Servidor
