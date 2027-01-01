@@ -112,17 +112,11 @@ namespace ZombieSurvival.EditorTools
             Item("carvao_ativado", "Carvão ativado", "CARVÃO", ItemCategory.Medico, 1, 1, 0.05f, 4, new Color(0.2f, 0.2f, 0.22f),
                 "Trata a intoxicação.", d => d.curePoison = 60f);
 
-            // Sangramento (Sistema 12): a bandagem usada fica suja e pode ser lavada com água limpa.
+            // Sangramento (Sistema 12): bandagens são achadas limpas ou sujas; a suja pode infeccionar.
             Item("bandagem_suja", "Bandagem suja", "B. SUJA", ItemCategory.Medico, 1, 1, 0.1f, 5, new Color(0.5f, 0.42f, 0.32f),
-                "Lave com água limpa antes de usar.");
+                "Estanca, mas pode infeccionar. Limpe antes de usar.");
             SetUpBleedingItems(items);
             r.BleedingSettings = GetOrCreateAsset<BleedingSettings>(DataFolder + "/BleedingSettings.asset");
-            if (r.BleedingSettings.dirtyBandage == null)
-            {
-                r.BleedingSettings.dirtyBandage = items["bandagem_suja"];
-                EditorUtility.SetDirty(r.BleedingSettings);
-            }
-
             r.Database = GetOrCreateAsset<ItemDatabase>(DataFolder + "/ItemDatabase.asset");
             List<ItemDefinition> all = new List<ItemDefinition>(r.Database.Items);
             foreach (ItemDefinition d in items.Values)
@@ -167,7 +161,7 @@ namespace ZombieSurvival.EditorTools
             if (r.InventorySettings.debugBleedingKit == null || r.InventorySettings.debugBleedingKit.Count == 0)
             {
                 r.InventorySettings.debugBleedingKit = new List<InventorySettings.DebugKitEntry>
-                    { Kit(items["bandagem"], 2), Kit(items["bandagem_suja"], 2), Kit(items["garrafa_agua"], 2), Kit(items["kit_medico"], 1) };
+                    { Kit(items["bandagem"], 2), Kit(items["bandagem_suja"], 3), Kit(items["kit_medico"], 1) };
                 EditorUtility.SetDirty(r.InventorySettings);
             }
 
@@ -307,19 +301,17 @@ namespace ZombieSurvival.EditorTools
         /// </summary>
         private static void SetUpBleedingItems(Dictionary<string, ItemDefinition> items)
         {
-            ItemDefinition clean = items["bandagem"], dirty = items["bandagem_suja"], water = items["garrafa_agua"], kit = items["kit_medico"];
+            ItemDefinition clean = items["bandagem"], dirty = items["bandagem_suja"], kit = items["kit_medico"];
             if (dirty.bandage != BandageKind.Nenhuma)
                 return;
 
             clean.bandage = BandageKind.Limpa;
-            clean.description = "Estanca sangramentos. Suja com o uso: troque e lave.";
+            clean.description = "Estanca sangramentos.";
             dirty.bandage = BandageKind.Suja;
             dirty.washedItem = clean;
-            water.washesItems = true;
-            water.description = "Mata a sede. Também lava bandagens sujas.";
             kit.closesWound = true;
-            kit.description = "Cura bastante e fecha ferimentos.";
-            foreach (ItemDefinition d in new[] { clean, dirty, water, kit })
+            kit.description = "Cura bastante e estanca sangramentos.";
+            foreach (ItemDefinition d in new[] { clean, dirty, kit })
                 EditorUtility.SetDirty(d);
         }
 

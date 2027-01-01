@@ -41,10 +41,8 @@ namespace ZombieSurvival.Items
         NaoERoupa,
         /// <summary>Bandagem sem ferimento para cobrir.</summary>
         SemFerimento,
-        /// <summary>O ferimento já tem bandagem, e esta não seria uma melhora.</summary>
-        JaTemBandagem,
-        /// <summary>Falta água limpa para lavar o item.</summary>
-        SemAguaLimpa,
+        /// <summary>Falta um item de limpeza (álcool, produto de limpeza).</summary>
+        SemLimpeza,
     }
 
     /// <summary>Um item na "foto" do inventário que o servidor envia ao dono.</summary>
@@ -509,12 +507,12 @@ namespace ZombieSurvival.Items
             return InventoryResult.Ok;
         }
 
-        /// <summary>Este item sujo pode ser lavado com este outro? (Ex.: bandagem suja na garrafa de água.)</summary>
+        /// <summary>Este item sujo pode ser limpo com este outro? (Ex.: bandagem suja com álcool.)</summary>
         public static bool CanWash(ItemDefinition dirty, ItemDefinition washer) =>
             dirty != null && washer != null && dirty.washedItem != null && washer.washesItems;
 
         /// <summary>
-        /// Lava a pilha inteira e gasta 1 unidade do que lava. Sem washerUid, usa o primeiro que achar.
+        /// Limpa a pilha inteira e gasta 1 unidade do item de limpeza. Sem washerUid, usa o primeiro que achar.
         /// </summary>
         public InventoryResult TryWash(int dirtyUid, int washerUid = 0)
         {
@@ -523,7 +521,7 @@ namespace ZombieSurvival.Items
                 return InventoryResult.ItemNaoEncontrado;
             ItemInstance washer = washerUid != 0 ? Find(washerUid) : AllItems().Find(i => i.Definition.washesItems);
             if (washer == null || !CanWash(dirty.Definition, washer.Definition))
-                return InventoryResult.SemAguaLimpa;
+                return InventoryResult.SemLimpeza;
 
             InventoryGrid grid = GetGrid(dirtyFrom);
             if (grid == null || !grid.TryGetEntry(dirty, out GridEntry entry))

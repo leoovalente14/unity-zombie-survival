@@ -84,11 +84,11 @@ namespace ZombieSurvival.Items
         [Header("Sangramento (Sistema 12)")]
         [Tooltip("Limpa = estanca. Suja = estanca, mas pode infeccionar.")]
         public BandageKind bandage;
-        [Tooltip("Fecha o ferimento de vez (kit médico).")]
+        [Tooltip("Estanca o sangramento sem risco (kit médico).")]
         public bool closesWound;
-        [Tooltip("O que este item vira depois de lavado (bandagem suja -> bandagem). Vazio = não se lava.")]
+        [Tooltip("O que este item vira depois de limpo (bandagem suja -> bandagem). Vazio = não se limpa.")]
         public ItemDefinition washedItem;
-        [Tooltip("Serve para lavar (garrafa de água limpa). É gasto: 1 unidade lava uma pilha inteira.")]
+        [Tooltip("Serve para limpar (álcool, produto de limpeza). É gasto: 1 unidade limpa uma pilha inteira.")]
         public bool washesItems;
 
         [Header("Arma corpo a corpo (dano 0 = não é arma)")]

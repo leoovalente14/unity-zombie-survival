@@ -168,27 +168,24 @@ namespace ZombieSurvival.Items
         }
 
         /// <summary>
-        /// Bandagem limpa: estanca ou troca a suja. Bandagem suja: sangrando, estanca com risco de infecção;
-        /// sem sangrar, é lavada com uma garrafa de água limpa.
+        /// Sangrando: a bandagem estanca e é gasta (a suja pode infeccionar).
+        /// Sem sangrar, a suja é limpa com um item de limpeza, se houver.
         /// </summary>
         private void UseBandage(ItemInstance item)
         {
             ItemDefinition def = item.Definition;
-            bool clean = def.bandage == BandageKind.Limpa;
-            if (!clean && (_bleeding == null || !_bleeding.ServerIsBleeding))
+            if (_bleeding == null || !_bleeding.ServerIsBleeding)
             {
-                Finish(_server.TryWash(item.Uid));
+                Finish(def.washedItem != null ? _server.TryWash(item.Uid) : InventoryResult.SemFerimento);
                 return;
             }
 
-            InventoryResult r = _bleeding != null ? _bleeding.ServerCheckBandage(clean) : InventoryResult.SemFerimento;
-            if (r == InventoryResult.Ok)
-                r = _server.TryConsume(item.Uid, out _);
+            InventoryResult r = _server.TryConsume(item.Uid, out _);
             if (r == InventoryResult.Ok)
             {
                 if (def.heal > 0f && _vitals != null)
                     _vitals.Heal(def.heal);
-                _bleeding.ServerUseBandage(clean);
+                _bleeding.ServerBandage(def.bandage == BandageKind.Limpa);
             }
             Finish(r);
         }
@@ -308,7 +305,7 @@ namespace ZombieSurvival.Items
             return r;
         }
 
-        /// <summary>Devolve unidades ao inventário (transferência que falhou, bandagem usada); o que não couber cai no chão.</summary>
+        /// <summary>Devolve unidades ao inventário quando a transferência falhou do outro lado (não deveria acontecer).</summary>
         [Server]
         public void ServerGiveBack(ItemDefinition def, int count)
         {
