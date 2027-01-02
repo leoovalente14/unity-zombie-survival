@@ -4,13 +4,14 @@ using ZombieSurvival.Diseases;
 using UnityEngine;
 using ZombieSurvival.Items;
 using ZombieSurvival.Player;
+using ZombieSurvival.Progression;
 using ZombieSurvival.Temperature;
 using ZombieSurvival.Vitals;
 
 namespace ZombieSurvival.Persistence
 {
     /// <summary>
-    /// Salva e carrega o jogador (posição, vida/fome/sede, temperatura, doenças, sangramento, inventário, tempo vivo). Só no servidor.
+    /// Salva e carrega o jogador (posição, vida/fome/sede, temperatura, doenças, sangramento, inventário, tempo vivo, nível). Só no servidor.
     /// Salva sozinho a cada autosaveSeconds, ao renascer e ao fechar o jogo.
     /// Um save por cena por enquanto (cada cena de teste tem o seu).
     /// </summary>
@@ -28,6 +29,7 @@ namespace ZombieSurvival.Persistence
         private PlayerTemperature _temperature;
         private PlayerDisease _disease;
         private PlayerBleeding _bleeding;
+        private PlayerProgression _progression;
         private float _timer;
         private bool _loaded;
 
@@ -40,6 +42,7 @@ namespace ZombieSurvival.Persistence
             _temperature = GetComponent<PlayerTemperature>();
             _disease = GetComponent<PlayerDisease>();
             _bleeding = GetComponent<PlayerBleeding>();
+            _progression = GetComponent<PlayerProgression>();
         }
 
         /// <summary>Nome do arquivo. No multiplayer de verdade vai usar a conta do jogador.</summary>
@@ -113,6 +116,11 @@ namespace ZombieSurvival.Persistence
             }
             if (_bleeding != null)
                 data.bleeding = _bleeding.ServerState;
+            if (_progression != null)
+            {
+                data.xp = _progression.Xp;
+                data.perks = _progression.Spent;
+            }
             SaveSystem.Save(Slot, data);
             Saved?.Invoke();
         }
@@ -122,6 +130,10 @@ namespace ZombieSurvival.Persistence
         {
             if (!SaveSystem.TryLoad(Slot, out PlayerSaveData data))
                 return;
+
+            // O nível vem antes: ele muda a vida máxima e vale até para quem salvou morto (a perda já foi descontada).
+            if (_progression != null)
+                _progression.ServerLoadState(data.xp, data.perks);
 
             // Salvou morto (fechou na tela de morte): começa uma vida nova, sem itens.
             if (data.health <= 0f)

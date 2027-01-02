@@ -10,6 +10,8 @@ namespace ZombieSurvival.Vitals
         public float Thirst;
         /// <summary>Segundos que faltam para a vida voltar a regenerar (depois de levar dano).</summary>
         public float RegenDelay;
+        /// <summary>Vida máxima a mais, vinda da Vitalidade (Sistema 15).</summary>
+        public float MaxHealthBonus;
     }
 
     /// <summary>
@@ -18,14 +20,26 @@ namespace ZombieSurvival.Vitals
     public static class VitalsLogic
     {
         /// <summary>Estado inicial: tudo cheio.</summary>
-        public static VitalsState Full(VitalsSettings settings)
+        public static VitalsState Full(VitalsSettings settings, float maxHealthBonus = 0f)
         {
             return new VitalsState
             {
-                Health = settings.maxHealth,
+                Health = settings.maxHealth + maxHealthBonus,
+                MaxHealthBonus = maxHealthBonus,
                 Hunger = settings.maxHunger,
                 Thirst = settings.maxThirst,
             };
+        }
+
+        public static float MaxHealth(in VitalsState state, VitalsSettings settings) => settings.maxHealth + state.MaxHealthBonus;
+
+        /// <summary>Muda a vida máxima. O que ela ganhar já vem cheio; se diminuir, a vida é cortada no novo limite.</summary>
+        public static void SetMaxHealthBonus(ref VitalsState state, VitalsSettings settings, float bonus)
+        {
+            float gained = Mathf.Max(0f, bonus - state.MaxHealthBonus);
+            state.MaxHealthBonus = bonus;
+            if (!IsDead(state))
+                state.Health = Mathf.Min(MaxHealth(state, settings), state.Health + gained);
         }
 
         public static bool IsDead(in VitalsState state) => state.Health <= 0f;
@@ -68,7 +82,7 @@ namespace ZombieSurvival.Vitals
             bool wellFed = state.Hunger >= settings.maxHunger * settings.regenMinHunger
                            && state.Thirst >= settings.maxThirst * settings.regenMinThirst;
             if (wellFed && allowRegen)
-                state.Health = Mathf.Min(settings.maxHealth, state.Health + settings.healthRegenPerSecond * deltaTime);
+                state.Health = Mathf.Min(MaxHealth(state, settings), state.Health + settings.healthRegenPerSecond * deltaTime);
         }
 
         /// <summary>Tira vida (ataque, queda, fogo...). Pausa a regeneração.</summary>
@@ -87,7 +101,7 @@ namespace ZombieSurvival.Vitals
             if (amount <= 0f || IsDead(state))
                 return;
 
-            state.Health = Mathf.Min(settings.maxHealth, state.Health + amount);
+            state.Health = Mathf.Min(MaxHealth(state, settings), state.Health + amount);
         }
 
         public static void Eat(ref VitalsState state, VitalsSettings settings, float amount)

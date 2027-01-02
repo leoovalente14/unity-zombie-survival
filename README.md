@@ -126,6 +126,16 @@ Fica dentro do Tab: o ícone do martelo (ou a tecla **O**) abre a tela de fabric
 - Álcool e produto de limpeza limpam uma pilha de bandagens sujas: pela receita, arrastando em cima ou com clique direito.
 - Cena `Teste_Crafting`.
 
+## Sistema 15: níveis, atributos e habilidades
+
+O XP vem do tempo vivo, de matar zumbis (quem dá o último golpe) e de fabricar. Cada nível dá 1 ponto, gasto na tela da estrela no Tab.
+
+- **Atributos:** Vitalidade (vida), Fôlego (stamina), Força (peso). **Habilidades:** Mira (recuo e espalhamento), Artesanato (tempo de fabricar).
+- **Morrer tira 60% do nível.** Se os pontos gastos não couberem mais, voltam todos para redistribuir.
+- Números em `Data/ProgressionSettings.asset`; o XP de cada zumbi fica na ficha dele (`xpReward`).
+- `ProgressionLogic` é C# puro; `PlayerProgression` liga à rede e é onde os outros sistemas perguntam os bônus. Atalho de teste: **M** dá 100 de XP.
+- Cena `Teste_Niveis`.
+
 ### Cenas de teste (menu Zombie Survival)
 
 - **Montar cena de teste de inventário** → `Teste_Inventario`

@@ -27,6 +27,9 @@ namespace ZombieSurvival.Persistence
         public float infectionHold;
         /// <summary>Sistema 12 (saves antigos ficam sem sangramento).</summary>
         public float bleeding;
+        /// <summary>Sistema 15: XP total e pontos gastos (formato de ProgressionLogic). Saves antigos começam no nível 1.</summary>
+        public float xp;
+        public int perks;
     }
 
     /// <summary>Tudo o que é salvo do mundo (por enquanto, a hora do ciclo de dia e noite).</summary>

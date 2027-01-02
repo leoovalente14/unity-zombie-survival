@@ -267,6 +267,7 @@ namespace ZombieSurvival.EditorTools
                 z.infectionAmount = 15f;
                 z.bleedingChance = 0.4f;
                 z.bleedingAmount = 20f;
+                z.xpReward = 15f;
             });
             ZombieDefinition chefe = GetOrCreateZombie("Zumbi_Chefe", z =>
             {
@@ -285,6 +286,7 @@ namespace ZombieSurvival.EditorTools
                 z.infectionAmount = 35f;
                 z.bleedingChance = 0.8f;
                 z.bleedingAmount = 60f;
+                z.xpReward = 100f;
             });
 
             // ---------------------------------------------------------- Prefabs

@@ -97,7 +97,7 @@ namespace ZombieSurvival.UI
             }
 
             VitalsSettings s = _vitals.Settings;
-            ShowNeed(_health, StatusKind.Vida, _vitals.Health / s.maxHealth, _healthTrend);
+            ShowNeed(_health, StatusKind.Vida, _vitals.Health / _vitals.MaxHealth, _healthTrend);
             ShowNeed(_hunger, StatusKind.Fome, _vitals.Hunger / s.maxHunger, _hungerTrend);
             ShowNeed(_thirst, StatusKind.Sede, _vitals.Thirst / s.maxThirst, _thirstTrend);
             ShowTemperature();
@@ -157,7 +157,7 @@ namespace ZombieSurvival.UI
 
         private void ShowStamina()
         {
-            float max = _motor != null && _motor.StaminaSettings != null ? _motor.StaminaSettings.maxStamina : 0f;
+            float max = _motor != null && _motor.StaminaSettings != null ? StaminaLogic.Max(_motor.State.Stamina, _motor.StaminaSettings) : 0f;
             float fraction = max > 0f ? Mathf.Clamp01(_motor.State.Stamina.Current / max) : 1f;
             bool show = fraction < 0.995f;
             _staminaBack.enabled = _staminaFill.enabled = show;

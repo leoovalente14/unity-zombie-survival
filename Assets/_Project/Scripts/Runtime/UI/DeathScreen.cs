@@ -1,6 +1,7 @@
 using UnityEngine;
 using UnityEngine.UI;
 using ZombieSurvival.Persistence;
+using ZombieSurvival.Progression;
 using ZombieSurvival.Vitals;
 
 namespace ZombieSurvival.UI
@@ -12,6 +13,7 @@ namespace ZombieSurvival.UI
         private BackgroundBlur _blur;
         private Text _time;
         private Text _bag;
+        private Text _level;
         private KeyPrompt _prompt;
 
         /// <summary>Cria a tela por cima de tudo no Canvas da HUD.</summary>
@@ -39,7 +41,8 @@ namespace ZombieSurvival.UI
             _time = Line("Tempo", root, 19, 2f, soft);
             _bag = Line("Sacola", root, 16, -28f, soft);
             _bag.text = "Seus itens ficaram numa sacola onde você morreu.";
-            _prompt = new KeyPrompt("Renascer", root, -84f);
+            _level = Line("Nivel", root, 16, -56f, soft);
+            _prompt = new KeyPrompt("Renascer", root, -116f);
             _root.SetActive(false);
         }
 
@@ -66,6 +69,9 @@ namespace ZombieSurvival.UI
             bool hasLife = vitals.TryGetComponent(out PlayerLife life);
             _time.text = hasLife ? $"Sobreviveu {FormatTime(life.LastLifeSeconds)}" : string.Empty;
             _bag.enabled = hasLife;
+            _level.text = hasLife && vitals.TryGetComponent(out PlayerProgression p) && p.LevelBeforeDeath > p.Level
+                ? $"Seu nível caiu de {p.LevelBeforeDeath} para {p.Level}"
+                : string.Empty;
             _prompt.Show(hasLife ? "R" : "F5", hasLife ? "Renascer" : "Reviver (teste)");
         }
 

@@ -6,6 +6,7 @@ using ZombieSurvival.Diseases;
 using ZombieSurvival.Items;
 using ZombieSurvival.Noise;
 using ZombieSurvival.Persistence;
+using ZombieSurvival.Progression;
 using ZombieSurvival.World;
 using ZombieSurvival.Zombies;
 
@@ -19,6 +20,7 @@ namespace ZombieSurvival.Debugging
     /// J kit de doenças e remédios | Y mordida de teste, +25% de infecção (Sistema 11)
     /// U kit de bandagens | L ferimento de teste, +30% de sangramento (Sistema 12)
     /// G rifle e 90 balas (Sistema 13) | P materiais de fabricação (Sistema 14)
+    /// M +100 de XP (Sistema 15)
     /// Desligue em InventorySettings.allowDebugCommands.
     /// </summary>
     public sealed class PrototypeDebugCommands : NetworkBehaviour
@@ -43,11 +45,13 @@ namespace ZombieSurvival.Debugging
             TestWound,
             GiveGunKit,
             GiveCraftingKit,
+            GiveXp,
         }
 
         [SerializeField] private float testBiteInfection = 25f;
         [SerializeField] private float testWoundBleeding = 30f;
 
+        [SerializeField] private float testXp = 100f;
         [SerializeField] private float loudNoiseRadius = 35f;
 
         /// <summary>(Dono) mensagem curta para a HUD ("Jogo salvo", "Save apagado"...).</summary>
@@ -91,6 +95,7 @@ namespace ZombieSurvival.Debugging
                 if (kb.lKey.wasPressedThisFrame) ServerCommand(Command.TestWound);
                 if (kb.gKey.wasPressedThisFrame) ServerCommand(Command.GiveGunKit);
                 if (kb.pKey.wasPressedThisFrame) ServerCommand(Command.GiveCraftingKit);
+                if (kb.mKey.wasPressedThisFrame) ServerCommand(Command.GiveXp);
             }
         }
 
@@ -164,6 +169,10 @@ namespace ZombieSurvival.Debugging
                         TargetFeedback(Owner, "Este jogador não sangra");
                     else
                         bleeding.ServerHit(1f, testWoundBleeding);
+                    break;
+                case Command.GiveXp:
+                    if (TryGetComponent(out PlayerProgression progression))
+                        progression.ServerReward(testXp);
                     break;
                 case Command.ClearInventory:
                     _inventory.ServerClear();

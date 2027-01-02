@@ -137,7 +137,7 @@ namespace ZombieSurvival.Combat
                 IDamageable target = hit.collider.GetComponentInParent<IDamageable>();
                 if (target != null && target.IsAlive)
                 {
-                    target.ServerTakeDamage(damage, transform.position);
+                    target.ServerTakeDamage(damage, transform.position, this);
                     hitSomething = true;
                 }
                 break; // só o primeiro objeto (parede também bloqueia)

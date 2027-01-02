@@ -3,6 +3,7 @@ using FishNet.Connection;
 using FishNet.Object;
 using UnityEngine;
 using ZombieSurvival.Items;
+using ZombieSurvival.Progression;
 using ZombieSurvival.Vitals;
 
 namespace ZombieSurvival.Crafting
@@ -32,9 +33,13 @@ namespace ZombieSurvival.Crafting
         /// <summary>(Dono) quantos faltam, contando o atual.</summary>
         public int Remaining { get; private set; }
         /// <summary>(Dono) andamento do item atual, de 0 a 1.</summary>
-        public float Progress => Current != null ? Mathf.Clamp01((Time.time - _clientStart) / Current.seconds) : 0f;
+        public float Progress => Current != null ? Mathf.Clamp01((Time.time - _clientStart) / SecondsFor(Current)) : 0f;
+
+        /// <summary>Tempo de uma receita para este jogador, contando o Artesanato.</summary>
+        public float SecondsFor(RecipeDefinition recipe) => recipe.seconds * (_progression != null ? _progression.CraftTimeMultiplier : 1f);
 
         private PlayerInventory _inventory;
+        private PlayerProgression _progression;
         private PlayerVitals _vitals;
         private float _clientStart;
 
@@ -46,6 +51,7 @@ namespace ZombieSurvival.Crafting
         {
             _inventory = GetComponent<PlayerInventory>();
             _vitals = GetComponent<PlayerVitals>();
+            _progression = GetComponent<PlayerProgression>();
         }
 
         public override void OnStartClient()
@@ -111,6 +117,8 @@ namespace ZombieSurvival.Crafting
             }
 
             TargetCrafted(Owner, _serverRecipe.id, dropped);
+            if (_progression != null && _progression.Settings != null)
+                _progression.ServerReward(_progression.Settings.xpPerCraft);
             _serverRemaining--;
             if (_serverRemaining > 0)
                 StartNext();
@@ -120,7 +128,7 @@ namespace ZombieSurvival.Crafting
 
         private void StartNext()
         {
-            _serverEndsAt = Time.time + _serverRecipe.seconds;
+            _serverEndsAt = Time.time + SecondsFor(_serverRecipe);
             TargetProgress(Owner, _serverRecipe.id, (byte)_serverRemaining);
         }
 

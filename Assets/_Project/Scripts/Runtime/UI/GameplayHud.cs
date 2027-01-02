@@ -7,6 +7,7 @@ using ZombieSurvival.Interaction;
 using ZombieSurvival.Items;
 using ZombieSurvival.Persistence;
 using ZombieSurvival.Player;
+using ZombieSurvival.Progression;
 using ZombieSurvival.Vitals;
 
 namespace ZombieSurvival.UI
@@ -61,6 +62,8 @@ namespace ZombieSurvival.UI
 
             PrototypeDebugCommands.Feedback += ShowToast;
             PlayerPersistence.Saved += OnSaved;
+            PlayerProgression.XpGained += OnXpGained;
+            PlayerProgression.LeveledUp += OnLeveledUp;
         }
 
         private void Start()
@@ -104,9 +107,16 @@ namespace ZombieSurvival.UI
         {
             PrototypeDebugCommands.Feedback -= ShowToast;
             PlayerPersistence.Saved -= OnSaved;
+            PlayerProgression.XpGained -= OnXpGained;
+            PlayerProgression.LeveledUp -= OnLeveledUp;
             BindInventory(null);
             BindWeapons(null);
         }
+
+        private static void OnXpGained(float amount) => NoticeHud.Show($"+{amount:0.#} XP", HudRules.White, 2f);
+
+        private static void OnLeveledUp(int level) =>
+            NoticeHud.Show($"Você chegou ao nível {level}! Use o ponto novo na estrela do Tab", NoticeHud.Good, 6f);
 
         private void OnSaved() => ShowToast("Jogo salvo");
 
@@ -203,7 +213,7 @@ namespace ZombieSurvival.UI
                 if (_lastHealth >= 0f && _vitals.Health < _lastHealth - 0.5f)
                     _damage = Mathf.Clamp(0.3f + (_lastHealth - _vitals.Health) * 0.02f, 0.3f, 0.75f);
                 _lastHealth = _vitals.Health;
-                low = 0.5f * Mathf.InverseLerp(LowHealth, 0f, _vitals.Health / _vitals.Settings.maxHealth);
+                low = 0.5f * Mathf.InverseLerp(LowHealth, 0f, _vitals.Health / _vitals.MaxHealth);
             }
             else
             {

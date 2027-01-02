@@ -7,6 +7,7 @@ using ZombieSurvival.Bleeding;
 using ZombieSurvival.Diseases;
 using ZombieSurvival.Items;
 using ZombieSurvival.Player;
+using ZombieSurvival.Progression;
 using ZombieSurvival.Temperature;
 using ZombieSurvival.Vitals;
 
@@ -15,8 +16,9 @@ namespace ZombieSurvival.Persistence
     /// <summary>
     /// Morte e renascimento:
     /// - Ao morrer, tudo do inventário cai numa sacola no lugar da morte (dá para voltar e pegar).
+    /// - Perde parte do nível (Sistema 15, PlayerProgression).
     /// - R pede para renascer: o servidor enche vida/fome/sede e leva o jogador a um ponto de nascimento.
-    /// - Conta o tempo vivo (base para o XP por tempo vivo, no futuro).
+    /// - Conta o tempo vivo (mostrado na tela de morte e na de nível).
     /// </summary>
     public sealed class PlayerLife : NetworkBehaviour
     {
@@ -79,6 +81,7 @@ namespace ZombieSurvival.Persistence
             if (!IsServerInitialized)
                 return;
 
+            if (TryGetComponent(out PlayerProgression progression)) progression.ServerDied();
             if (_inventory != null)
                 _inventory.ServerDropAllAsBag(transform.position, "Seus itens");
             // Morreu: as doenças e o ferimento acabam junto (não continuam na tela de morte nem passam para a próxima vida).

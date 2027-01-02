@@ -8,6 +8,7 @@ using ZombieSurvival.Bleeding;
 using ZombieSurvival.Diseases;
 using ZombieSurvival.Noise;
 using ZombieSurvival.Player;
+using ZombieSurvival.Progression;
 using ZombieSurvival.Vitals;
 using ZombieSurvival.World;
 
@@ -359,7 +360,7 @@ namespace ZombieSurvival.Zombies
             return Vector3.Cross(shot.direction, toHead).magnitude <= headRadius * definition.scale;
         }
 
-        public void ServerTakeDamage(float amount, Vector3 fromPosition)
+        public void ServerTakeDamage(float amount, Vector3 fromPosition, Component attacker = null)
         {
             if (!IsServerInitialized || !IsAlive)
                 return;
@@ -377,6 +378,9 @@ namespace ZombieSurvival.Zombies
                     _agent.enabled = false;
                 }
                 ServerDied?.Invoke(this);
+                // Sistema 15: quem deu o último golpe ganha o XP.
+                if (attacker != null && attacker.TryGetComponent(out PlayerProgression progression))
+                    progression.ServerReward(definition.xpReward);
                 Invoke(nameof(DespawnCorpse), corpseSeconds);
             }
             else

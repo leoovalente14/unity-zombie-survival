@@ -23,6 +23,7 @@ using ZombieSurvival.Networking;
 using ZombieSurvival.Noise;
 using ZombieSurvival.Persistence;
 using ZombieSurvival.Player;
+using ZombieSurvival.Progression;
 using ZombieSurvival.Bleeding;
 using ZombieSurvival.Diseases;
 using ZombieSurvival.Temperature;
@@ -53,6 +54,7 @@ namespace ZombieSurvival.EditorTools
         private const string RendererPath = SettingsFolder + "/URP_Renderer.asset";
         private const string PipelinePath = SettingsFolder + "/URP_PipelineAsset.asset";
         private const string MovementSettingsPath = DataFolder + "/MovementSettings.asset";
+        private const string ProgressionSettingsPath = DataFolder + "/ProgressionSettings.asset";
         private const string StaminaSettingsPath = DataFolder + "/StaminaSettings.asset";
         private const string VitalsSettingsPath = DataFolder + "/VitalsSettings.asset";
         private const string TemperatureSettingsPath = DataFolder + "/TemperatureSettings.asset";
@@ -285,6 +287,8 @@ namespace ZombieSurvival.EditorTools
                 SetSerialized(temperature, "settings", GetOrCreateAsset<TemperatureSettings>(TemperatureSettingsPath));
                 PlayerDisease disease = root.AddComponent<PlayerDisease>();
                 SetSerialized(disease, "settings", GetOrCreateAsset<DiseaseSettings>(DiseaseSettingsPath));
+                PlayerProgression progression = root.AddComponent<PlayerProgression>();
+                SetSerialized(progression, "settings", GetOrCreateAsset<ProgressionSettings>(ProgressionSettingsPath));
                 PlayerBleeding bleeding = root.AddComponent<PlayerBleeding>();
                 SetSerialized(bleeding, "settings", proto.BleedingSettings);
                 SetSerialized(inventory, "settings", proto.InventorySettings);

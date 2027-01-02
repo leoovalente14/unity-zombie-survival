@@ -8,6 +8,7 @@ using ZombieSurvival.Bleeding;
 using ZombieSurvival.Crafting;
 using ZombieSurvival.Diseases;
 using ZombieSurvival.Interaction;
+using ZombieSurvival.Progression;
 using ZombieSurvival.Vitals;
 
 namespace ZombieSurvival.Items
@@ -41,6 +42,7 @@ namespace ZombieSurvival.Items
         private PlayerVitals _vitals;
         private PlayerDisease _disease;
         private PlayerBleeding _bleeding;
+        private PlayerProgression _progression;
 
         public InventorySettings Settings => settings;
         public ItemDatabase Database => database;
@@ -48,8 +50,10 @@ namespace ZombieSurvival.Items
         public InventoryModel Model => _client;
         public InventoryModel ServerModel => _server;
         public float Weight => _weight.Value;
-        public LoadLevel Load => CarryLogic.GetLevel(_weight.Value, settings);
-        public CarryModifiers Carry => settings != null ? CarryLogic.GetModifiers(_weight.Value, settings) : CarryModifiers.None;
+        /// <summary>Kg a mais em todos os limites de peso, vindos da Força (Sistema 15).</summary>
+        public float CarryBonus => _progression != null ? _progression.CarryBonus : 0f;
+        public LoadLevel Load => CarryLogic.GetLevel(_weight.Value - CarryBonus, settings);
+        public CarryModifiers Carry => settings != null ? CarryLogic.GetModifiers(_weight.Value - CarryBonus, settings) : CarryModifiers.None;
 
         private void Awake()
         {
@@ -60,6 +64,7 @@ namespace ZombieSurvival.Items
             _vitals = GetComponent<PlayerVitals>();
             _disease = GetComponent<PlayerDisease>();
             _bleeding = GetComponent<PlayerBleeding>();
+            _progression = GetComponent<PlayerProgression>();
         }
 
         public override void OnStartClient()
@@ -247,7 +252,7 @@ namespace ZombieSurvival.Items
         {
             if (IsDead)
                 return 0;
-            int added = _server.TryAdd(def, count, settings != null ? settings.maxWeight : 0f);
+            int added = _server.TryAdd(def, count, MaxWeight);
             if (added > 0)
                 Finish(InventoryResult.Ok);
             return added;
@@ -339,14 +344,14 @@ namespace ZombieSurvival.Items
         /// <summary>(Servidor) quanto as roupas vestidas esquentam, em °C.</summary>
         public float ServerClothingWarmth => _server != null ? _server.ClothingWarmth : 0f;
 
-        public float MaxWeight => settings != null ? settings.maxWeight : 0f;
+        public float MaxWeight => settings != null ? settings.maxWeight + CarryBonus : 0f;
 
         /// <summary>Avisa o dono por que algo não entrou (ex.: ao pegar do chão).</summary>
         [Server]
         public void ServerReportFailure(InventoryResult result) => Finish(result);
 
         /// <summary>Peso que ainda cabe antes do limite absoluto.</summary>
-        public bool WouldExceedMaxWeight(ItemDefinition def) => settings != null && _server.TotalWeight + def.weight > settings.maxWeight + 0.0001f;
+        public bool WouldExceedMaxWeight(ItemDefinition def) => settings != null && _server.TotalWeight + def.weight > MaxWeight + 0.0001f;
 
         [Server]
         public void ServerClear()

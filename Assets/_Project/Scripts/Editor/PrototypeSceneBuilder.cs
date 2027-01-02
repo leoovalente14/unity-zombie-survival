@@ -30,6 +30,7 @@ namespace ZombieSurvival.EditorTools
     /// - Teste_Sangramento (Sistema 12): zumbis que ferem; bandagens e kit médico pelo atalho U.
     /// - Teste_Tiro (Sistema 13): alvos a 10, 25, 50 e 75 m à direita do nascimento, zumbis na cidade; rifle pelo atalho G.
     /// - Teste_Crafting (Sistema 14): só o jogador; materiais pelo atalho P e a tela de fabricar na tecla O.
+    /// - Teste_Niveis (Sistema 15): zumbis na cidade; XP pelo atalho M e a tela de nível na estrela do Tab.
     /// </summary>
     public static class PrototypeSceneBuilder
     {
@@ -55,6 +56,9 @@ namespace ZombieSurvival.EditorTools
         [MenuItem("Zombie Survival/Montar cena de teste de crafting", priority = 11)]
         public static void BuildCrafting() => Build("Teste_Crafting", loot: false, zombies: false, HelpCrafting + HelpBleeding + HelpInventory);
 
+        [MenuItem("Zombie Survival/Montar cena de teste de níveis", priority = 12)]
+        public static void BuildLevels() => Build("Teste_Niveis", loot: false, zombies: true, HelpLevels + HelpShootingShort + HelpCraftingShort + HelpZombies + HelpInventory);
+
         [MenuItem("Zombie Survival/Montar cena de teste de loot", priority = 3)]
         public static void BuildLoot() => Build("Teste_Loot", loot: true, zombies: false, HelpInventory + HelpLoot);
 
@@ -62,7 +66,7 @@ namespace ZombieSurvival.EditorTools
         public static void BuildZombies() => Build("Teste_Zumbis", loot: false, zombies: true, HelpZombies + HelpInventory);
 
         [MenuItem("Zombie Survival/Montar cena do protótipo completo", priority = 5)]
-        public static void BuildPrototype() => Build("Teste_Prototipo", loot: true, zombies: true, HelpInventory + HelpLoot + HelpZombies + HelpSave + HelpDayNight + HelpTemperatureShort + HelpDiseasesShort + HelpBleedingShort + HelpShootingShort + HelpCraftingShort, dayNight: true);
+        public static void BuildPrototype() => Build("Teste_Prototipo", loot: true, zombies: true, HelpInventory + HelpLoot + HelpZombies + HelpSave + HelpDayNight + HelpTemperatureShort + HelpDiseasesShort + HelpBleedingShort + HelpShootingShort + HelpCraftingShort + HelpLevelsShort, dayNight: true);
 
         /// <summary>Monta todas as cenas (usado na compilação automática).</summary>
         public static void BuildAll()
@@ -80,6 +84,7 @@ namespace ZombieSurvival.EditorTools
             BuildBleeding();
             BuildShooting();
             BuildCrafting();
+            BuildLevels();
         }
 
         [MenuItem("Zombie Survival/Apagar todos os saves", priority = 20)]
@@ -130,6 +135,12 @@ namespace ZombieSurvival.EditorTools
             "Fechar a tela cancela (nada é perdido)\nÁlcool ou produto de limpeza limpa bandagens sujas\n";
         private const string HelpCraftingShort =
             "<b>CRAFTING</b>\nO fabricar  |  P mochila e materiais\n";
+
+        private const string HelpLevels =
+            "<b>NÍVEIS</b>\nM +100 de XP  |  estrela no alto do Tab: usar pontos\n" +
+            "XP: tempo vivo, matar zumbis e fabricar\nF1 dano: morrer tira 60% do nível\n";
+        private const string HelpLevelsShort =
+            "<b>NÍVEIS</b>\nM +100 de XP  |  estrela no Tab: usar pontos\n";
 
         private const string DayNightSettingsPath = DataFolder + "/DayNightSettings.asset";
         private const string SkyboxPath = MaterialsFolder + "/M_Ceu.mat";

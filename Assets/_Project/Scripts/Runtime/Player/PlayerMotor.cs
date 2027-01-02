@@ -5,6 +5,7 @@ using FishNet.Transporting;
 using FishNet.Utility.Template;
 using UnityEngine;
 using ZombieSurvival.Items;
+using ZombieSurvival.Progression;
 using ZombieSurvival.Temperature;
 using ZombieSurvival.Vitals;
 
@@ -78,6 +79,7 @@ namespace ZombieSurvival.Player
         private PlayerVitals _vitals;
         private PlayerInventory _inventory;
         private PlayerTemperature _temperature;
+        private PlayerProgression _progression;
         private MotorState _state;
 
         private void Awake()
@@ -87,6 +89,7 @@ namespace ZombieSurvival.Player
             _vitals = GetComponent<PlayerVitals>();
             _inventory = GetComponent<PlayerInventory>();
             _temperature = GetComponent<PlayerTemperature>();
+            _progression = GetComponent<PlayerProgression>();
             _state.Stamina = StaminaLogic.Full(staminaSettings);
             // Só o dono lê os controles; liga em OnStartClient.
             if (_input != null)
@@ -193,6 +196,9 @@ namespace ZombieSurvival.Player
             // Frio (Sistema 10): correr e pular cansam mais.
             if (_temperature != null)
                 carry.StaminaCostMultiplier *= _temperature.StaminaCostMultiplier;
+            // Fôlego (Sistema 15): mais stamina.
+            if (_progression != null)
+                _state.Stamina.MaxBonus = _progression.StaminaBonus;
             Vector3 displacement = MovementLogic.Step(ref _state, cmd, settings, staminaSettings, carry, CanStandUp(), delta);
             if (wasCrouching != _state.Crouching)
                 ApplyBodyHeight();
@@ -224,7 +230,7 @@ namespace ZombieSurvival.Player
         public void ServerTeleport(Vector3 position, float yaw)
         {
             _state.Velocity = Vector3.zero;
-            _state.Stamina = StaminaLogic.Full(staminaSettings);
+            _state.Stamina = StaminaLogic.Full(staminaSettings, _progression != null ? _progression.StaminaBonus : 0f);
             _controller.enabled = false;
             transform.SetPositionAndRotation(position, Quaternion.Euler(0f, yaw, 0f));
             _controller.enabled = true;

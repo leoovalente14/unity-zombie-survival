@@ -9,6 +9,7 @@ using ZombieSurvival.Combat;
 using ZombieSurvival.Items;
 using ZombieSurvival.Noise;
 using ZombieSurvival.Player;
+using ZombieSurvival.Progression;
 using ZombieSurvival.UI;
 using ZombieSurvival.Vitals;
 using Random = UnityEngine.Random;
@@ -50,6 +51,7 @@ namespace ZombieSurvival.Firearms
         private PlayerInventory _inventory;
         private PlayerInputReader _input;
         private PlayerCombat _combat;
+        private PlayerProgression _progression;
 
         // Dono
         private readonly Dictionary<int, int> _modes = new Dictionary<int, int>(); // uid da arma -> modo de tiro
@@ -82,6 +84,8 @@ namespace ZombieSurvival.Firearms
         /// <summary>Testes automáticos usam isto no lugar do teclado e do mouse.</summary>
         public Func<Controls> ControlsOverride { get; set; }
 
+        /// <summary>Habilidade Mira (Sistema 15): multiplica recuo e espalhamento.</summary>
+        private float AimSkill => _progression != null ? _progression.AimMultiplier : 1f;
         private bool IsDead => _vitals != null && _vitals.IsDead;
         private ItemInstance LocalGun
         {
@@ -99,6 +103,7 @@ namespace ZombieSurvival.Firearms
             _inventory = GetComponent<PlayerInventory>();
             _input = GetComponent<PlayerInputReader>();
             _combat = GetComponent<PlayerCombat>();
+            _progression = GetComponent<PlayerProgression>();
         }
 
         public bool TryGetFirearm(out int loaded, out string fireMode)
@@ -219,7 +224,7 @@ namespace ZombieSurvival.Firearms
                 gun.Loaded--; // previsão: o servidor desconta o dele e corrige se recusar
                 ServerShoot(AimDirection(s), aiming);
 
-                Vector2 recoil = FirearmLogic.Recoil(s, _burst.Shoot(now, s), aiming);
+                Vector2 recoil = FirearmLogic.Recoil(s, _burst.Shoot(now, s), aiming) * AimSkill;
                 _input.Recoil += recoil;
                 Kick = 1f;
                 ShotEffects.Instance.PlayShot(MuzzlePosition(s), _input.AimRotation * Vector3.forward);
@@ -297,7 +302,7 @@ namespace ZombieSurvival.Firearms
 
             MotorState state = _motor.State;
             bool moving = new Vector2(state.Velocity.x, state.Velocity.z).magnitude > MovingSpeed;
-            float spread = FirearmLogic.Spread(s, _serverBurst.Heat(Time.time, s), aiming, moving, !state.Grounded);
+            float spread = FirearmLogic.Spread(s, _serverBurst.Heat(Time.time, s), aiming, moving, !state.Grounded) * AimSkill;
             _serverBurst.Shoot(Time.time, s);
             direction = FirearmLogic.ApplySpread(direction.normalized, spread, Random.value, Random.value);
 
@@ -314,7 +319,7 @@ namespace ZombieSurvival.Firearms
                 {
                     surface = ShotSurface.Flesh;
                     bool head = target.IsHeadshot(new Ray(eye, direction));
-                    target.ServerTakeDamage(FirearmLogic.Damage(s, hit.distance, head), transform.position);
+                    target.ServerTakeDamage(FirearmLogic.Damage(s, hit.distance, head), transform.position, this);
                     if (Owner.IsValid)
                         TargetHit(Owner, head);
                 }

@@ -328,7 +328,7 @@ namespace ZombieSurvival.UI
             Icon(_detailRoot, recipe.output, new Vector2(x + 11f, y + 11f), 128f);
             Label(_detailRoot, recipe.Title, x + 170f, y + 2f, w - 170f, 25, TextAnchor.UpperLeft, Color.white).fontStyle = FontStyle.Bold;
             string gives = recipe.washes != null ? "Limpa a pilha inteira" : $"Resultado: {recipe.output.displayName} x{recipe.outputCount}";
-            Label(_detailRoot, $"{gives}     |     {recipe.seconds:0.#} s", x + 170f, y + 42f, w - 170f, 17, TextAnchor.UpperLeft, InventoryView.SoftText);
+            Label(_detailRoot, $"{gives}     |     {_crafting.SecondsFor(recipe):0.#} s", x + 170f, y + 42f, w - 170f, 17, TextAnchor.UpperLeft, InventoryView.SoftText);
             Label(_detailRoot, recipe.output.description, x + 170f, y + 72f, w - 170f, 16, TextAnchor.UpperLeft, InventoryView.SoftText);
 
             List<CraftRequirement> needs = CraftingLogic.GetRequirements(_inventory.Model, recipe, _inventory.Database);
@@ -392,7 +392,7 @@ namespace ZombieSurvival.UI
             float progress = _crafting.Progress;
             _progressFill.sizeDelta = new Vector2(DetailW * progress, 18f);
             _progressFill.gameObject.SetActive(progress > 0.02f); // mais estreita que os cantos ficaria deformada
-            _progressText.text = _crafting.Current != null ? $"{(1f - progress) * _crafting.Current.seconds:0.0} s" : string.Empty;
+            _progressText.text = _crafting.Current != null ? $"{(1f - progress) * _crafting.SecondsFor(_crafting.Current):0.0} s" : string.Empty;
         }
 
         private void DrawButton(Rect area, string text, bool enabled, Color color, Color textColor)
