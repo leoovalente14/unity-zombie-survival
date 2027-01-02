@@ -117,7 +117,7 @@ recuo, espalhamento, barulho) ficam na ficha do item, em `Data/Items/rifle.asset
 
 ## Sistema 14: crafting na mão
 
-**O** abre a tela de fabricar (provisória; no futuro entra no Tab). Fechar a tela cancela, e os materiais só são gastos no fim.
+Fica dentro do Tab: o ícone do martelo (ou a tecla **O**) abre a tela de fabricar. Sair dela cancela, e os materiais só são gastos no fim.
 
 - Cada receita é um arquivo em `Data/Recipes` (materiais, ferramenta, tempo, resultado), listado em `Data/RecipeBook.asset`.
 - Ferramenta é exigida, mas não é gasta. Roupa vestida e arma na mão nunca viram material.
