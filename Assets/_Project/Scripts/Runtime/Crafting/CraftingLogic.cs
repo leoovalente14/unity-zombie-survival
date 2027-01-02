@@ -15,6 +15,16 @@ namespace ZombieSurvival.Crafting
         Morto,
     }
 
+    /// <summary>Filtros da lista de receitas. A ordem é a dos botões.</summary>
+    public enum RecipeGroup : byte
+    {
+        Todas,
+        Saude,
+        Armas,
+        Roupas,
+        Materiais,
+    }
+
     /// <summary>Uma linha do "precisa de": quanto a receita pede e quanto o jogador tem.</summary>
     public struct CraftRequirement
     {
@@ -37,6 +47,25 @@ namespace ZombieSurvival.Crafting
     {
         /// <summary>Limite de um pedido só.</summary>
         public const int MaxBatch = 20;
+
+        /// <summary>Em que filtro a receita aparece, pelo que ela produz.</summary>
+        public static RecipeGroup GroupOf(RecipeDefinition recipe)
+        {
+            ItemDefinition o = recipe.output;
+            if (o == null) return RecipeGroup.Materiais;
+            if (o.IsConsumable) return RecipeGroup.Saude;
+            if (o.IsWeapon) return RecipeGroup.Armas;
+            return o.IsClothing || o.IsBackpack ? RecipeGroup.Roupas : RecipeGroup.Materiais;
+        }
+
+        /// <summary>A receita gasta este item ou precisa dele como ferramenta?</summary>
+        public static bool Uses(RecipeDefinition recipe, ItemDefinition item)
+        {
+            if (recipe == null || item == null)
+                return false;
+            bool spends = recipe.washes != null ? item == recipe.washes || item.washesItems : recipe.ingredients.Any(i => i.item == item);
+            return spends || recipe.tools.Contains(item);
+        }
 
         /// <summary>Tudo que a receita pede, com o que o jogador tem. O database só serve para achar os itens de limpeza.</summary>
         public static List<CraftRequirement> GetRequirements(InventoryModel model, RecipeDefinition recipe, ItemDatabase database)

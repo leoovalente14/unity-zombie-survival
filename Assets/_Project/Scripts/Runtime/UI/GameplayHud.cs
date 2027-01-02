@@ -69,7 +69,6 @@ namespace ZombieSurvival.UI
             _damageEdges.transform.SetParent(transform.parent, false);
             _damageEdges.transform.SetAsFirstSibling();
             CreateScope();
-            CraftingView.Create(transform.parent);
         }
 
         /// <summary>Luneta: a imagem redonda no meio e preto nos lados da tela. Fica atrás de todos os ícones.</summary>

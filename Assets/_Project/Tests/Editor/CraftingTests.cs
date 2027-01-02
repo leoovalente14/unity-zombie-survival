@@ -193,6 +193,30 @@ namespace ZombieSurvival.Tests
         }
 
         [Test]
+        public void FiltroVemDoQueAReceitaProduz()
+        {
+            _suja.bandage = BandageKind.Suja;
+            Assert.AreEqual(RecipeGroup.Saude, CraftingLogic.GroupOf(Recipe(_suja, 1, null, (_pano, 2))));
+            Assert.AreEqual(RecipeGroup.Armas, CraftingLogic.GroupOf(Recipe(_faca, 1, null, (_pano, 1))));
+            Assert.AreEqual(RecipeGroup.Roupas, CraftingLogic.GroupOf(Recipe(_mochila, 1, null, (_pano, 6))));
+            Assert.AreEqual(RecipeGroup.Roupas, CraftingLogic.GroupOf(Recipe(_gorro, 1, null, (_pano, 3))));
+            Assert.AreEqual(RecipeGroup.Materiais, CraftingLogic.GroupOf(Recipe(_pano, 1, null, (_gorro, 1))));
+        }
+
+        [Test]
+        public void DestacaMaterialFerramentaEItemDeLimpeza()
+        {
+            RecipeDefinition hat = Recipe(_gorro, 1, _faca, (_pano, 3));
+            Assert.IsTrue(CraftingLogic.Uses(hat, _pano) && CraftingLogic.Uses(hat, _faca));
+            Assert.IsFalse(CraftingLogic.Uses(hat, _gorro) || CraftingLogic.Uses(hat, _alcool) || CraftingLogic.Uses(null, _pano));
+
+            RecipeDefinition wash = Recipe(_limpa, 1, null);
+            wash.washes = _suja;
+            Assert.IsTrue(CraftingLogic.Uses(wash, _suja) && CraftingLogic.Uses(wash, _alcool));
+            Assert.IsFalse(CraftingLogic.Uses(wash, _limpa));
+        }
+
+        [Test]
         public void ReceitasDoProjetoFazemSentido()
         {
             RecipeBook book = AssetDatabase.LoadAssetAtPath<RecipeBook>("Assets/_Project/Data/RecipeBook.asset");

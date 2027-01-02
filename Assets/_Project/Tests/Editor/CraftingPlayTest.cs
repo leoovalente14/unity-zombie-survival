@@ -47,16 +47,17 @@ namespace ZombieSurvival.Tests
         private IEnumerator Play()
         {
             LogAssert.ignoreFailingMessages = true;
-            yield return Until(() => PlayerCrafting.Local != null && PlayerInventory.Local != null && Object.FindAnyObjectByType<CraftingView>() != null, 60f);
+            yield return Until(() => PlayerCrafting.Local != null && PlayerInventory.Local != null && Object.FindAnyObjectByType<InventoryView>() != null, 60f);
             PlayerCrafting crafting = PlayerCrafting.Local;
             PlayerInventory inv = PlayerInventory.Local;
-            CraftingView view = Object.FindAnyObjectByType<CraftingView>();
+            InventoryView screen = Object.FindAnyObjectByType<InventoryView>();
+            CraftingView view = screen.Crafting;
             yield return null;
 
             _rt = new RenderTexture(1920, 1080, 24);
             Camera cam = Camera.main;
             cam.targetTexture = _rt;
-            Canvas canvas = view.GetComponentInParent<Canvas>().rootCanvas;
+            Canvas canvas = screen.GetComponentInParent<Canvas>().rootCanvas;
             canvas.renderMode = RenderMode.ScreenSpaceCamera;
             canvas.worldCamera = cam;
             canvas.planeDistance = cam.nearClipPlane + 0.05f;
@@ -75,7 +76,7 @@ namespace ZombieSurvival.Tests
             crafting.Failed += r => failed = r;
 
             // Fila de 2 bandagens sujas: gasta 4 tecidos.
-            view.Open();
+            screen.OpenCrafting();
             RecipeDefinition bandage = crafting.Book.Get("bandagem_suja");
             view.Select(bandage);
             crafting.RequestCraft(bandage, 2);
@@ -90,13 +91,13 @@ namespace ZombieSurvival.Tests
             RecipeDefinition hat = crafting.Book.Get("gorro");
             crafting.RequestCraft(hat, 1);
             yield return Until(() => crafting.Current == hat, 10f);
-            view.Close();
+            screen.Close();
             yield return Until(() => crafting.Current == null, 10f);
             Assert.AreEqual(5, inv.ServerModel.CountOf(cloth));
             Assert.AreEqual(2, done);
 
             // Limpar: 1 álcool lava a pilha inteira.
-            view.Open();
+            screen.OpenCrafting();
             RecipeDefinition wash = crafting.Book.Get("limpar_bandagens");
             view.Select(wash);
             yield return Photo("limpar");
@@ -127,10 +128,19 @@ namespace ZombieSurvival.Tests
             Assert.AreEqual(before + 1, Object.FindObjectsByType<WorldItem>(FindObjectsSortMode.None).Length);
             yield return Photo("chao");
 
-            // O inventário abre por cima e a tela de fabricar some.
-            Object.FindAnyObjectByType<InventoryView>().Open();
-            yield return Until(() => !view.IsOpen, 5f);
-            Assert.IsTrue(ZombieSurvival.Player.PlayerCameraRig.Instance.MenuOpen);
+            // Filtro e "só o que dá para fazer".
+            view.SetFilter(RecipeGroup.Saude, true);
+            yield return Photo("filtro");
+
+            // O ícone da mochila volta para o inventário sem fechar; o do martelo abre o fabricar de novo.
+            screen.Open();
+            Assert.IsFalse(view.IsOpen);
+            Assert.IsTrue(screen.IsOpen);
+            yield return Photo("inventario");
+            screen.OpenCrafting();
+            Assert.IsTrue(view.IsOpen && ZombieSurvival.Player.PlayerCameraRig.Instance.MenuOpen);
+            screen.Close();
+            Assert.IsFalse(view.IsOpen || ZombieSurvival.Player.PlayerCameraRig.Instance.MenuOpen);
             cam.targetTexture = null;
         }
 
