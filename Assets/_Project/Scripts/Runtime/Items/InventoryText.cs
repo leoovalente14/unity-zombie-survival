@@ -40,6 +40,8 @@ namespace ZombieSurvival.Items
                 case ClothingSlot.Tronco: return "Tronco";
                 case ClothingSlot.Pernas: return "Pernas";
                 case ClothingSlot.Cintura: return "Cintura";
+                case ClothingSlot.Maos: return "Mãos";
+                case ClothingSlot.Pes: return "Pés";
                 default: return "-";
             }
         }

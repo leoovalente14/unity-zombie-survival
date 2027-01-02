@@ -3,6 +3,7 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.UI;
 using ZombieSurvival.Bleeding;
+using ZombieSurvival.Crafting;
 using ZombieSurvival.Items;
 using ZombieSurvival.Loot;
 using ZombieSurvival.Player;
@@ -22,19 +23,22 @@ namespace ZombieSurvival.UI
     /// À esquerda ficam o personagem em 3D (arrastar em cima gira), as roupas, a mochila e a arma na mão.
     /// À direita fica o painel de loot: aba "Chão" (itens no chão/mesas por perto) ou o armário aberto com E,
     /// cujos itens aparecem como "?" até serem identificados.
+    /// Os ícones no alto trocam de tela: mochila = inventário, martelo = fabricar (CraftingView, tecla O).
+    /// Em Fabricar, o painel do meio e a hotbar continuam iguais; os dos lados dão lugar às receitas e ao detalhe.
     /// A tela é criada por código para ficar fácil de ajustar no protótipo.
     /// </summary>
     public sealed class InventoryView : MonoBehaviour
     {
         // Medidas em unidades de tela (referência 1920x1080), iguais às do esboço aprovado.
         private const float cellSize = 60f;
-        private const float Top = 44f;      // onde os painéis começam (acima ficam as abas)
-        private const float PanelH = 820f;
-        private const float PanelW = 470f;
-        private const float LootW = 620f;
+        internal const float Top = 44f;      // onde os painéis começam (acima ficam as abas)
+        internal const float PanelH = 820f;
+        internal const float PanelW = 470f;
+        internal const float LootW = 620f;
         private const float InvX = 500f;
-        private const float LootX = 1000f;
-        private const float Pad = 24f;
+        internal const float LootX = 1000f;
+        internal const float Pad = 24f;
+        private const float NavH = 58f;
         private const float SlotLabel = 26f; // faixa do nome embaixo dos espaços de roupa/mochila/mão
         private const float HotbarSize = 72f;
         private const float HotbarGap = 8f;
@@ -84,7 +88,25 @@ namespace ZombieSurvival.UI
             public Text Label;
             public Color Color;
             public System.Action Action;
-            public bool Visible = true;
+            /// <summary>Falso também quando a tela inteira do botão está escondida.</summary>
+            public bool Visible => Image.gameObject.activeInHierarchy;
+        }
+
+        /// <summary>Ícone do alto que troca de tela. O nome só aparece na tela aberta.</summary>
+        private sealed class NavTab
+        {
+            public ClickArea Button;
+            public Image Icon;
+            public string Title;
+            public float OpenWidth; // com o nome aparecendo
+        }
+
+        /// <summary>Barra de peso (uma em cada tela).</summary>
+        private sealed class WeightBar
+        {
+            public Text Amount;
+            public Text Level;
+            public Image Fill;
         }
 
         /// <summary>Contorno verde de um espaço do personagem, ligado enquanto se arrasta um item que pode ir nele.</summary>
@@ -96,7 +118,13 @@ namespace ZombieSurvival.UI
 
         private RectTransform _window;
         private GameObject _root;
-        private Text _weightText;
+        private RectTransform _page;          // personagem + loot: some na tela de fabricar
+        private Transform _buildParent;       // onde as peças estão sendo criadas
+        private CraftingView _crafting;
+        private bool _craftingOpen;
+        private Text _help;
+        private readonly NavTab[] _nav = new NavTab[2];
+        private readonly WeightBar[] _weights = new WeightBar[2];
         private Text _messageText;
         private RectTransform _tooltipBox;
         private Text _tooltip;
@@ -115,9 +143,6 @@ namespace ZombieSurvival.UI
         private Text _feltText;
         private Text _problemsText;
         private readonly System.Text.StringBuilder _problems = new System.Text.StringBuilder();
-        private RectTransform _weightFill;
-        private Image _weightImage;
-        private Text _weightLevel;
         private Image _hoverFrame;
         private Image _dropMark;
         private readonly List<SlotMark> _slotMarks = new List<SlotMark>();
@@ -169,6 +194,18 @@ namespace ZombieSurvival.UI
 
         public bool IsOpen => _open;
 
+        /// <summary>A tela de fabricar (existe sempre, mesmo escondida).</summary>
+        public CraftingView Crafting => _crafting;
+
+        /// <summary>Abre direto na tela de fabricar, igual à tecla O.</summary>
+        public void OpenCrafting()
+        {
+            if (_open)
+                ShowPage(true);
+            else
+                SetOpen(true, crafting: true);
+        }
+
         /// <summary>Abre pela aba Chão, igual ao Tab.</summary>
         public void Open() => SetOpen(true);
 
@@ -200,6 +237,13 @@ namespace ZombieSurvival.UI
 
             if (kb != null && _inventory != null && !dead && (kb.tabKey.wasPressedThisFrame || kb.iKey.wasPressedThisFrame))
                 SetOpen(!_open);
+            else if (kb != null && _inventory != null && !dead && kb.oKey.wasPressedThisFrame)
+            {
+                if (_open && _craftingOpen)
+                    SetOpen(false);
+                else
+                    OpenCrafting();
+            }
             else if (_open && (dead || _inventory == null || (kb != null && kb.escapeKey.wasPressedThisFrame)))
                 SetOpen(false);
 
@@ -260,19 +304,15 @@ namespace ZombieSurvival.UI
         }
 
         /// <param name="requestGround">Ao abrir pelo Tab, pede ao servidor a aba "Chão".</param>
-        private void SetOpen(bool open, bool requestGround = true)
+        /// <param name="crafting">Abre na tela de fabricar em vez da do inventário.</param>
+        private void SetOpen(bool open, bool requestGround = true, bool crafting = false)
         {
             bool changed = _open != open;
             _open = open;
             _root.SetActive(open);
-            CancelDrag();
-            _rotatingCharacter = false;
             _blur.enabled = open;
             SetHudTextsVisible(!open);
-            if (open)
-                _preview.Show(_inventory);
-            else
-                _preview.Hide();
+            ShowPage(open && crafting);
             if (PlayerCameraRig.Instance != null)
                 PlayerCameraRig.Instance.SetMenuOpen(open);
 
@@ -286,6 +326,39 @@ namespace ZombieSurvival.UI
 
             if (open)
                 Redraw();
+        }
+
+        /// <summary>Troca entre inventário e fabricar. Sair da tela de fabricar cancela o que estiver sendo feito.</summary>
+        private void ShowPage(bool crafting)
+        {
+            CancelDrag();
+            _rotatingCharacter = false;
+            _craftingOpen = crafting;
+            _page.gameObject.SetActive(!crafting);
+            _crafting.SetVisible(crafting);
+            if (_open && !crafting)
+                _preview.Show(_inventory);
+            else
+                _preview.Hide();
+
+            float x = 0f;
+            for (int i = 0; i < _nav.Length; i++)
+            {
+                NavTab tab = _nav[i];
+                bool active = crafting == (i == 1);
+                SetTab(tab.Button, active);
+                tab.Icon.color = tab.Button.Label.color;
+                tab.Button.Label.text = active ? tab.Title : string.Empty;
+                float width = active ? tab.OpenWidth : 68f;
+                tab.Button.Area = new Rect(x, Top - NavH, width, NavH);
+                tab.Button.Image.rectTransform.anchoredPosition = new Vector2(x, NavH - Top);
+                tab.Button.Image.rectTransform.sizeDelta = new Vector2(width, NavH + 4f); // a ponta fica atrás do painel
+                x += width + 8f;
+            }
+            _help.text = crafting
+                ? "Clique: escolher a receita     |     Mochila no alto: voltar ao inventário     |     O ou Tab: fechar (cancela)"
+                : "Arrastar: mover     |     R: girar     |     Ctrl + clique: passar para o outro lado     |     1 a 6: pôr na hotbar     |     O: fabricar     |     Tab: fechar";
+            _dirty = true;
         }
 
         /// <summary>Textos do jogo que ficariam cortados atrás dos painéis (temperatura, doenças, ajuda de teste).</summary>
@@ -364,9 +437,25 @@ namespace ZombieSurvival.UI
             _window.anchorMin = _window.anchorMax = new Vector2(0.5f, 0.5f);
             _window.anchoredPosition = new Vector2(-WindowSize.x * 0.5f, WindowSize.y * 0.5f + 42f);
 
+            _buildParent = _window;
+            _nav[0] = BuildNavTab("INVENTÁRIO", "mochila", 210f, false);
+            _nav[1] = BuildNavTab("FABRICAR", "martelo", 190f, true);
+
+            _page = UiFactory.Rect("Tela_Inventario", _window, Vector2.zero, WindowSize);
+            _buildParent = _page;
             BuildCharacterPanel();
-            BuildInventoryPanel();
             BuildLootPanel();
+
+            _buildParent = _window;
+            BuildInventoryPanel();
+
+            _crafting = CraftingView.Create(_window, WindowSize, _blur);
+            _crafting.SelectionChanged += OnChanged;
+            _buildParent = _crafting.transform;
+            _weights[1] = BuildWeight(InvX + Pad, Top + 710f);
+            Label("<color=#f2b533>Em amarelo:</color> o que a receita escolhida usa", InvX + Pad, Top + 642f, PanelW - Pad * 2f, 16, TextAnchor.UpperLeft, SoftText);
+
+            _buildParent = _window;
             BuildHotbar();
 
             _itemsLayer = UiFactory.Rect("Itens", _window, Vector2.zero, WindowSize);
@@ -381,12 +470,11 @@ namespace ZombieSurvival.UI
             _dropMark = UiShapes.Fill("Destino", _window, Vector2.zero, Vector2.one, Color.white);
             _dropMark.enabled = false;
 
-            Text help = UiFactory.Text("Ajuda", _root.transform, Vector2.zero, Vector2.zero, 17, TextAnchor.MiddleCenter);
-            UiFactory.Anchor(help.rectTransform, new Vector2(0.5f, 0f), new Vector2(1400f, 28f), new Vector2(0f, 30f));
-            help.text = "Arrastar: mover     |     R: girar     |     Ctrl + clique: passar para o outro lado     |     1 a 6: pôr na hotbar     |     O: fabricar     |     Tab: fechar";
+            _help = UiFactory.Text("Ajuda", _root.transform, Vector2.zero, Vector2.zero, 17, TextAnchor.MiddleCenter);
+            UiFactory.Anchor(_help.rectTransform, new Vector2(0.5f, 0f), new Vector2(1400f, 28f), new Vector2(0f, 30f));
 
-            // Acima dos painéis, ao lado das abas.
-            _messageText = UiFactory.Text("Mensagem", _window, new Vector2(0f, 5f), new Vector2(InvX + PanelW, 34f), 22, TextAnchor.MiddleCenter, new Color(1f, 0.55f, 0.45f));
+            // Acima dos painéis, entre os ícones de tela e as abas do loot.
+            _messageText = UiFactory.Text("Mensagem", _window, new Vector2(300f, 5f), new Vector2(InvX + PanelW - 300f, 34f), 22, TextAnchor.MiddleCenter, new Color(1f, 0.55f, 0.45f));
 
             Image tip = UiShapes.Fill("Dica", _root.transform, Vector2.zero, new Vector2(330f, 100f), new Color(0.06f, 0.07f, 0.08f, 0.94f), 6);
             _tooltipBox = tip.rectTransform;
@@ -407,16 +495,52 @@ namespace ZombieSurvival.UI
         private void BuildPanel(string panelName, float x, float width, string title, out Text titleText)
         {
             Vector2 pos = new Vector2(x, Top), size = new Vector2(width, PanelH);
-            RectTransform glass = _blur.AddPanel(panelName, _window, pos, size, 9);
-            UiFactory.Stretch(UiFactory.Image("Cor", glass, Vector2.zero, Vector2.one, GlassColor).rectTransform);
-            UiShapes.Outline(panelName + "_Contorno", _window, pos, size, BorderColor, 9);
+            BuildGlass(_blur, _buildParent, panelName, pos, size);
             titleText = Label(title, x + Pad, Top + 22f, width - Pad * 2f, 25, TextAnchor.UpperLeft, Color.white);
             titleText.fontStyle = FontStyle.Bold;
         }
 
+        internal static void BuildGlass(BackgroundBlur blur, Transform parent, string panelName, Vector2 pos, Vector2 size)
+        {
+            RectTransform glass = blur.AddPanel(panelName, parent, pos, size, 9);
+            UiFactory.Stretch(UiFactory.Image("Cor", glass, Vector2.zero, Vector2.one, GlassColor).rectTransform);
+            UiShapes.Outline(panelName + "_Contorno", parent, pos, size, BorderColor, 9);
+        }
+
+        private NavTab BuildNavTab(string title, string icon, float openWidth, bool crafting)
+        {
+            NavTab tab = new NavTab
+            {
+                Title = title,
+                OpenWidth = openWidth,
+                Button = AddButton(string.Empty, new Rect(0f, Top - NavH, 68f, NavH), Accent, DarkText, () => ShowPage(crafting)),
+            };
+            tab.Button.Image.name = "Tela_" + title;
+            RectTransform label = tab.Button.Label.rectTransform;
+            label.anchoredPosition = new Vector2(64f, 0f);
+            label.sizeDelta = new Vector2(200f, NavH);
+            tab.Button.Label.alignment = TextAnchor.MiddleLeft;
+            tab.Button.Label.fontSize = 19;
+            tab.Icon = UiFactory.Image("Icone", tab.Button.Image.transform, new Vector2(16f, 11f), Vector2.one * 36f, Color.white);
+            tab.Icon.sprite = Resources.Load<Sprite>("IconesTela/" + icon);
+            return tab;
+        }
+
+        private WeightBar BuildWeight(float x, float y)
+        {
+            float w = PanelW - Pad * 2f;
+            WeightBar bar = new WeightBar();
+            Label("Peso", x, y - 28f, w, 18, TextAnchor.UpperLeft, Color.white);
+            bar.Amount = Label(string.Empty, x, y - 28f, w, 17, TextAnchor.UpperRight, SoftText);
+            UiShapes.Fill("Barra_Peso_Fundo", _buildParent, new Vector2(x, y), new Vector2(w, 16f), new Color(0f, 0f, 0f, 0.6f), 4);
+            bar.Fill = UiShapes.Fill("Barra_Peso", _buildParent, new Vector2(x, y), new Vector2(w, 16f), Color.white, 4);
+            bar.Level = Label(string.Empty, x, y + 19f, w, 14, TextAnchor.UpperLeft, Color.white);
+            return bar;
+        }
+
         private Text Label(string text, float x, float y, float width, int size, TextAnchor anchor, Color color)
         {
-            Text t = UiFactory.Text("Texto", _window, new Vector2(x, y), new Vector2(width, size + 8f), size, anchor, color);
+            Text t = UiFactory.Text("Texto", _buildParent, new Vector2(x, y), new Vector2(width, size + 8f), size, anchor, color);
             t.text = text;
             return t;
         }
@@ -430,7 +554,7 @@ namespace ZombieSurvival.UI
 
         private RectTransform BuildSlot(string label, float x, float y, float w, float h)
         {
-            Image box = UiShapes.Fill("Espaco_" + label, _window, new Vector2(x, y), new Vector2(w, h), SlotColor, 6);
+            Image box = UiShapes.Fill("Espaco_" + label, _buildParent, new Vector2(x, y), new Vector2(w, h), SlotColor, 6);
             UiFactory.Stretch(UiShapes.Outline("Contorno", box.transform, Vector2.zero, Vector2.one, LineColor, 6).rectTransform);
             UiFactory.Text("Nome", box.transform, new Vector2(0f, h - SlotLabel + 2f), new Vector2(w, 20f), 15, TextAnchor.MiddleCenter, SoftText).text = label;
             return box.rectTransform;
@@ -454,19 +578,20 @@ namespace ZombieSurvival.UI
 
             // O personagem vai antes dos espaços, para ficar atrás deles se for largo.
             _characterArea = new Rect(110f, Top + 70f, 250f, 600f);
-            RawImage raw = UiFactory.Rect("Personagem_3D", _window, _characterArea.position, _characterArea.size).gameObject.AddComponent<RawImage>();
+            RawImage raw = UiFactory.Rect("Personagem_3D", _buildParent, _characterArea.position, _characterArea.size).gameObject.AddComponent<RawImage>();
             raw.raycastTarget = false;
             _preview = gameObject.AddComponent<CharacterPreview>();
             _preview.Setup(raw);
 
             float left = Pad, right = PanelW - Pad - 110f, y = Top + 82f;
-            // Roupas (Sistema 10), na mesma ordem de InventoryModel.ClothingSlots: cabeça, tronco, cintura e pernas.
-            float[] tops = { y, y + 108f, y + 236f, y + 336f };
-            float[] heights = { 98f, 118f, 90f, 124f };
+            // Roupas (Sistema 10), na mesma ordem de InventoryModel.ClothingSlots: cabeça, tronco, cintura, pernas e pés
+            // à esquerda; mãos à direita, entre a mochila e a arma.
+            float[] tops = { y, y + 90f, y + 198f, y + 274f, y + 384f, y + 150f };
+            float[] heights = { 80f, 98f, 66f, 100f, 76f, 80f };
             for (int i = 0; i < _clothingBoxes.Length; i++)
-                _clothingBoxes[i] = BuildSlot(InventoryText.SlotName(InventoryModel.ClothingSlots[i]), left, tops[i], 110f, heights[i]);
-            _slotBox = BuildSlot("Mochila", right, y, 110f, 160f);
-            _handBox = BuildSlot("Na mão", right, y + 190f, 110f, 270f);
+                _clothingBoxes[i] = BuildSlot(InventoryText.SlotName(InventoryModel.ClothingSlots[i]), InventoryModel.ClothingSlots[i] == ClothingSlot.Maos ? right : left, tops[i], 110f, heights[i]);
+            _slotBox = BuildSlot("Mochila", right, y, 110f, 140f);
+            _handBox = BuildSlot("Na mão", right, y + 240f, 110f, 220f);
 
             // Os números exatos do que a HUD mostra só com ícones.
             _clockText = Label(string.Empty, left, Top + 26f, PanelW - Pad * 2f, 17, TextAnchor.UpperRight, SoftText);
@@ -479,12 +604,7 @@ namespace ZombieSurvival.UI
 
             float w = PanelW - Pad * 2f, barY = Top + PanelH - 86f;
             _problemsText = Label(string.Empty, left, barY - 66f, w, 14, TextAnchor.UpperCenter, Color.white);
-            Label("Peso", left, barY - 28f, w, 18, TextAnchor.UpperLeft, Color.white);
-            _weightText = Label(string.Empty, left, barY - 28f, w, 17, TextAnchor.UpperRight, SoftText);
-            UiShapes.Fill("Barra_Peso_Fundo", _window, new Vector2(left, barY), new Vector2(w, 16f), new Color(0f, 0f, 0f, 0.6f), 4);
-            _weightImage = UiShapes.Fill("Barra_Peso", _window, new Vector2(left, barY), new Vector2(w, 16f), Color.white, 4);
-            _weightFill = _weightImage.rectTransform;
-            _weightLevel = Label(string.Empty, left, barY + 19f, w, 14, TextAnchor.UpperLeft, Color.white);
+            _weights[0] = BuildWeight(left, barY);
             Label("Agasalho", left, barY + 43f, w, 18, TextAnchor.UpperLeft, Color.white);
             _clothingTitle = Label(string.Empty, left, barY + 43f, w, 17, TextAnchor.UpperRight, SoftText);
         }
@@ -539,13 +659,13 @@ namespace ZombieSurvival.UI
             _lootHint = Label(string.Empty, x, Top + 64f, w, 17, TextAnchor.UpperLeft, SoftText);
             _lootCount = Label(string.Empty, x, Top + 64f, w, 16, TextAnchor.UpperRight, SoftText);
             _lootOrigin = new Vector2(x, Top + 92f);
-            _lootGridRoot = UiFactory.Rect("Grade_Loot", _window, _lootOrigin, Vector2.zero);
+            _lootGridRoot = UiFactory.Rect("Grade_Loot", _buildParent, _lootOrigin, Vector2.zero);
             _takeAll = AddButton("Pegar tudo", new Rect(x, Top + PanelH - 24f - 42f, 134f, 42f), Accent, DarkText, () => _looting.RequestTakeAll());
         }
 
         private ClickArea AddButton(string label, Rect area, Color color, Color textColor, System.Action action)
         {
-            Image img = UiShapes.Fill("Botao_" + label, _window, area.position, area.size, color, 6);
+            Image img = UiShapes.Fill("Botao_" + label, _buildParent, area.position, area.size, color, 6);
             Text text = UiFactory.Text("Texto", img.transform, Vector2.zero, area.size, 17, TextAnchor.MiddleCenter, textColor);
             text.fontStyle = FontStyle.Bold;
             text.text = label;
@@ -575,11 +695,7 @@ namespace ZombieSurvival.UI
             return new Vector2(local.x, -local.y);
         }
 
-        private static void SetVisible(ClickArea b, bool visible)
-        {
-            b.Visible = visible;
-            b.Image.gameObject.SetActive(visible);
-        }
+        private static void SetVisible(ClickArea b, bool visible) => b.Image.gameObject.SetActive(visible);
 
         private static void SetTab(ClickArea tab, bool active)
         {
@@ -610,17 +726,22 @@ namespace ZombieSurvival.UI
                 _backpackGridTitle.text = backpack.Definition.displayName;
                 _backpackGridSize.text = $"{backpack.Definition.backpackWidth} x {backpack.Definition.backpackHeight}";
                 DrawGrid(ref _backpack, model.BackpackGrid);
-                DrawInBox(backpack, ContainerId.BackpackSlot, _slotBox);
             }
             else
             {
-                _backpackGridTitle.text = "Sem mochila: arraste uma para o espaço Mochila.";
+                _backpackGridTitle.text = _craftingOpen ? "Sem mochila" : "Sem mochila: arraste uma para o espaço Mochila.";
                 _backpackGridSize.text = string.Empty;
                 _backpack.Width = 0;
                 if (_backpack.Root != null)
                     _backpack.Root.gameObject.SetActive(false);
             }
 
+            DrawHotbar(model);
+            if (_craftingOpen)
+                return;
+
+            if (backpack != null)
+                DrawInBox(backpack, ContainerId.BackpackSlot, _slotBox);
             float warmth = model.ClothingWarmth;
             _clothingTitle.text = warmth > 0f ? $"+{warmth:0} °C" : "nenhum";
             for (int i = 0; i < _clothingBoxes.Length; i++)
@@ -632,8 +753,6 @@ namespace ZombieSurvival.UI
 
             if (model.HeldItem != null)
                 DrawInBox(model.HeldItem, ContainerId.Hand, _handBox);
-
-            DrawHotbar(model);
 
             DrawLoot();
         }
@@ -688,7 +807,13 @@ namespace ZombieSurvival.UI
             {
                 Vector2Int s = e.Size;
                 Rect r = new Rect(area.Origin.x + e.X * cellSize, area.Origin.y + e.Y * cellSize, s.x * cellSize, s.y * cellSize);
-                DrawItem(e.Item, area.Container, r, e.Rotated);
+                Image img = DrawItem(e.Item, area.Container, r, e.Rotated);
+                if (_craftingOpen && CraftingLogic.Uses(_crafting.Selected, e.Item.Definition))
+                {
+                    Vector2 box = r.size - new Vector2(6f, 6f);
+                    UiShapes.Outline("Usado", img.transform, Vector2.zero, box, Accent);
+                    UiShapes.Outline("Usado_Fora", img.transform, Vector2.one * -2f, box + Vector2.one * 4f, Accent, 7);
+                }
             }
         }
 
@@ -710,10 +835,10 @@ namespace ZombieSurvival.UI
                 UiFactory.Image("Linha", root, new Vector2(0f, y * cellSize - 1f), new Vector2(size.x, 2f), LineColor);
         }
 
-        private void DrawItem(ItemInstance item, ContainerId container, Rect area, bool rotated)
+        private Image DrawItem(ItemInstance item, ContainerId container, Rect area, bool rotated)
         {
-            DrawBox(item.Definition, item.Count, area, rotated);
             _views.Add(new ItemView { Uid = item.Uid, Container = container, Area = area });
+            return DrawBox(item.Definition, item.Count, area, rotated);
         }
 
         private Image DrawBox(ItemDefinition def, int count, Rect area, bool rotated)
@@ -757,7 +882,6 @@ namespace ZombieSurvival.UI
         {
             for (int i = _lootGridRoot.childCount - 1; i >= 0; i--)
                 Destroy(_lootGridRoot.GetChild(i).gameObject);
-            PlaceBehindItems(_lootGridRoot);
 
             LootSnapshot snap = _looting != null ? _looting.Current : default;
             bool container = snap.Kind == LootSourceKind.Container;
@@ -858,13 +982,14 @@ namespace ZombieSurvival.UI
             float w = _inventory.Model.TotalWeight;
             LoadLevel level = CarryLogic.GetLevel(w, s);
             Color color = level == LoadLevel.Leve ? new Color(0.56f, 0.77f, 0.42f) : level == LoadLevel.Pesado ? new Color(1f, 0.8f, 0.33f) : new Color(1f, 0.4f, 0.33f);
-            _weightText.text = $"{w:0.0} / {s.carryCapacity:0} kg";
+            WeightBar bar = _weights[_craftingOpen ? 1 : 0];
+            bar.Amount.text = $"{w:0.0} / {s.carryCapacity:0} kg";
             float t = s.carryCapacity > 0f ? Mathf.Clamp01(w / s.carryCapacity) : 0f;
-            _weightFill.sizeDelta = new Vector2((PanelW - Pad * 2f) * t, 16f);
-            _weightImage.enabled = t > 0.02f; // fino demais, os cantos arredondados ficam estranhos
-            _weightImage.color = color;
-            _weightLevel.color = color;
-            _weightLevel.text = level == LoadLevel.Leve ? string.Empty : InventoryText.Describe(level);
+            bar.Fill.rectTransform.sizeDelta = new Vector2((PanelW - Pad * 2f) * t, 16f);
+            bar.Fill.enabled = t > 0.02f; // fino demais, os cantos arredondados ficam estranhos
+            bar.Fill.color = color;
+            bar.Level.color = color;
+            bar.Level.text = level == LoadLevel.Leve ? string.Empty : InventoryText.Describe(level);
         }
 
         private void UpdateStats()
@@ -902,7 +1027,7 @@ namespace ZombieSurvival.UI
 
         // ------------------------------------------------------------------ Mouse
 
-        private bool LootOpen => _looting != null && _looting.Current.Kind != LootSourceKind.None;
+        private bool LootOpen => !_craftingOpen && _looting != null && _looting.Current.Kind != LootSourceKind.None;
 
         private void HandleMouse(Keyboard kb)
         {
@@ -953,7 +1078,7 @@ namespace ZombieSurvival.UI
                         return;
                     }
                 }
-                _rotatingCharacter = _characterArea.Contains(p);
+                _rotatingCharacter = !_craftingOpen && _characterArea.Contains(p);
                 return;
             }
             SetRect(_hoverFrame.rectTransform, hover.Value.Area, 1f);
@@ -1184,8 +1309,8 @@ namespace ZombieSurvival.UI
             int hotbar = System.Array.IndexOf(_hotbarBoxes, box);
             if (hotbar >= 0)
                 return !_dragFromLoot && hotbar < model.HotbarSlots && _dragDef.FitsHotbar;
-            if (_dragHotbar > 0)
-                return false; // é só o atalho: o item não sai do lugar
+            if (_dragHotbar > 0 || _craftingOpen)
+                return false; // é só o atalho (o item não sai do lugar), ou os espaços estão escondidos
             if (box == _handBox)
                 return _dragDef.IsWeapon && (_dragFromLoot || _dragUid != model.HeldUid);
             // Vindo do armário/chão, o espaço precisa estar vazio; do próprio inventário, os dois trocam de lugar.
@@ -1245,7 +1370,7 @@ namespace ZombieSurvival.UI
 
             // Painel de loot
             Rect lootRect = new Rect(_lootOrigin, new Vector2(_lootW, _lootH) * cellSize);
-            if (_lootW > 0 && lootRect.Contains(p))
+            if (!_craftingOpen && _lootW > 0 && lootRect.Contains(p))
             {
                 if (_looting.Current.Kind == LootSourceKind.Ground)
                     return _dragFromLoot ? DropKind.None : DropKind.Drop;
@@ -1266,7 +1391,7 @@ namespace ZombieSurvival.UI
                 return LootFree(x, y, fp.x, fp.y, _dragFromLoot ? _dragUid : 0) ? DropKind.LootPlace : DropKind.Invalid;
             }
 
-            if (BoxRect(_handBox).Contains(p))
+            if (!_craftingOpen && BoxRect(_handBox).Contains(p))
             {
                 _dropBox = _handBox;
                 if (!_dragFromLoot && _dragUid == model.HeldUid)
@@ -1274,7 +1399,7 @@ namespace ZombieSurvival.UI
                 return CanEquipIn(_handBox) ? DropKind.Hold : DropKind.Invalid;
             }
 
-            if (BoxRect(_slotBox).Contains(p))
+            if (!_craftingOpen && BoxRect(_slotBox).Contains(p))
             {
                 _dropBox = _slotBox;
                 target = ContainerId.BackpackSlot;
@@ -1283,7 +1408,7 @@ namespace ZombieSurvival.UI
                 return CanEquipIn(_slotBox) ? DropKind.Equip : DropKind.Invalid;
             }
 
-            for (int i = 0; i < _clothingBoxes.Length; i++)
+            for (int i = 0; !_craftingOpen && i < _clothingBoxes.Length; i++)
             {
                 if (!BoxRect(_clothingBoxes[i]).Contains(p))
                     continue;

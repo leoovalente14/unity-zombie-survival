@@ -14,11 +14,13 @@ namespace ZombieSurvival.EditorTools
         internal const string Folder = "Assets/_Project/Art/Icons/Itens";
         /// <summary>Ícones de status da HUD (brancos; a cor vem do código). Ver StatusRules.IconPath.</summary>
         internal const string StatusFolder = "Assets/_Project/Resources/IconesStatus";
+        /// <summary>Ícones das telas do Tab (brancos; a cor vem do código). Ver InventoryView.</summary>
+        internal const string ScreenFolder = "Assets/_Project/Resources/IconesTela";
 
         private void OnPreprocessTexture()
         {
             string path = assetPath.Replace('\\', '/');
-            if (!path.StartsWith(Folder + "/") && !path.StartsWith(StatusFolder + "/"))
+            if (!path.StartsWith(Folder + "/") && !path.StartsWith(StatusFolder + "/") && !path.StartsWith(ScreenFolder + "/"))
                 return;
             TextureImporter importer = (TextureImporter)assetImporter;
             importer.textureType = TextureImporterType.Sprite;

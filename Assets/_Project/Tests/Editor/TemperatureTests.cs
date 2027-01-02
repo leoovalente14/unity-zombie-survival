@@ -271,9 +271,9 @@ namespace ZombieSurvival.Tests
         }
 
         [Test]
-        public void RoupasVoltamDoSave()
+        public void RoupasVoltamDoSave([Values(ClothingSlot.Pernas, ClothingSlot.Maos, ClothingSlot.Pes)] ClothingSlot slot)
         {
-            ItemDefinition calca = Clothing("calca", ClothingSlot.Pernas, 3f);
+            ItemDefinition calca = Clothing("calca", slot, 3f);
             ItemDatabase db = ScriptableObject.CreateInstance<ItemDatabase>();
             try
             {
@@ -284,7 +284,7 @@ namespace ZombieSurvival.Tests
 
                 InventoryModel b = new InventoryModel(6, 2);
                 b.Load(snap, db);
-                Assert.AreEqual(calca, b.GetClothing(ClothingSlot.Pernas)?.Definition);
+                Assert.AreEqual(calca, b.GetClothing(slot)?.Definition);
                 Assert.AreEqual(1, b.AllItems().Count);
             }
             finally
