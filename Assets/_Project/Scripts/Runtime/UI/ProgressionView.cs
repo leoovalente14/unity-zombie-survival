@@ -76,7 +76,7 @@ namespace ZombieSurvival.UI
         // ------------------------------------------------------------------ Desenho
 
         /// <summary>Os atributos vêm primeiro; as habilidades ficam embaixo do segundo título.</summary>
-        private static float RowY(int perk) => Top + 96f + perk * RowH + (perk >= (int)Perk.Mira ? 44f : 0f);
+        private static float RowY(int perk) => Top + 96f + perk * RowH + (perk >= (int)Perk.Mira ? 56f : 0f);
 
         private static Rect ButtonArea(int perk) => new Rect(RightX + RightW - ButtonSize - 16f, RowY(perk) + 22f, ButtonSize, ButtonSize);
 

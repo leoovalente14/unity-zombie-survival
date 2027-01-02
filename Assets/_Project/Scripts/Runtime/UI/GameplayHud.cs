@@ -113,10 +113,10 @@ namespace ZombieSurvival.UI
             BindWeapons(null);
         }
 
-        private static void OnXpGained(float amount) => NoticeHud.Show($"+{amount:0.#} XP", HudRules.White, 2f);
+        private static void OnXpGained(float amount) => NoticeHud.Show($"+{amount:0} XP", HudRules.White, 2f);
 
         private static void OnLeveledUp(int level) =>
-            NoticeHud.Show($"Você chegou ao nível {level}! Use o ponto novo na estrela do Tab", NoticeHud.Good, 6f);
+            NoticeHud.Show($"Você chegou ao nível {level}! Use seus pontos na estrela do Tab", NoticeHud.Good, 6f);
 
         private void OnSaved() => ShowToast("Jogo salvo");
 
