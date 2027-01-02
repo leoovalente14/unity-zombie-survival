@@ -378,7 +378,7 @@ namespace ZombieSurvival.UI
             _dirty = true;
         }
 
-        /// <summary>Textos do jogo que ficariam cortados atrás dos painéis (temperatura, doenças, ajuda de teste).</summary>
+        /// <summary>Textos do jogo que ficariam cortados atrás dos painéis (temperatura, doenças, avisos, ajuda de teste).</summary>
         private void SetHudTextsVisible(bool visible)
         {
             Transform canvas = transform.parent;
@@ -386,7 +386,7 @@ namespace ZombieSurvival.UI
                 return;
             foreach (Transform t in canvas)
             {
-                if (t.name != "Ajuda_Atalhos" && t.GetComponent<TemperatureHud>() == null && t.GetComponent<DiseaseHud>() == null && t.GetComponent<BleedingHud>() == null)
+                if (t.name != "Ajuda_Atalhos" && t.GetComponent<TemperatureHud>() == null && t.GetComponent<DiseaseHud>() == null && t.GetComponent<BleedingHud>() == null && t.GetComponent<NoticeHud>() == null)
                     continue;
                 if (!t.TryGetComponent(out CanvasGroup group))
                     group = t.gameObject.AddComponent<CanvasGroup>();
