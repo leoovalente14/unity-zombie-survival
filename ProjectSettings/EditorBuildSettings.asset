@@ -44,4 +44,7 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/_Project/Scenes/Teste_Crafting.unity
     guid: 5751aeb793a6c4c40aa4fe9168a582cd
+  - enabled: 1
+    path: Assets/_Project/Scenes/Teste_Niveis.unity
+    guid: f0c8a80d624f0594bbbe45e2c88ce5ab
   m_configObjects: {}
