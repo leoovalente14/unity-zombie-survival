@@ -53,6 +53,8 @@ namespace ZombieSurvival.Items
         NadaParaLimpar,
         /// <summary>Kit de arma sem arma gasta por perto.</summary>
         NadaParaConsertar,
+        /// <summary>Planta de uma receita que o jogador já sabe.</summary>
+        JaAprendida,
     }
 
     /// <summary>Um item na "foto" do inventário que o servidor envia ao dono.</summary>

@@ -1,5 +1,6 @@
 using FishNet.Object;
 using ZombieSurvival.Bleeding;
+using ZombieSurvival.Crafting;
 using ZombieSurvival.Diseases;
 using UnityEngine;
 using ZombieSurvival.Items;
@@ -30,6 +31,7 @@ namespace ZombieSurvival.Persistence
         private PlayerDisease _disease;
         private PlayerBleeding _bleeding;
         private PlayerProgression _progression;
+        private PlayerCrafting _crafting;
         private float _timer;
         private bool _loaded;
 
@@ -43,6 +45,7 @@ namespace ZombieSurvival.Persistence
             _disease = GetComponent<PlayerDisease>();
             _bleeding = GetComponent<PlayerBleeding>();
             _progression = GetComponent<PlayerProgression>();
+            _crafting = GetComponent<PlayerCrafting>();
         }
 
         /// <summary>Nome do arquivo. No multiplayer de verdade vai usar a conta do jogador.</summary>
@@ -121,6 +124,8 @@ namespace ZombieSurvival.Persistence
                 data.xp = _progression.Xp;
                 data.perks = _progression.Spent;
             }
+            if (_crafting != null)
+                data.recipes = _crafting.ServerLearned;
             SaveSystem.Save(Slot, data);
             Saved?.Invoke();
         }
@@ -134,6 +139,8 @@ namespace ZombieSurvival.Persistence
             // O nível vem antes: ele muda a vida máxima e vale até para quem salvou morto (a perda já foi descontada).
             if (_progression != null)
                 _progression.ServerLoadState(data.xp, data.perks);
+            if (_crafting != null)
+                _crafting.ServerLoadLearned(data.recipes);
 
             // Salvou morto (fechou na tela de morte): começa uma vida nova, sem itens.
             if (data.health <= 0f)

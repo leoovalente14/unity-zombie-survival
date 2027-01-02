@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using FishNet.Object;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
@@ -33,6 +34,7 @@ namespace ZombieSurvival.EditorTools
     /// - Teste_Niveis (Sistema 15): zumbis na cidade; XP pelo atalho M e a tela de nível na estrela do Tab.
     /// - Teste_Durabilidade (Sistema 16): zumbis na cidade; armas e kit pelo G e F6, tecla 7 gasta a arma da mão.
     /// - Teste_Coleta (Sistema 17): floresta à esquerda, rochas à direita e carcaças de carro; ferramentas pela tecla 8.
+    /// - Teste_Bancadas (Sistema 18): as três bancadas na frente do nascimento; plantas e materiais pela tecla 9.
     /// </summary>
     public static class PrototypeSceneBuilder
     {
@@ -67,6 +69,9 @@ namespace ZombieSurvival.EditorTools
         [MenuItem("Zombie Survival/Montar cena de teste de coleta", priority = 14)]
         public static void BuildGathering() => Build("Teste_Coleta", loot: false, zombies: false, HelpGathering + HelpDurabilityShort + HelpCraftingShort + HelpInventory, nature: true);
 
+        [MenuItem("Zombie Survival/Montar cena de teste de bancadas", priority = 14)]
+        public static void BuildBenches() => Build("Teste_Bancadas", loot: false, zombies: false, HelpBenches + HelpDurabilityShort + HelpInventory, benches: true);
+
         [MenuItem("Zombie Survival/Montar cena de teste de loot", priority = 3)]
         public static void BuildLoot() => Build("Teste_Loot", loot: true, zombies: false, HelpInventory + HelpLoot);
 
@@ -74,7 +79,7 @@ namespace ZombieSurvival.EditorTools
         public static void BuildZombies() => Build("Teste_Zumbis", loot: false, zombies: true, HelpZombies + HelpInventory);
 
         [MenuItem("Zombie Survival/Montar cena do protótipo completo", priority = 5)]
-        public static void BuildPrototype() => Build("Teste_Prototipo", loot: true, zombies: true, HelpInventory + HelpLoot + HelpZombies + HelpSave + HelpDayNight + HelpTemperatureShort + HelpDiseasesShort + HelpBleedingShort + HelpShootingShort + HelpCraftingShort + HelpLevelsShort + HelpDurabilityShort + HelpGatheringShort, dayNight: true, nature: true);
+        public static void BuildPrototype() => Build("Teste_Prototipo", loot: true, zombies: true, HelpInventory + HelpLoot + HelpZombies + HelpSave + HelpDayNight + HelpTemperatureShort + HelpDiseasesShort + HelpBleedingShort + HelpShootingShort + HelpCraftingShort + HelpLevelsShort + HelpDurabilityShort + HelpGatheringShort + HelpBenchesShort, dayNight: true, nature: true, benches: true);
 
         /// <summary>Monta todas as cenas (usado na compilação automática).</summary>
         public static void BuildAll()
@@ -95,6 +100,7 @@ namespace ZombieSurvival.EditorTools
             BuildLevels();
             BuildDurability();
             BuildGathering();
+            BuildBenches();
         }
 
         [MenuItem("Zombie Survival/Apagar todos os saves", priority = 20)]
@@ -164,11 +170,17 @@ namespace ZombieSurvival.EditorTools
         private const string HelpGatheringShort =
             "<b>COLETA</b>\n8 machado e picareta  |  golpeie árvores, rochas e carros\n";
 
+        private const string HelpBenches =
+            "<b>BANCADAS</b>\n9 plantas e materiais  |  E na bancada = receitas dela\n" +
+            "Clique direito na planta: aprender\nCarpintaria (esquerda), metal (meio), armas (direita)\n";
+        private const string HelpBenchesShort =
+            "<b>BANCADAS</b>\n9 plantas e materiais  |  E usa a bancada (casas e base militar)\n";
+
         private const string DayNightSettingsPath = DataFolder + "/DayNightSettings.asset";
         private const string SkyboxPath = MaterialsFolder + "/M_Ceu.mat";
 
         private static void Build(string sceneName, bool loot, bool zombies, string help, bool dayNight = false, float startHour = -1f, bool temperatureArea = false,
-            bool diseaseArea = false, bool shootingRange = false, bool nature = false)
+            bool diseaseArea = false, bool shootingRange = false, bool nature = false, bool benches = false)
         {
             if (!EnsureNewInputSystemEnabled())
                 return;
@@ -180,7 +192,7 @@ namespace ZombieSurvival.EditorTools
             {
                 PlayerAssets player = PreparePlayerAssets();
                 EditorUtility.DisplayProgressBar("Zombie Survival", "Montando a cena...", 0.8f);
-                CreateScene(scenePath, player, loot, zombies, help, dayNight, startHour, temperatureArea, diseaseArea, shootingRange, nature);
+                CreateScene(scenePath, player, loot, zombies, help, dayNight, startHour, temperatureArea, diseaseArea, shootingRange, nature, benches);
             }
             finally
             {
@@ -196,7 +208,7 @@ namespace ZombieSurvival.EditorTools
         }
 
         private static void CreateScene(string scenePath, PlayerAssets player, bool loot, bool zombies, string help, bool dayNight, float startHour, bool temperatureArea,
-            bool diseaseArea, bool shootingRange, bool nature)
+            bool diseaseArea, bool shootingRange, bool nature, bool benches)
         {
             EnsureFolder(ScenesFolder);
             Scene scene = EditorSceneManager.NewScene(NewSceneSetup.DefaultGameObjects, NewSceneMode.Single);
@@ -277,6 +289,23 @@ namespace ZombieSurvival.EditorTools
                         LootPoint(lootRoot, new Vector3(-50f + (i % 3) * 7f, 0f, 6f + (i / 3) * 12f), lootMilitar, worldItem, 90f);
                     ContainerPoint(lootRoot, "Caixa militar", new Vector3(-36f, 0f, 20f), 180f, caixa, lootMilitar, 6, 4, 2, 3, 180f);
                     ContainerPoint(lootRoot, "Caixa militar", new Vector3(-44f, 0f, 3f), 0f, caixa, lootMilitar, 6, 4, 2, 3, 180f);
+                }
+            }
+
+            if (benches)
+            {
+                GameObject benchRoot = new GameObject("Bancadas");
+                if (loot) // mapa: carpintaria e metal em casas, armas na base militar
+                {
+                    SpawnPoint(benchRoot, "Bancada_Carpintaria", new Vector3(-18.35f, 0f, 2.6f), 90f);
+                    SpawnPoint(benchRoot, "Bancada_Metal", new Vector3(11.65f, 0f, 2.6f), 90f);
+                    SpawnPoint(benchRoot, "Bancada_Armas", new Vector3(-52f, 0f, 0f), 0f);
+                }
+                else
+                {
+                    SpawnPoint(benchRoot, "Bancada_Carpintaria", new Vector3(-4.5f, 0f, -19f), 180f);
+                    SpawnPoint(benchRoot, "Bancada_Metal", new Vector3(0f, 0f, -19f), 180f);
+                    SpawnPoint(benchRoot, "Bancada_Armas", new Vector3(4.5f, 0f, -19f), 180f);
                 }
             }
 
@@ -635,6 +664,15 @@ namespace ZombieSurvival.EditorTools
             so.FindProperty("maxRolls").intValue = maxRolls;
             so.FindProperty("respawnSeconds").floatValue = respawn;
             so.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        /// <summary>Ponto onde o servidor cria um prefab de rede fixo (bancada). yaw = para onde a frente aponta.</summary>
+        private static void SpawnPoint(GameObject parent, string prefab, Vector3 position, float yaw)
+        {
+            GameObject go = new GameObject("Ponto_" + prefab);
+            go.transform.SetParent(parent.transform, false);
+            go.transform.SetPositionAndRotation(position, Quaternion.Euler(0f, yaw, 0f));
+            SetSerialized(go.AddComponent<NetworkSpawnPoint>(), "prefab", LoadPrefab<NetworkObject>(prefab));
         }
 
         /// <summary>Mesa simples com pontos de loot em cima (os itens caem no tampo).</summary>

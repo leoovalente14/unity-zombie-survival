@@ -21,6 +21,7 @@ namespace ZombieSurvival.Debugging
     /// U kit de bandagens | L ferimento de teste, +30% de sangramento (Sistema 12)
     /// G rifle e 90 balas (Sistema 13) | P materiais de fabricação (Sistema 14)
     /// M +100 de XP (Sistema 15) | 7 gasta 30% da arma na mão (Sistema 16) | 8 machado e picareta (Sistema 17)
+    /// 9 plantas e materiais para as bancadas (Sistema 18)
     /// Desligue em InventorySettings.allowDebugCommands.
     /// </summary>
     public sealed class PrototypeDebugCommands : NetworkBehaviour
@@ -48,6 +49,7 @@ namespace ZombieSurvival.Debugging
             GiveXp,
             WearWeapon,
             GiveGatherKit,
+            GiveBenchKit,
         }
 
         [SerializeField] private float testBiteInfection = 25f;
@@ -101,6 +103,7 @@ namespace ZombieSurvival.Debugging
                 if (kb.mKey.wasPressedThisFrame) ServerCommand(Command.GiveXp);
                 if (kb.digit7Key.wasPressedThisFrame) ServerCommand(Command.WearWeapon);
                 if (kb.digit8Key.wasPressedThisFrame) ServerCommand(Command.GiveGatherKit);
+                if (kb.digit9Key.wasPressedThisFrame) ServerCommand(Command.GiveBenchKit);
             }
         }
 
@@ -162,8 +165,10 @@ namespace ZombieSurvival.Debugging
                 case Command.GiveGunKit:
                 case Command.GiveCraftingKit:
                 case Command.GiveGatherKit:
+                case Command.GiveBenchKit:
                     foreach (InventorySettings.DebugKitEntry e in command == Command.GiveGunKit ? s.debugGunKit
-                        : command == Command.GiveCraftingKit ? s.debugCraftingKit : s.debugGatherKit)
+                        : command == Command.GiveCraftingKit ? s.debugCraftingKit
+                        : command == Command.GiveGatherKit ? s.debugGatherKit : s.debugBenchKit)
                     {
                         // A arma e a mochila só vêm uma vez; depois, só munição e materiais.
                         if (e.item != null && !((e.item.IsWeapon || e.item.IsBackpack) && _inventory.ServerModel.CountOf(e.item) > 0))

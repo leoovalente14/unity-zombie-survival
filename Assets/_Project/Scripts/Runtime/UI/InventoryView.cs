@@ -210,6 +210,15 @@ namespace ZombieSurvival.UI
         /// <summary>Abre direto na tela de fabricar, igual à tecla O.</summary>
         public void OpenCrafting() => OpenScreen(Screen.Fabricar);
 
+        /// <summary>Usou uma bancada (E): abre o Fabricar com as receitas dela.</summary>
+        private void OnBenchOpened(BenchKind kind)
+        {
+            OpenCrafting();
+            _crafting.ShowBench(kind);
+        }
+
+        private void OnLearned(RecipeDefinition recipe) => ShowMessage($"<color=#b3ffb3>Aprendeu a fazer: {recipe.Title}</color>");
+
         /// <summary>Abre direto na tela de nível.</summary>
         public void OpenProgression() => OpenScreen(Screen.Nivel);
 
@@ -231,11 +240,15 @@ namespace ZombieSurvival.UI
             BuildStaticUi();
             _root.SetActive(false);
             PlayerBleeding.Notice += OnBleedingNotice;
+            PlayerCrafting.BenchOpened += OnBenchOpened;
+            PlayerCrafting.Learned += OnLearned;
         }
 
         private void OnDestroy()
         {
             PlayerBleeding.Notice -= OnBleedingNotice;
+            PlayerCrafting.BenchOpened -= OnBenchOpened;
+            PlayerCrafting.Learned -= OnLearned;
             Bind(null);
             BindLooting(null);
         }
@@ -423,6 +436,8 @@ namespace ZombieSurvival.UI
         private void OnFailed(InventoryResult result) => ShowMessage(InventoryText.Describe(result));
 
         /// <summary>A bandagem é usada com o inventário aberto, e a HUD fica escondida: mostra o aviso aqui.</summary>
+        private static bool Knows(RecipeDefinition recipe) => PlayerCrafting.Local != null && PlayerCrafting.Local.Context.Knows(recipe);
+
         private void OnBleedingNotice(string message, bool good)
         {
             if (_open)
@@ -1630,6 +1645,7 @@ namespace ZombieSurvival.UI
                     bool bleeding = PlayerBleeding.Local != null && PlayerBleeding.Local.Bleeding > 0f;
                     use = d.washedItem != null ? (bleeding ? "Clique direito: usar suja mesmo" : "Clique direito: limpar")
                         : d.IsConsumable ? "Clique direito: usar"
+                        : d.teaches != null ? (Knows(d.teaches) ? "Você já sabe fazer isso" : "Clique direito: aprender")
                         : d.IsRepairKit ? "Clique direito: consertar a arma da mão\nArrastar numa arma: consertar essa"
                         : d.IsWeapon ? (item.Uid == _inventory.Model.HeldUid ? "Clique direito: guardar arma" : "Clique direito: segurar")
                         : d.IsBackpack && h.Container != ContainerId.BackpackSlot ? "Clique direito: vestir"
@@ -1656,6 +1672,7 @@ namespace ZombieSurvival.UI
                 if (d.harvestWood > 0) effects += $", corta madeira ({d.harvestWood} por golpe)";
                 if (d.harvestStone > 0) effects += $", quebra pedra ({d.harvestStone})";
                 if (d.harvestMetal > 0) effects += $", tira metal ({d.harvestMetal})";
+                if (d.teaches != null) effects += $" ensina a fazer: {d.teaches.Title}";
                 if (d.IsRepairKit) effects += $" +{d.repairsWeapon * 100f:0}% no estado da arma";
                 if (d.IsBackpack) effects += $" espaço {d.backpackWidth}x{d.backpackHeight}";
                 if (d.warmth > 0f) effects += $" {InventoryText.SlotName(d.clothingSlot).ToLowerInvariant()}, +{d.warmth:0} °C no frio";

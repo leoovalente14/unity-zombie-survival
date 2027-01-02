@@ -173,6 +173,12 @@ namespace ZombieSurvival.Items
                     _bleeding.ServerCloseWound();
                 Finish(r);
             }
+            else if (def.teaches != null)
+            {
+                // Planta: ensina a receita e é gasta. Repetida, fica guardada (dá para entregar a outro jogador).
+                bool isNew = TryGetComponent(out PlayerCrafting crafting) && crafting.ServerLearn(def.teaches);
+                Finish(isNew ? _server.TryTakeCount(uid, 1) : InventoryResult.JaAprendida);
+            }
             else if (def.IsRepairKit)
             {
                 Finish(_server.TryRepair(uid));
@@ -398,12 +404,12 @@ namespace ZombieSurvival.Items
 
         /// <summary>Gasta os materiais e guarda o resultado de uma receita. O que não couber cai no chão.</summary>
         [Server]
-        public CraftResult ServerCraft(RecipeDefinition recipe, out bool dropped)
+        public CraftResult ServerCraft(RecipeDefinition recipe, CraftContext context, out bool dropped)
         {
             dropped = false;
             if (IsDead)
                 return CraftResult.Morto;
-            CraftResult r = CraftingLogic.TryCraft(_server, recipe, MaxWeight, database, out int overflow);
+            CraftResult r = CraftingLogic.TryCraft(_server, recipe, MaxWeight, database, out int overflow, context);
             if (r != CraftResult.Ok)
                 return r;
             dropped = overflow > 0;

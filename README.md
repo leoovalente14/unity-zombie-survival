@@ -157,6 +157,15 @@ Bater com a ferramenta certa dá material direto no inventário: machado em árv
 - Sem espaço ou peso, o golpe não tira nada e o material continua lá. Atalho de teste: **8** dá mochila, machado e picareta.
 - Cena `Teste_Coleta`.
 
+## Sistema 18: bancadas e plantas
+
+Algumas receitas pedem uma bancada por perto (3,5 m) e outras só aparecem liberadas depois de aprender com uma planta achada no loot.
+
+- `bench`, `needsBlueprint` e `repairsHeld` na receita (`Data/Recipes`). A bancada é o componente `Workbench`; E nela abre o Fabricar nas receitas dela.
+- Carpintaria: taco com pregos e mochila de trilha (planta). Metal: machado e picareta. Armas: consertar a arma da mão (100%), munição 5.56 (planta) e rifle (planta). Na mão: lança e kit médico (planta).
+- Planta é um item com `teaches`: clique direito aprende e gasta. O que foi aprendido vai para o save e não se perde ao morrer.
+- Atalho de teste: **9** dá plantas e materiais. Cena `Teste_Bancadas`.
+
 ### Cenas de teste (menu Zombie Survival)
 
 - **Montar cena de teste de inventário** → `Teste_Inventario`
@@ -175,6 +184,7 @@ Bater com a ferramenta certa dá material direto no inventário: machado em árv
 | G | rifle, 90 balas e kit de arma |
 | M / 7 | +100 de XP / gasta 30% da arma na mão |
 | 8 | mochila, machado e picareta |
+| 9 | plantas e materiais para as bancadas |
 | O / P | tela de fabricar / mochila e materiais de fabricação |
 | Y | mordida de teste |
 | F6 / F7 / F8 / F9 | kit de itens / próxima mochila / 3 sucatas (6 kg) / esvaziar |

@@ -157,6 +157,18 @@ namespace ZombieSurvival.EditorTools
             Item("picareta_pedra", "Picareta de pedra", "PIC. PEDRA", ItemCategory.Arma, 2, 3, 2.0f, 1, new Color(0.5f, 0.45f, 0.38f), "Improvisada. Quebra devagar e gasta logo.",
                 d => { d.meleeDamage = 20f; d.meleeRange = 2.0f; d.meleeCooldown = 1.1f; d.durability = 70; d.harvestStone = 1; d.harvestMetal = 1; });
             SetUpGathering(items);
+
+            // Bancadas e plantas (Sistema 18).
+            Item("lanca", "Lança de madeira", "LANÇA", ItemCategory.Arma, 1, 4, 1.5f, 1, new Color(0.6f, 0.45f, 0.28f), "Feita na mão. Alcança longe, mas gasta logo.",
+                d => { d.meleeDamage = 28f; d.meleeRange = 3.0f; d.meleeCooldown = 0.9f; d.durability = 60; });
+            Item("taco_pregos", "Taco com pregos", "T. PREGOS", ItemCategory.Arma, 1, 3, 1.5f, 1, new Color(0.7f, 0.5f, 0.35f), "Taco reforçado na bancada.",
+                d => { d.meleeDamage = 38f; d.meleeRange = 2.0f; d.meleeCooldown = 0.65f; d.durability = 180; });
+            void Blueprint(string id, string what) =>
+                Item("planta_" + id, "Planta: " + what, "PLANTA", ItemCategory.Diversos, 1, 1, 0.05f, 1, new Color(0.25f, 0.42f, 0.62f), "Use para aprender a receita.");
+            Blueprint("municao", "munição 5.56");
+            Blueprint("rifle", "rifle");
+            Blueprint("mochila", "mochila de trilha");
+            Blueprint("kit_medico", "kit médico");
             r.Recipes = PrepareRecipes(items);
             r.BleedingSettings = GetOrCreateAsset<BleedingSettings>(DataFolder + "/BleedingSettings.asset");
             r.Database = GetOrCreateAsset<ItemDatabase>(DataFolder + "/ItemDatabase.asset");
@@ -170,6 +182,15 @@ namespace ZombieSurvival.EditorTools
             ItemIcons.LinkAll();
             r.Database.SetItems(all);
             EditorUtility.SetDirty(r.Database);
+
+            // Cada planta aponta para a receita que ensina.
+            foreach ((string plan, string recipe) in new[] { ("planta_municao", "municao_556"), ("planta_rifle", "rifle"), ("planta_mochila", "mochila_media"), ("planta_kit_medico", "kit_medico") })
+            {
+                if (items[plan].teaches != null)
+                    continue;
+                items[plan].teaches = r.Recipes.Get(recipe);
+                EditorUtility.SetDirty(items[plan]);
+            }
 
             // ---------------------------------------------------------- Inventário
             bool newSettings = AssetDatabase.LoadAssetAtPath<InventorySettings>(DataFolder + "/InventorySettings.asset") == null;
@@ -226,6 +247,16 @@ namespace ZombieSurvival.EditorTools
                 EditorUtility.SetDirty(r.InventorySettings);
             }
 
+            if (r.InventorySettings.debugBenchKit == null || r.InventorySettings.debugBenchKit.Count == 0)
+            {
+                r.InventorySettings.debugBenchKit = new List<InventorySettings.DebugKitEntry>
+                {
+                    Kit(items["mochila_militar"], 1), Kit(items["sucata_metal"], 10), Kit(items["madeira"], 6), Kit(items["tecido"], 5), Kit(items["carvao_ativado"], 2),
+                    Kit(items["taco"], 1), Kit(items["planta_municao"], 1), Kit(items["planta_rifle"], 1), Kit(items["planta_mochila"], 1), Kit(items["planta_kit_medico"], 1),
+                };
+                EditorUtility.SetDirty(r.InventorySettings);
+            }
+
             if (r.InventorySettings.debugCraftingKit == null || r.InventorySettings.debugCraftingKit.Count == 0)
             {
                 r.InventorySettings.debugCraftingKit = new List<InventorySettings.DebugKitEntry>
@@ -273,6 +304,9 @@ namespace ZombieSurvival.EditorTools
             AddMissing(r.LootCidade, Entry(items["kit_arma"], 0.8f, 1, 1));
             AddMissing(r.LootCidade, Entry(items["machado"], 0.8f, 1, 1), Entry(items["picareta"], 0.8f, 1, 1));
             AddMissing(r.LootMilitar, Entry(items["picareta"], 1.5f, 1, 1));
+            AddMissing(r.LootCidade, Entry(items["planta_mochila"], 0.5f, 1, 1));
+            AddMissing(r.LootHospital, Entry(items["planta_kit_medico"], 0.8f, 1, 1));
+            AddMissing(r.LootMilitar, Entry(items["planta_municao"], 1f, 1, 1), Entry(items["planta_rifle"], 0.6f, 1, 1));
             GetOrCreateLoot("Loot_Floresta", new[] { Entry(items["madeira"], 1, 1, 2), Entry(items["pedra"], 1, 1, 2) });
             GetOrCreateLoot("Loot_Doencas", new[]
             {
@@ -344,6 +378,13 @@ namespace ZombieSurvival.EditorTools
             r.ZumbiCorredor = CreateZombiePrefab("Zumbi_Corredor", corredor, zombieMat, eyeMat, hasModel, model);
             r.ZumbiChefe = CreateZombiePrefab("Zumbi_Chefe", chefe, zombieMat, eyeMat, hasModel, model);
 
+            NetworkObject[] benches =
+            {
+                CreateWorkbench("Bancada_Carpintaria", BenchKind.Carpintaria, new Vector3(1.8f, 0.95f, 0.8f)),
+                CreateWorkbench("Bancada_Metal", BenchKind.Metalurgia, new Vector3(1.8f, 0.95f, 0.8f)),
+                CreateWorkbench("Bancada_Armas", BenchKind.Armas, new Vector3(1.8f, 0.95f, 0.8f)),
+            };
+
             r.Resources = ResourceAssets.CreatePrefabs(items);
 
             r.NetworkPrefabs = new List<NetworkObject>
@@ -356,6 +397,7 @@ namespace ZombieSurvival.EditorTools
                 r.ZumbiCorredor.GetComponent<NetworkObject>(),
                 r.ZumbiChefe.GetComponent<NetworkObject>(),
             };
+            r.NetworkPrefabs.AddRange(benches);
             foreach (ResourceNode node in r.Resources)
                 r.NetworkPrefabs.Add(node.GetComponent<NetworkObject>());
 
@@ -453,6 +495,32 @@ namespace ZombieSurvival.EditorTools
             Recipe("kit_arma", "kit_arma", 1, 8f, "faca", ("sucata_metal", 1), ("tecido", 2));
             Recipe("machado_pedra", "machado_pedra", 1, 6f, null, ("madeira", 1), ("pedra", 2), ("tecido", 1));
             Recipe("picareta_pedra", "picareta_pedra", 1, 6f, null, ("madeira", 1), ("pedra", 2), ("tecido", 1));
+            Recipe("lanca", "lanca", 1, 6f, "faca", ("madeira", 2));
+
+            // Bancadas (Sistema 18). "plan" = só depois de aprender com a planta.
+            RecipeDefinition At(BenchKind bench, RecipeDefinition r, bool plan = false)
+            {
+                if (r.bench == bench && r.needsBlueprint == plan)
+                    return r;
+                r.bench = bench;
+                r.needsBlueprint = plan;
+                EditorUtility.SetDirty(r);
+                return r;
+            }
+            At(BenchKind.Carpintaria, Recipe("taco_pregos", "taco_pregos", 1, 8f, null, ("taco", 1), ("sucata_metal", 1)));
+            At(BenchKind.Carpintaria, Recipe("mochila_media", "mochila_media", 1, 15f, "faca", ("tecido", 10), ("madeira", 2)), plan: true);
+            At(BenchKind.Metalurgia, Recipe("machado", "machado", 1, 12f, null, ("sucata_metal", 2), ("madeira", 1), ("tecido", 1)));
+            At(BenchKind.Metalurgia, Recipe("picareta", "picareta", 1, 12f, null, ("sucata_metal", 3), ("madeira", 1)));
+            RecipeDefinition repair = At(BenchKind.Armas, Recipe("consertar_arma", "kit_arma", 1, 6f, null, ("sucata_metal", 1), ("tecido", 1)));
+            if (!repair.repairsHeld)
+            {
+                repair.repairsHeld = true;
+                repair.displayName = "Consertar arma da mão";
+                EditorUtility.SetDirty(repair);
+            }
+            At(BenchKind.Armas, Recipe("municao_556", "municao_556", 15, 8f, null, ("sucata_metal", 1), ("carvao_ativado", 1)), plan: true);
+            At(BenchKind.Armas, Recipe("rifle", "rifle", 1, 30f, null, ("sucata_metal", 8), ("madeira", 2)), plan: true);
+            At(BenchKind.Nenhuma, Recipe("kit_medico", "kit_medico", 1, 8f, null, ("bandagem", 3), ("alcool", 1), ("antibiotico", 1)), plan: true);
             Tear("gorro", "Rasgar gorro", 1);
             Tear("jaqueta", "Rasgar jaqueta", 4);
             Tear("casaco_inverno", "Rasgar casaco de inverno", 5);
@@ -596,6 +664,43 @@ namespace ZombieSurvival.EditorTools
         }
 
         /// <summary>Armário/caixa: colisor sólido + modelo 3D com portas (frente = +Z). Sem o modelo, usa um bloco com uma faixa na frente.</summary>
+        /// <summary>Bancada (Sistema 18): modelo de Art/Models/Moveis, ou um bloco se ele não estiver no projeto.</summary>
+        private static NetworkObject CreateWorkbench(string name, BenchKind kind, Vector3 size)
+        {
+            GameObject root = new GameObject(name);
+            try
+            {
+                BoxCollider box = root.AddComponent<BoxCollider>();
+                box.size = size;
+                box.center = Vector3.up * (size.y * 0.5f);
+                NavMeshObstacle obstacle = root.AddComponent<NavMeshObstacle>();
+                obstacle.carving = true;
+                obstacle.size = size;
+                obstacle.center = box.center;
+                root.AddComponent<NetworkObject>();
+                SerializedObject so = new SerializedObject(root.AddComponent<Workbench>());
+                so.FindProperty("kind").enumValueIndex = (int)kind;
+                so.ApplyModifiedPropertiesWithoutUndo();
+
+                if (!ItemModelAssets.TryAddFurniture(name, root))
+                {
+                    Debug.LogWarning($"[Zombie Survival] Modelo de '{name}' não encontrado; usando o bloco simples.");
+                    GameObject body = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                    body.name = "Visual";
+                    Object.DestroyImmediate(body.GetComponent<Collider>());
+                    body.transform.SetParent(root.transform, false);
+                    body.transform.localScale = size;
+                    body.transform.localPosition = box.center;
+                }
+                EnsureFolder(PrefabsFolder);
+                return PrefabUtility.SaveAsPrefabAsset(root, PrefabsFolder + "/" + name + ".prefab").GetComponent<NetworkObject>();
+            }
+            finally
+            {
+                Object.DestroyImmediate(root);
+            }
+        }
+
         private static LootContainer CreateContainerPrefab(string name, Vector3 size, Material bodyMat, Material frontMat)
         {
             GameObject root = new GameObject(name);

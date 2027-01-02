@@ -1,4 +1,5 @@
 using UnityEngine;
+using ZombieSurvival.Crafting;
 using ZombieSurvival.Firearms;
 using ZombieSurvival.Gathering;
 
@@ -118,6 +119,10 @@ namespace ZombieSurvival.Items
         [Min(0)] public int harvestWood;
         [Min(0)] public int harvestStone;
         [Min(0)] public int harvestMetal;
+
+        [Header("Planta (Sistema 18)")]
+        [Tooltip("Receita que este item ensina ao ser usado. É gasto. Vazio = não é planta.")]
+        public RecipeDefinition teaches;
 
         [Header("Mochila (0 = não é mochila)")]
         [Min(0)] public int backpackWidth;
