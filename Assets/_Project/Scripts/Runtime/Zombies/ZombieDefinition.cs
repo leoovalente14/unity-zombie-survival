@@ -64,6 +64,10 @@ namespace ZombieSurvival.Zombies
         [Tooltip("Quanto de sangramento (%) o golpe dá. A partir de 50% é grave.")]
         [Min(0f)] public float bleedingAmount = 30f;
 
+        [Header("Níveis (Sistema 15)")]
+        [Tooltip("XP para quem der o último golpe.")]
+        [Min(0f)] public float xpReward = 10f;
+
         [Header("Comportamento")]
         [Tooltip("Segundos que continua perseguindo depois de perder o jogador de vista.")]
         [Min(0f)] public float loseTargetSeconds = 4f;

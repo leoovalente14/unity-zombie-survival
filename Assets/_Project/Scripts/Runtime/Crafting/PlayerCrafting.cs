@@ -1,8 +1,12 @@
 using System;
+using System.Collections.Generic;
+using System.Linq;
 using FishNet.Connection;
 using FishNet.Object;
+using FishNet.Object.Synchronizing;
 using UnityEngine;
 using ZombieSurvival.Items;
+using ZombieSurvival.Progression;
 using ZombieSurvival.Vitals;
 
 namespace ZombieSurvival.Crafting
@@ -25,16 +29,29 @@ namespace ZombieSurvival.Crafting
         /// <summary>(Dono) o servidor recusou ou parou no meio.</summary>
         public event Action<CraftResult> Failed;
 
+        /// <summary>(Dono) usou uma bancada: a tela abre nas receitas dela.</summary>
+        public static event Action<BenchKind> BenchOpened;
+        /// <summary>(Dono) aprendeu uma receita com uma planta.</summary>
+        public static event Action<RecipeDefinition> Learned;
+
         public RecipeBook Book => book;
+
+        /// <summary>Bancadas por perto e receitas aprendidas. Vale no servidor e no dono.</summary>
+        public CraftContext Context => new CraftContext { Benches = Workbench.Near(transform.position), Learned = _learned };
 
         /// <summary>(Dono) receita em andamento (null = nada).</summary>
         public RecipeDefinition Current { get; private set; }
         /// <summary>(Dono) quantos faltam, contando o atual.</summary>
         public int Remaining { get; private set; }
         /// <summary>(Dono) andamento do item atual, de 0 a 1.</summary>
-        public float Progress => Current != null ? Mathf.Clamp01((Time.time - _clientStart) / Current.seconds) : 0f;
+        public float Progress => Current != null ? Mathf.Clamp01((Time.time - _clientStart) / SecondsFor(Current)) : 0f;
 
+        /// <summary>Tempo de uma receita para este jogador, contando o Artesanato.</summary>
+        public float SecondsFor(RecipeDefinition recipe) => recipe.seconds * (_progression != null ? _progression.CraftTimeMultiplier : 1f);
+
+        private readonly SyncList<string> _learned = new SyncList<string>(new SyncTypeSettings(ReadPermission.OwnerOnly));
         private PlayerInventory _inventory;
+        private PlayerProgression _progression;
         private PlayerVitals _vitals;
         private float _clientStart;
 
@@ -46,6 +63,8 @@ namespace ZombieSurvival.Crafting
         {
             _inventory = GetComponent<PlayerInventory>();
             _vitals = GetComponent<PlayerVitals>();
+            _progression = GetComponent<PlayerProgression>();
+            _learned.OnChange += (_, _, _, _, _) => ProgressChanged?.Invoke();
         }
 
         public override void OnStartClient()
@@ -74,7 +93,7 @@ namespace ZombieSurvival.Crafting
             RecipeDefinition recipe = book != null ? book.Get(recipeId) : null;
             CraftResult check = _vitals != null && _vitals.IsDead
                 ? CraftResult.Morto
-                : CraftingLogic.Check(_inventory.ServerModel, recipe, _inventory.Database);
+                : CraftingLogic.Check(_inventory.ServerModel, recipe, _inventory.Database, Context);
             if (check != CraftResult.Ok)
             {
                 TargetFailed(Owner, check);
@@ -102,7 +121,7 @@ namespace ZombieSurvival.Crafting
                 return;
 
             // O inventário pode ter mudado enquanto fabricava: confere tudo de novo.
-            CraftResult result = _inventory.ServerCraft(_serverRecipe, out bool dropped);
+            CraftResult result = _inventory.ServerCraft(_serverRecipe, Context, out bool dropped);
             if (result != CraftResult.Ok)
             {
                 TargetFailed(Owner, result);
@@ -111,6 +130,8 @@ namespace ZombieSurvival.Crafting
             }
 
             TargetCrafted(Owner, _serverRecipe.id, dropped);
+            if (_progression != null && _progression.Settings != null)
+                _progression.ServerReward(_progression.Settings.xpPerCraft);
             _serverRemaining--;
             if (_serverRemaining > 0)
                 StartNext();
@@ -118,9 +139,45 @@ namespace ZombieSurvival.Crafting
                 Stop();
         }
 
+        // ------------------------------------------------------------------ Bancadas e plantas (Sistema 18)
+
+        [Server]
+        public void ServerOpenBench(BenchKind kind) => TargetOpenBench(Owner, kind);
+
+        /// <summary>Aprende uma receita. false = já sabia.</summary>
+        [Server]
+        public bool ServerLearn(RecipeDefinition recipe)
+        {
+            if (recipe == null || _learned.Contains(recipe.id))
+                return false;
+            _learned.Add(recipe.id);
+            TargetLearned(Owner, recipe.id);
+            return true;
+        }
+
+        /// <summary>(Servidor) receitas aprendidas, para o save. Não se perdem ao morrer.</summary>
+        public List<string> ServerLearned => _learned.ToList();
+
+        [Server]
+        public void ServerLoadLearned(IEnumerable<string> ids)
+        {
+            _learned.Clear();
+            foreach (string id in ids ?? Enumerable.Empty<string>())
+            {
+                if (book.Get(id) != null && !_learned.Contains(id))
+                    _learned.Add(id);
+            }
+        }
+
+        [TargetRpc]
+        private void TargetOpenBench(NetworkConnection conn, BenchKind kind) => BenchOpened?.Invoke(kind);
+
+        [TargetRpc]
+        private void TargetLearned(NetworkConnection conn, string recipeId) => Learned?.Invoke(book.Get(recipeId));
+
         private void StartNext()
         {
-            _serverEndsAt = Time.time + _serverRecipe.seconds;
+            _serverEndsAt = Time.time + SecondsFor(_serverRecipe);
             TargetProgress(Owner, _serverRecipe.id, (byte)_serverRemaining);
         }
 

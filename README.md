@@ -126,6 +126,66 @@ Fica dentro do Tab: o ícone do martelo (ou a tecla **O**) abre a tela de fabric
 - Álcool e produto de limpeza limpam uma pilha de bandagens sujas: pela receita, arrastando em cima ou com clique direito.
 - Cena `Teste_Crafting`.
 
+## Sistema 15: níveis, atributos e habilidades
+
+O XP vem do tempo vivo, de matar zumbis (quem dá o último golpe) e de fabricar. Cada nível dá 1 ponto, gasto na tela da estrela no Tab.
+
+- **Atributos:** Vitalidade (vida), Fôlego (stamina), Força (peso). **Habilidades:** Mira (recuo e espalhamento), Artesanato (tempo de fabricar).
+- **Morrer tira 60% do nível.** Se os pontos gastos não couberem mais, voltam todos para redistribuir.
+- Números em `Data/ProgressionSettings.asset`; o XP de cada zumbi fica na ficha dele (`xpReward`).
+- `ProgressionLogic` é C# puro; `PlayerProgression` liga à rede e é onde os outros sistemas perguntam os bônus. Atalho de teste: **M** dá 100 de XP.
+- Cena `Teste_Niveis`.
+
+## Sistema 16: durabilidade e conserto de armas
+
+Cada golpe que acerta (ou tiro) gasta a arma. Ela funciona como nova até a metade; abaixo disso bate mais fraco, erra mais e pode travar (**R** destrava). Em zero, para de funcionar.
+
+- `durability` na ficha do item é quantos usos ela aguenta. Armas achadas já vêm usadas; as fabricadas, novas.
+- **Kit de arma** (achado ou fabricado) devolve metade do estado: clique direito conserta a da mão, arrastar em cima conserta aquela.
+- O item guarda o desgaste (`ItemInstance.Wear`, 0 = nova), que vai junto para o chão, armários, sacola e save.
+- As contas ficam em `DurabilityLogic`. Atalho de teste: **7** gasta 30% da arma na mão.
+- Cena `Teste_Durabilidade`.
+
+## Sistema 17: coleta de madeira, pedra e metal
+
+Bater com a ferramenta certa dá material direto no inventário: machado em árvores, picareta em rochas e carcaças de carro. Faz barulho (16 m) e gasta a ferramenta.
+
+- Quando acaba, a árvore cai e fica o toco; depois de um tempo (10 a 15 min) volta. Quem dá o último golpe ganha XP.
+- `harvestWood`, `harvestStone` e `harvestMetal` na ficha do item dizem quantas unidades saem por golpe.
+- Sem ferramenta: galhos e pedras soltos no chão bastam para fazer o machado e a picareta de pedra (na mão, mais fracos).
+- `ResourceNode` é a árvore/rocha/carcaça (prefabs em `Prefabs`, modelos em `Art/Models/Natureza`); a cena guarda só `ResourcePoint`.
+- Sem espaço ou peso, o golpe não tira nada e o material continua lá. Atalho de teste: **8** dá mochila, machado e picareta.
+- Cena `Teste_Coleta`.
+
+## Sistema 18: bancadas e plantas
+
+Algumas receitas pedem uma bancada por perto (3,5 m) e outras só aparecem liberadas depois de aprender com uma planta achada no loot.
+
+- `bench`, `needsBlueprint` e `repairsHeld` na receita (`Data/Recipes`). A bancada é o componente `Workbench`; E nela abre o Fabricar nas receitas dela.
+- Carpintaria: taco com pregos e mochila de trilha (planta). Metal: machado e picareta. Armas: consertar a arma da mão (100%), munição 5.56 (planta) e rifle (planta). Na mão: lança e kit médico (planta).
+- Planta é um item com `teaches`: clique direito aprende e gasta. O que foi aprendido vai para o save e não se perde ao morrer.
+- Atalho de teste: **9** dá plantas e materiais. Cena `Teste_Bancadas`.
+
+## Sistema 19: construção da base
+
+Com o **martelo** na mão aparece a barra de construir: a roda do mouse troca a peça, o clique constrói e R gira. Tudo encaixa numa grade de 3 m.
+
+- Peças: fundação, parede, vão de porta, janela, piso/teto, escada e porta. Nascem de madeira; **Melhorar** passa para pedra e depois metal; **Demolir** devolve metade do material (ou o objeto inteiro).
+- Apoio: parede precisa de chão ou parede embaixo; piso avança até 2 casas sem parede; o que fica sem apoio cai.
+- Objetos (baú, cama, armário da base, fogueira, bancadas): clique direito no item, escolha o lugar e clique. A cama marca onde renascer. O armário da base protege 20 m.
+- Zumbis não entram em fundação, não batem através das paredes e não nascem perto da base. Ninguém danifica a base por enquanto (isso vem com o PvP).
+- Código: `Runtime/Building`. `BuildingModel` são as regras puras; `Building` é a construção na rede; `PlayerBuilding` é quem constrói; `BaseWorld` salva em `<cena>_base`. Custos em `Data/BuildingSettings`.
+- Atalho de teste: **0** dá martelo, madeira, baú e cama. Cena `Teste_Construcao`.
+
+## Sistema 20: cozinha, luvas e calçados
+
+- **Fogueira** (feita na mão com 3 madeiras e 5 pedras): E abre as receitas dela. Batata assada, feijão quente, sopa, água fervida (água suja vira limpa) e carvão ativado. Sopa e água pedem **panela**, que não se gasta.
+- Comida quente mata mais fome, não intoxica e ajuda contra o frio por alguns minutos (como +6 °C de roupa).
+- Habilidade nova **Cozinha**: refeições quentes rendem +10% por ponto.
+- Mãos: luvas de lã (+3 °C) e de trabalho (ferramenta gasta 30% menos). Pés: botas (+4 °C) e tênis (passos 30% mais silenciosos).
+- Campos novos na ficha do item: `warmMinutes`, `toolWear`, `stepNoise`.
+- Atalho de teste: **Q** dá comida crua, panela, fogueira, luvas e calçados. Cena `Teste_Cozinha`.
+
 ### Cenas de teste (menu Zombie Survival)
 
 - **Montar cena de teste de inventário** → `Teste_Inventario`
@@ -141,10 +201,15 @@ Fica dentro do Tab: o ícone do martelo (ou a tecla **O**) abre a tela de fabric
 | Tab / I | abrir/fechar inventário |
 | 1 a 6 | usar o item da hotbar; no inventário, com o mouse num item, põe ele naquele espaço |
 | K | kit de roupas (inclui o cinto de teste, que libera os espaços 4 a 6 da hotbar) |
-| G | rifle e 90 balas |
+| G | rifle, 90 balas e kit de arma |
+| M / 7 | +100 de XP / gasta 30% da arma na mão |
+| 8 | mochila, machado e picareta |
+| 9 | plantas e materiais para as bancadas |
+| 0 | martelo, madeira, baú e cama |
+| Q | comida crua, panela, fogueira, luvas e calçados |
 | O / P | tela de fabricar / mochila e materiais de fabricação |
 | Y | mordida de teste |
-| F6 / F7 / F8 / F9 | kit de itens / próxima mochila / sucata pesada / esvaziar |
+| F6 / F7 / F8 / F9 | kit de itens / próxima mochila / 3 sucatas (6 kg) / esvaziar |
 | E | pegar item na mira |
 | Clique esquerdo | golpe |
 | Z / X | zumbi comum / chefe na frente |
@@ -152,5 +217,5 @@ Fica dentro do Tab: o ícone do martelo (ou a tecla **O**) abre a tela de fabric
 | R | renascer (quando morto) |
 | F11 / F12 | salvar agora / apagar save |
 
-**Para polir depois:** ícones e modelos de verdade, animações, sons, gasto de stamina e durabilidade das armas,
+**Para polir depois:** ícones e modelos de verdade, animações, sons, gasto de stamina nos golpes,
 dividir pilhas, NavMesh pré-calculado no mapa real, XP por tempo vivo, salvar o mundo (loot e sacolas).

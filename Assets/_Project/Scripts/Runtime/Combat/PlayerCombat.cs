@@ -2,7 +2,9 @@ using FishNet.Connection;
 using FishNet.Object;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using ZombieSurvival.Building;
 using ZombieSurvival.Firearms;
+using ZombieSurvival.Gathering;
 using ZombieSurvival.Items;
 using ZombieSurvival.Noise;
 using ZombieSurvival.Player;
@@ -28,6 +30,8 @@ namespace ZombieSurvival.Combat
         [Tooltip("Barulho de um golpe que acerta (metros).")]
         [SerializeField] private float hitNoiseRadius = 8f;
         [SerializeField] private float swingNoiseRadius = 3f;
+        [Tooltip("Barulho de cortar árvore, quebrar pedra e desmontar carro (metros).")]
+        [SerializeField] private float harvestNoiseRadius = 16f;
 
         [Header("Arma na mão (1ª pessoa)")]
         [Tooltip("Modelos 3D dos itens. Arma sem modelo aparece como um bloco colorido.")]
@@ -78,7 +82,8 @@ namespace ZombieSurvival.Combat
         }
 
         /// <summary>Arma que o dono está segurando (pela cópia local do inventário). Null = soco.</summary>
-        public ItemDefinition LocalHeldWeapon => _inventory != null && _inventory.Model != null ? _inventory.Model.HeldItem?.Definition : null;
+        public ItemDefinition LocalHeldWeapon => LocalHeldItem?.Definition;
+        private ItemInstance LocalHeldItem => _inventory != null ? _inventory.Model?.HeldItem : null;
 
         private void Update()
         {
@@ -89,13 +94,19 @@ namespace ZombieSurvival.Combat
 
             Mouse mouse = Mouse.current;
             bool canAttack = mouse != null && Cursor.lockState == CursorLockMode.Locked && (_vitals == null || !_vitals.IsDead);
-            if (!canAttack || !mouse.leftButton.wasPressedThisFrame || Time.time < _nextLocalSwing)
-                return;
+            if (canAttack && mouse.leftButton.wasPressedThisFrame)
+                TrySwing();
+        }
 
+        /// <summary>(Dono) golpeia para onde está olhando, se já passou o tempo do golpe anterior.</summary>
+        public void TrySwing()
+        {
+            if (Time.time < _nextLocalSwing)
+                return;
             ItemDefinition weapon = LocalHeldWeapon;
-            if (weapon != null && weapon.IsFirearm)
-                return; // quem cuida do clique é o PlayerFirearm
-            _nextLocalSwing = Time.time + StrikeOf(weapon).cooldown;
+            if ((weapon != null && weapon.IsFirearm) || PlayerBuilding.IsBusy)
+                return; // quem cuida do clique é o PlayerFirearm ou o PlayerBuilding
+            _nextLocalSwing = Time.time + StrikeOf(LocalHeldItem).cooldown;
             _swingAnim = 1f;
             Swung?.Invoke(weapon != null);
 
@@ -104,11 +115,22 @@ namespace ZombieSurvival.Combat
             ServerSwing(pitch, yaw);
         }
 
-        /// <summary>Dano, alcance e tempo do golpe. Qualquer outra coisa na mão bate com a força do soco.</summary>
-        private (float damage, float range, float cooldown) StrikeOf(ItemDefinition weapon) =>
-            weapon != null && weapon.IsMeleeWeapon
-                ? (weapon.meleeDamage, weapon.meleeRange, weapon.meleeCooldown)
-                : (fistDamage, fistRange, fistCooldown);
+        /// <summary>(Dono) só o movimento do golpe, sem bater (martelo construindo).</summary>
+        public void AnimateSwing()
+        {
+            _swingAnim = 1f;
+            Swung?.Invoke(true);
+        }
+
+        /// <summary>Dano, alcance e tempo do golpe. Arma quebrada, ou qualquer outra coisa na mão, bate com a força do soco.</summary>
+        private (float damage, float range, float cooldown) StrikeOf(ItemInstance held)
+        {
+            if (held == null || !held.Definition.IsMeleeWeapon || DurabilityLogic.IsBroken(held))
+                return (fistDamage, fistRange, fistCooldown);
+            ItemDefinition weapon = held.Definition;
+            float damage = weapon.meleeDamage * DurabilityLogic.DamageMultiplier(DurabilityLogic.Condition(held));
+            return (Mathf.Max(fistDamage, damage), weapon.meleeRange, weapon.meleeCooldown);
+        }
 
         [ServerRpc]
         private void ServerSwing(float pitch, float yaw)
@@ -116,7 +138,7 @@ namespace ZombieSurvival.Combat
             if (_vitals != null && _vitals.IsDead)
                 return;
 
-            ItemDefinition weapon = _inventory != null ? _inventory.ServerHeldWeapon : null;
+            ItemInstance weapon = _inventory != null ? _inventory.ServerModel.HeldItem : null;
             (float damage, float range, float cooldown) = StrikeOf(weapon);
             // Pequena folga para atraso de rede.
             if (Time.time < _nextServerSwing - 0.1f)
@@ -126,7 +148,7 @@ namespace ZombieSurvival.Combat
             Vector3 eye = transform.position + Vector3.up * (_motor != null ? _motor.EyeHeight : 1.6f);
             Vector3 dir = Quaternion.Euler(Mathf.Clamp(pitch, -89f, 89f), yaw, 0f) * Vector3.forward;
 
-            bool hitSomething = false;
+            bool hitSomething = false, harvested = false;
             RaycastHit[] hits = Physics.SphereCastAll(eye, hitRadius, dir, range, ~0, QueryTriggerInteraction.Ignore);
             System.Array.Sort(hits, (a, b) => a.distance.CompareTo(b.distance));
             foreach (RaycastHit hit in hits)
@@ -137,14 +159,24 @@ namespace ZombieSurvival.Combat
                 IDamageable target = hit.collider.GetComponentInParent<IDamageable>();
                 if (target != null && target.IsAlive)
                 {
-                    target.ServerTakeDamage(damage, transform.position);
+                    target.ServerTakeDamage(damage, transform.position, this);
                     hitSomething = true;
+                }
+                else if (hit.collider.GetComponentInParent<IHarvestable>() is IHarvestable resource)
+                {
+                    // Encostado no objeto, a Unity não diz o ponto do acerto: usa um logo à frente.
+                    Vector3 point = hit.distance > 0f ? hit.point : eye + dir * 0.5f;
+                    harvested = resource.ServerHarvest(_inventory, point, hit.distance > 0f ? hit.normal : -dir);
                 }
                 break; // só o primeiro objeto (parede também bloqueia)
             }
 
             ObserversSwung(weapon != null);
-            NoiseSystem.Emit(transform.position, hitSomething ? hitNoiseRadius : swingNoiseRadius);
+            NoiseSystem.Emit(transform.position, harvested ? harvestNoiseRadius : hitSomething ? hitNoiseRadius : swingNoiseRadius);
+            if (!hitSomething && !harvested)
+                return;
+            if (weapon != null && weapon.Definition.IsMeleeWeapon)
+                _inventory.ServerWearHeld(_inventory.ServerModel.ToolWear);
             if (hitSomething && Owner.IsValid)
                 TargetHit(Owner);
         }
@@ -235,9 +267,9 @@ namespace ZombieSurvival.Combat
             _viewModel.localScale = model.scale;
 
             Quaternion edgeForward = Quaternion.Euler(0f, -90f, 0f) * model.uprightRotation;
-            if (weapon.IsMeleeWeapon)
+            if (!weapon.IsFirearm)
             {
-                // Arma branca: em pé, inclinada para a frente; o golpe desce.
+                // Arma branca ou martelo: em pé, inclinada para a frente; o golpe desce.
                 _viewModel.localPosition = new Vector3(0.3f, -0.34f, 0.52f + stab * 0.6f);
                 _viewModel.localRotation = Quaternion.Euler(28f + stab * 170f, -12f, 10f) * edgeForward;
             }

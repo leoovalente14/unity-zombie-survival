@@ -1,12 +1,15 @@
 using UnityEngine;
 using UnityEngine.UI;
+using ZombieSurvival.Building;
 using ZombieSurvival.Combat;
 using ZombieSurvival.Debugging;
 using ZombieSurvival.Firearms;
+using ZombieSurvival.Gathering;
 using ZombieSurvival.Interaction;
 using ZombieSurvival.Items;
 using ZombieSurvival.Persistence;
 using ZombieSurvival.Player;
+using ZombieSurvival.Progression;
 using ZombieSurvival.Vitals;
 
 namespace ZombieSurvival.UI
@@ -38,6 +41,8 @@ namespace ZombieSurvival.UI
         private PlayerFirearm _firearm;
         private float _lastHealth = -1f;
         private float _hitTimer;
+        private bool _weaponBad;
+        private int _weaponUid;
         private InventoryView _inventoryView;
 
         private void Awake()
@@ -61,6 +66,11 @@ namespace ZombieSurvival.UI
 
             PrototypeDebugCommands.Feedback += ShowToast;
             PlayerPersistence.Saved += OnSaved;
+            PlayerProgression.XpGained += OnXpGained;
+            PlayerProgression.LeveledUp += OnLeveledUp;
+            ResourceNode.Feedback += OnHarvest;
+            PlayerBuilding.Notice += OnHarvest;
+            BuildHud.Create(t);
         }
 
         private void Start()
@@ -104,9 +114,20 @@ namespace ZombieSurvival.UI
         {
             PrototypeDebugCommands.Feedback -= ShowToast;
             PlayerPersistence.Saved -= OnSaved;
+            PlayerProgression.XpGained -= OnXpGained;
+            PlayerProgression.LeveledUp -= OnLeveledUp;
+            ResourceNode.Feedback -= OnHarvest;
+            PlayerBuilding.Notice -= OnHarvest;
             BindInventory(null);
             BindWeapons(null);
         }
+
+        private static void OnXpGained(float amount) => NoticeHud.Show($"+{amount:0} XP", HudRules.White, 2f);
+
+        private static void OnLeveledUp(int level) =>
+            NoticeHud.Show($"Você chegou ao nível {level}! Use seus pontos na estrela do Tab", NoticeHud.Good, 6f);
+
+        private static void OnHarvest(string message, bool good) => NoticeHud.Show(message, good ? HudRules.White : NoticeHud.Bad, 2f);
 
         private void OnSaved() => ShowToast("Jogo salvo");
 
@@ -133,6 +154,7 @@ namespace ZombieSurvival.UI
             {
                 _firearm.HitConfirmed -= ShowHit;
                 _firearm.DryFired -= OnDryFired;
+                _firearm.Blocked -= ShowWeaponProblem;
             }
             _combat = player != null ? player.GetComponent<PlayerCombat>() : null;
             _firearm = player != null ? player.GetComponent<PlayerFirearm>() : null;
@@ -142,7 +164,25 @@ namespace ZombieSurvival.UI
             {
                 _firearm.HitConfirmed += ShowHit;
                 _firearm.DryFired += OnDryFired;
+                _firearm.Blocked += ShowWeaponProblem;
             }
+        }
+
+        /// <summary>A arma da mão travou ou quebrou agora? (Troca de arma não conta.)</summary>
+        private void WatchWeapon()
+        {
+            ItemInstance held = _inventory != null ? _inventory.Model?.HeldItem : null;
+            bool bad = held != null && (held.Jammed || DurabilityLogic.IsBroken(held));
+            if (bad && !_weaponBad && held.Uid == _weaponUid)
+                ShowWeaponProblem();
+            _weaponBad = bad;
+            _weaponUid = held != null ? held.Uid : 0;
+        }
+
+        private void ShowWeaponProblem()
+        {
+            bool broken = DurabilityLogic.IsBroken(_inventory.Model?.HeldItem);
+            NoticeHud.Show(broken ? "Sua arma quebrou: conserte com um kit de arma" : "A arma travou: R destrava", NoticeHud.Bad, 3f);
         }
 
         private void OnInventoryFailed(InventoryResult r)
@@ -184,6 +224,8 @@ namespace ZombieSurvival.UI
             string prompt = _interactor != null && !menu ? _interactor.CurrentPrompt : null;
             _prompt.Show("E", prompt);
 
+            WatchWeapon();
+
             // Marcador de acerto.
             _hitTimer -= Time.deltaTime;
             _hitMarker.enabled = _hitTimer > 0f;
@@ -203,7 +245,7 @@ namespace ZombieSurvival.UI
                 if (_lastHealth >= 0f && _vitals.Health < _lastHealth - 0.5f)
                     _damage = Mathf.Clamp(0.3f + (_lastHealth - _vitals.Health) * 0.02f, 0.3f, 0.75f);
                 _lastHealth = _vitals.Health;
-                low = 0.5f * Mathf.InverseLerp(LowHealth, 0f, _vitals.Health / _vitals.Settings.maxHealth);
+                low = 0.5f * Mathf.InverseLerp(LowHealth, 0f, _vitals.Health / _vitals.MaxHealth);
             }
             else
             {

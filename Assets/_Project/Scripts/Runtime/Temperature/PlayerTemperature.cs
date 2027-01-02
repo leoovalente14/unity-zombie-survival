@@ -48,6 +48,8 @@ namespace ZombieSurvival.Temperature
         private PlayerMotor _motor;
         private PlayerInventory _inventory;
         private float _pushTimer;
+        /// <summary>Segundos que a refeição quente ainda ajuda (servidor). Não vai para o save.</summary>
+        private float _mealSeconds;
 
         public TemperatureSettings Settings => settings;
         public float Body => _body.Value;
@@ -113,6 +115,7 @@ namespace ZombieSurvival.Temperature
             float scale = _vitals != null ? _vitals.TimeScale : 1f; // F4 acelera fome/sede e também a temperatura
             float delta = (float)TimeManager.TickDelta * scale;
 
+            _mealSeconds = Mathf.Max(0f, _mealSeconds - delta);
             TemperatureInputs inputs = GatherInputs();
             TemperatureLogic.Tick(ref _state, inputs, settings, delta);
 
@@ -148,6 +151,12 @@ namespace ZombieSurvival.Temperature
             Push(GatherInputs());
         }
 
+        public bool ServerMealActive => _mealSeconds > 0f;
+
+        /// <summary>Comeu algo quente: ajuda contra o frio por um tempo. Não soma com a anterior, vale a mais longa.</summary>
+        [Server]
+        public void ServerWarmMeal(float minutes) => _mealSeconds = Mathf.Max(_mealSeconds, minutes * 60f);
+
         /// <summary>Corpo normal e seco (ao renascer).</summary>
         [Server]
         public void ServerReset()
@@ -155,6 +164,7 @@ namespace ZombieSurvival.Temperature
             if (settings == null)
                 return;
             _state = TemperatureLogic.Normal(settings);
+            _mealSeconds = 0f;
             if (_vitals != null)
                 _vitals.ThirstMultiplier = 1f;
             _status.Value = (byte)TemperatureStatus.Normal;
@@ -179,10 +189,12 @@ namespace ZombieSurvival.Temperature
             {
                 Air = CurrentAir(),
                 Heat = HeatSource.TotalHeatAt(point),
-                Insulation = _inventory != null ? _inventory.ServerClothingWarmth : 0f,
+                Insulation = (_inventory != null ? _inventory.ServerClothingWarmth : 0f) + (_mealSeconds > 0f ? settings.mealWarmth : 0f),
                 Running = _motor != null && _motor.State.Running,
             };
             TemperatureZone.Sample(point, ref inputs);
+            if (Building.Building.IsSheltered(transform.position + Vector3.up * 0.5f))
+                inputs.Sheltered = true; // teto da base
             // Pé dentro da água também molha (lago raso).
             if (!inputs.InWater)
             {

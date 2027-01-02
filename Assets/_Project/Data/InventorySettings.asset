@@ -66,6 +66,8 @@ MonoBehaviour:
     count: 1
   - item: {fileID: 11400000, guid: c789ec3cbf42a9d419bc0dec713d4f1f, type: 2}
     count: 90
+  - item: {fileID: 11400000, guid: b3b98077dfea64a469bb45bc9026459d, type: 2}
+    count: 1
   debugCraftingKit:
   - item: {fileID: 11400000, guid: 5dc1cee8a35761f4cac495e1a6c67473, type: 2}
     count: 1
@@ -85,3 +87,67 @@ MonoBehaviour:
     count: 1
   - item: {fileID: 11400000, guid: 4489776bc7f52b34391d6a2343712ff4, type: 2}
     count: 2
+  debugGatherKit:
+  - item: {fileID: 11400000, guid: baa645d4ec94c64439d1e769b77097d3, type: 2}
+    count: 1
+  - item: {fileID: 11400000, guid: 7668a0c6ced1c0349bf63392d4083d84, type: 2}
+    count: 1
+  - item: {fileID: 11400000, guid: c4431896477568845bf789ef023c27d4, type: 2}
+    count: 1
+  debugBenchKit:
+  - item: {fileID: 11400000, guid: baa645d4ec94c64439d1e769b77097d3, type: 2}
+    count: 1
+  - item: {fileID: 11400000, guid: 31d9646af9717a04aa106b45eae694cf, type: 2}
+    count: 10
+  - item: {fileID: 11400000, guid: 3d64f5e9a560f72428ffab40a19aae5d, type: 2}
+    count: 6
+  - item: {fileID: 11400000, guid: b0eda9ca423696743b1407d0ce1d8f0f, type: 2}
+    count: 5
+  - item: {fileID: 11400000, guid: 4afb6febb9b7d7946b99004029a56467, type: 2}
+    count: 2
+  - item: {fileID: 11400000, guid: 2b43eb7c4dbd34944ac4d50c7e00d769, type: 2}
+    count: 1
+  - item: {fileID: 11400000, guid: d97c3f55e39ffcc4dbfd1941fd596223, type: 2}
+    count: 1
+  - item: {fileID: 11400000, guid: 5c827ed03ca9d8b4096aa2bd67d0c229, type: 2}
+    count: 1
+  - item: {fileID: 11400000, guid: 81ae456ab19ed2945840ee9c76c44765, type: 2}
+    count: 1
+  - item: {fileID: 11400000, guid: 45a0df98d895242419f51eef9afa870f, type: 2}
+    count: 1
+  debugBuildKit:
+  - item: {fileID: 11400000, guid: baa645d4ec94c64439d1e769b77097d3, type: 2}
+    count: 1
+  - item: {fileID: 11400000, guid: 0ce1ea37ac3b9ef4b956bcba74f3fc20, type: 2}
+    count: 1
+  - item: {fileID: 11400000, guid: 3d64f5e9a560f72428ffab40a19aae5d, type: 2}
+    count: 20
+  - item: {fileID: 11400000, guid: bea73eff630efcf44a231fddf0f110cb, type: 2}
+    count: 1
+  - item: {fileID: 11400000, guid: 515c281ed185cdb44a09f9578cf8c6be, type: 2}
+    count: 1
+  debugCookKit:
+  - item: {fileID: 11400000, guid: 5dc1cee8a35761f4cac495e1a6c67473, type: 2}
+    count: 1
+  - item: {fileID: 11400000, guid: e99acad8c277487409fa5b6266c02f93, type: 2}
+    count: 1
+  - item: {fileID: 11400000, guid: a8e6783f491ddd6468400d5bbeca1e68, type: 2}
+    count: 1
+  - item: {fileID: 11400000, guid: 079c6414a198fc34aaeb018fd483173a, type: 2}
+    count: 5
+  - item: {fileID: 11400000, guid: bc2b225cedc1d6b4cabbb0d0a6cb8bea, type: 2}
+    count: 1
+  - item: {fileID: 11400000, guid: fa8663c1717197e4594dca138e6da77e, type: 2}
+    count: 1
+  - item: {fileID: 11400000, guid: c1e5090dff5574242b3351b985c81793, type: 2}
+    count: 1
+  - item: {fileID: 11400000, guid: 3d64f5e9a560f72428ffab40a19aae5d, type: 2}
+    count: 2
+  - item: {fileID: 11400000, guid: ba6c0a20224c2b143b0119e0961c798b, type: 2}
+    count: 1
+  - item: {fileID: 11400000, guid: 159b11cc7b5f67a46baad4bee2c57ecc, type: 2}
+    count: 1
+  - item: {fileID: 11400000, guid: 7b9fe852fdffa024ba4a0e5680d55c19, type: 2}
+    count: 1
+  - item: {fileID: 11400000, guid: 2d92bdf625a4f5d4087a080d8d32a4a1, type: 2}
+    count: 1

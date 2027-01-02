@@ -187,7 +187,7 @@ namespace ZombieSurvival.Loot
                     break;
 
                 ItemDefinition def = item.Definition;
-                int added = _inventory.ServerAdd(def, available);
+                int added = _inventory.ServerAdd(def, available, item.Wear);
                 if (added < available)
                 {
                     full.Add(def); // não cabe mais deste; tenta os outros
@@ -204,7 +204,7 @@ namespace ZombieSurvival.Loot
         {
             if (!TryGetLootItem(lootUid, out ItemInstance item, out int available))
                 return;
-            int added = _inventory.ServerAddAt(item.Definition, available, target, x, y, rotated);
+            int added = _inventory.ServerAddAt(item.Definition, available, target, x, y, rotated, item.Wear);
             RemoveFromSource(lootUid, item.Definition, added);
         }
 
@@ -222,7 +222,7 @@ namespace ZombieSurvival.Loot
         {
             if (!TryGetLootItem(lootUid, out ItemInstance item, out int available))
                 return;
-            FinishTake(lootUid, item.Definition, available, _inventory.ServerAdd(item.Definition, available));
+            FinishTake(lootUid, item.Definition, available, _inventory.ServerAdd(item.Definition, available, item.Wear));
         }
 
         [ServerRpc]
@@ -230,7 +230,7 @@ namespace ZombieSurvival.Loot
         {
             if (!TryGetLootItem(lootUid, out ItemInstance item, out int available))
                 return;
-            RemoveFromSource(lootUid, item.Definition, _inventory.ServerAddAndHold(item.Definition));
+            RemoveFromSource(lootUid, item.Definition, _inventory.ServerAddAndHold(item.Definition, item.Wear));
         }
 
         private void FinishTake(int lootUid, ItemDefinition def, int available, int added)
@@ -259,8 +259,8 @@ namespace ZombieSurvival.Loot
             }
             if (_inventory.ServerTakeOut(inventoryUid, out ItemDefinition def, out int count) != InventoryResult.Ok)
                 return;
-            if (model.AddAt(def, count, x, y, rotated) == null)
-                _inventory.ServerGiveBack(def, count);
+            if (model.AddAt(def, count, x, y, rotated, item.Wear) == null)
+                _inventory.ServerGiveBack(def, count, item.Wear);
             _container.NotifyChanged();
         }
 
@@ -309,10 +309,11 @@ namespace ZombieSurvival.Loot
             }
             if (_inventory.ServerTakeOut(inventoryUid, out ItemDefinition def, out int count) != InventoryResult.Ok)
                 return;
-            int added = _container.ServerModel.AddAuto(def, count, hidden: false);
+            float wear = item != null ? item.Wear : 0f;
+            int added = _container.ServerModel.AddAuto(def, count, hidden: false, wear);
             if (added < count)
             {
-                _inventory.ServerGiveBack(def, count - added);
+                _inventory.ServerGiveBack(def, count - added, wear);
                 Fail(InventoryResult.SemEspaco);
             }
             _container.NotifyChanged();
@@ -523,7 +524,7 @@ namespace ZombieSurvival.Loot
                         ItemDefinition def = Database.Get(stacks[i].ItemId);
                         if (def == null || stacks[i].Count <= 0 || !_ground.Grid.TryFindSpace(def, out int x, out int y, out bool rot))
                             continue;
-                        ItemInstance inst = _ground.AddAt(def, Mathf.Min(stacks[i].Count, def.maxStack), x, y, rot);
+                        ItemInstance inst = _ground.AddAt(def, Mathf.Min(stacks[i].Count, def.maxStack), x, y, rot, stacks[i].Wear);
                         if (inst != null)
                             _groundRefs[inst.Uid] = new GroundRef { Item = wi, StackIndex = i, ItemId = def.id };
                     }

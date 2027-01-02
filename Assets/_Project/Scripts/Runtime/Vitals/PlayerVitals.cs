@@ -4,6 +4,7 @@ using FishNet.Object.Synchronizing;
 using FishNet.Utility.Template;
 using UnityEngine;
 using ZombieSurvival.Player;
+using ZombieSurvival.Progression;
 
 namespace ZombieSurvival.Vitals
 {
@@ -40,9 +41,12 @@ namespace ZombieSurvival.Vitals
         /// <summary>Estado oficial (só é usado no servidor).</summary>
         private VitalsState _state;
         private PlayerMotor _motor;
+        private PlayerProgression _progression;
 
         public VitalsSettings Settings => settings;
         public float Health => _health.Value;
+        /// <summary>Vida máxima agora, contando a Vitalidade.</summary>
+        public float MaxHealth => settings.maxHealth + (_progression != null ? _progression.HealthBonus : 0f);
         public float Hunger => _hunger.Value;
         public float Thirst => _thirst.Value;
         public bool IsDead => _health.Value <= 0f;
@@ -52,6 +56,7 @@ namespace ZombieSurvival.Vitals
         private void Awake()
         {
             _motor = GetComponent<PlayerMotor>();
+            _progression = GetComponent<PlayerProgression>();
             _health.OnChange += OnHealthChanged;
             SetTickCallbacks(TickCallback.Tick);
         }
@@ -131,7 +136,14 @@ namespace ZombieSurvival.Vitals
         [Server]
         public void RestoreAll()
         {
-            _state = VitalsLogic.Full(settings);
+            _state = VitalsLogic.Full(settings, _state.MaxHealthBonus);
+            PushState();
+        }
+
+        [Server]
+        public void ServerSetMaxHealthBonus(float bonus)
+        {
+            VitalsLogic.SetMaxHealthBonus(ref _state, settings, bonus);
             PushState();
         }
 

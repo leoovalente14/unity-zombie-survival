@@ -6,6 +6,7 @@ using ZombieSurvival.Diseases;
 using ZombieSurvival.Items;
 using ZombieSurvival.Noise;
 using ZombieSurvival.Persistence;
+using ZombieSurvival.Progression;
 using ZombieSurvival.World;
 using ZombieSurvival.Zombies;
 
@@ -19,6 +20,8 @@ namespace ZombieSurvival.Debugging
     /// J kit de doenças e remédios | Y mordida de teste, +25% de infecção (Sistema 11)
     /// U kit de bandagens | L ferimento de teste, +30% de sangramento (Sistema 12)
     /// G rifle e 90 balas (Sistema 13) | P materiais de fabricação (Sistema 14)
+    /// M +100 de XP (Sistema 15) | 7 gasta 30% da arma na mão (Sistema 16) | 8 machado e picareta (Sistema 17)
+    /// 9 plantas e materiais para as bancadas (Sistema 18) | 0 martelo e materiais para construir (Sistema 19)
     /// Desligue em InventorySettings.allowDebugCommands.
     /// </summary>
     public sealed class PrototypeDebugCommands : NetworkBehaviour
@@ -43,11 +46,19 @@ namespace ZombieSurvival.Debugging
             TestWound,
             GiveGunKit,
             GiveCraftingKit,
+            GiveXp,
+            WearWeapon,
+            GiveGatherKit,
+            GiveBenchKit,
+            GiveBuildKit,
+            GiveCookKit,
         }
 
         [SerializeField] private float testBiteInfection = 25f;
         [SerializeField] private float testWoundBleeding = 30f;
 
+        [SerializeField] private float testXp = 100f;
+        [SerializeField] private float testWear = 0.3f;
         [SerializeField] private float loudNoiseRadius = 35f;
 
         /// <summary>(Dono) mensagem curta para a HUD ("Jogo salvo", "Save apagado"...).</summary>
@@ -91,6 +102,12 @@ namespace ZombieSurvival.Debugging
                 if (kb.lKey.wasPressedThisFrame) ServerCommand(Command.TestWound);
                 if (kb.gKey.wasPressedThisFrame) ServerCommand(Command.GiveGunKit);
                 if (kb.pKey.wasPressedThisFrame) ServerCommand(Command.GiveCraftingKit);
+                if (kb.mKey.wasPressedThisFrame) ServerCommand(Command.GiveXp);
+                if (kb.digit7Key.wasPressedThisFrame) ServerCommand(Command.WearWeapon);
+                if (kb.digit8Key.wasPressedThisFrame) ServerCommand(Command.GiveGatherKit);
+                if (kb.digit9Key.wasPressedThisFrame) ServerCommand(Command.GiveBenchKit);
+                if (kb.digit0Key.wasPressedThisFrame) ServerCommand(Command.GiveBuildKit);
+                if (kb.qKey.wasPressedThisFrame) ServerCommand(Command.GiveCookKit);
             }
         }
 
@@ -119,7 +136,7 @@ namespace ZombieSurvival.Debugging
                     break;
                 case Command.GiveHeavy:
                     if (s.debugHeavyItem != null)
-                        Give(s.debugHeavyItem, 1);
+                        Give(s.debugHeavyItem, 3);
                     break;
                 case Command.GiveClothes:
                     foreach (ItemDefinition c in s.debugClothes)
@@ -151,7 +168,15 @@ namespace ZombieSurvival.Debugging
                     break;
                 case Command.GiveGunKit:
                 case Command.GiveCraftingKit:
-                    foreach (InventorySettings.DebugKitEntry e in command == Command.GiveGunKit ? s.debugGunKit : s.debugCraftingKit)
+                case Command.GiveGatherKit:
+                case Command.GiveBenchKit:
+                case Command.GiveBuildKit:
+                case Command.GiveCookKit:
+                    foreach (InventorySettings.DebugKitEntry e in command == Command.GiveGunKit ? s.debugGunKit
+                        : command == Command.GiveCraftingKit ? s.debugCraftingKit
+                        : command == Command.GiveGatherKit ? s.debugGatherKit
+                        : command == Command.GiveBenchKit ? s.debugBenchKit
+                        : command == Command.GiveBuildKit ? s.debugBuildKit : s.debugCookKit)
                     {
                         // A arma e a mochila só vêm uma vez; depois, só munição e materiais.
                         if (e.item != null && !((e.item.IsWeapon || e.item.IsBackpack) && _inventory.ServerModel.CountOf(e.item) > 0))
@@ -164,6 +189,17 @@ namespace ZombieSurvival.Debugging
                         TargetFeedback(Owner, "Este jogador não sangra");
                     else
                         bleeding.ServerHit(1f, testWoundBleeding);
+                    break;
+                case Command.GiveXp:
+                    if (TryGetComponent(out PlayerProgression progression))
+                        progression.ServerReward(testXp);
+                    break;
+                case Command.WearWeapon:
+                    ItemInstance held = _inventory.ServerModel.HeldItem;
+                    if (held == null || !held.Definition.HasDurability)
+                        TargetFeedback(Owner, "Segure uma arma para gastar");
+                    else
+                        _inventory.ServerWearHeld(held.Definition.durability * testWear);
                     break;
                 case Command.ClearInventory:
                     _inventory.ServerClear();
@@ -181,6 +217,7 @@ namespace ZombieSurvival.Debugging
                     if (p != null)
                         SaveSystem.Delete(p.Slot);
                     SaveSystem.Delete(DayNightCycle.WorldSlot);
+                    SaveSystem.Delete(Building.BaseWorld.Slot);
                     TargetFeedback(Owner, "Save apagado (pare e aperte Play para começar do zero)");
                     break;
                 case Command.SpawnZombie:

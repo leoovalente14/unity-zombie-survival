@@ -29,6 +29,7 @@ MonoBehaviour:
   attackCooldown: 0.9
   bleedingChance: 0.4
   bleedingAmount: 20
+  xpReward: 15
   loseTargetSeconds: 4
   searchSeconds: 5
   wanderRadius: 8

@@ -1,0 +1,67 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7be247de79a84d10a8e5fa88c1d1c1af, type: 3}
+  m_Name: BuildingSettings
+  m_EditorClassIdentifier: ZombieSurvival.Runtime::ZombieSurvival.Building.BuildingSettings
+  costs:
+  - wood: 4
+    stone: 4
+    metal: 2
+  - wood: 3
+    stone: 3
+    metal: 2
+  - wood: 3
+    stone: 3
+    metal: 2
+  - wood: 3
+    stone: 3
+    metal: 2
+  - wood: 3
+    stone: 3
+    metal: 2
+  - wood: 4
+    stone: 4
+    metal: 2
+  - wood: 2
+    stone: 2
+    metal: 1
+  refund: 0.5
+  reach: 7
+  territoryRadius: 20
+  xpPerPiece: 1
+  wood: {fileID: 11400000, guid: 3d64f5e9a560f72428ffab40a19aae5d, type: 2}
+  stone: {fileID: 11400000, guid: 232bfb56851ab6e46b16b073ba3c8b87, type: 2}
+  metal: {fileID: 11400000, guid: 31d9646af9717a04aa106b45eae694cf, type: 2}
+  models:
+  - {fileID: 919132149155446097, guid: 081a05680b36e3743850d6ce4c97e862, type: 3}
+  - {fileID: 919132149155446097, guid: 0f34b1a8c588d83449758e1f8de707a2, type: 3}
+  - {fileID: 919132149155446097, guid: 3659807a189303942a9c978fc0c6edb7, type: 3}
+  - {fileID: 919132149155446097, guid: d9c9005ab2a2d18479edad436809f74d, type: 3}
+  - {fileID: 919132149155446097, guid: 3c2e5fbd961e0794d93bb13e901772f6, type: 3}
+  - {fileID: 919132149155446097, guid: 61fb17fb46984fa48a6b9a9306a08dec, type: 3}
+  - {fileID: 919132149155446097, guid: 0c32b26680f07294693244f09059eb3c, type: 3}
+  - {fileID: 919132149155446097, guid: 2e70a94a30434854a93cca7cd1b633a7, type: 3}
+  - {fileID: 919132149155446097, guid: b0ab8fd9be449a44fa65fc3657169b77, type: 3}
+  - {fileID: 919132149155446097, guid: 6e88d7a72cc600c449322c770bbcd0a5, type: 3}
+  - {fileID: 919132149155446097, guid: d4fdce8854774a24184cfc5b5965cdd9, type: 3}
+  - {fileID: 919132149155446097, guid: cbc1262866cff534382d17455b1bb91e, type: 3}
+  - {fileID: 919132149155446097, guid: ff7672e71191c40448bfc19fb1d2a119, type: 3}
+  - {fileID: 919132149155446097, guid: 6eeb7a9247453354b8b7324a4f7bc366, type: 3}
+  - {fileID: 919132149155446097, guid: ebe21119d3ab2eb43b58fa7e89469b9d, type: 3}
+  - {fileID: 919132149155446097, guid: 9cd89f3bf76e1534190fb7bd21cc341a, type: 3}
+  - {fileID: 919132149155446097, guid: 8e49f733d612b0e46882cc312bad9ea8, type: 3}
+  - {fileID: 919132149155446097, guid: 656db9c42ee1a984c9957173e5cf89d4, type: 3}
+  - {fileID: 919132149155446097, guid: c9bd9df2feabe6449be5bab3b47b27be, type: 3}
+  - {fileID: 919132149155446097, guid: 40ced77411f49bd499b6c13515388cfc, type: 3}
+  - {fileID: 919132149155446097, guid: b8f89dbcfa09b064eaa6aa35f4643dc1, type: 3}
+  material: {fileID: 2100000, guid: 57e9025b5f2140f488e72c182ac9c068, type: 2}
+  buildingPrefab: {fileID: 4942187867772115885, guid: 6a2a805b96a4efc4da87dcddfc73ad6f, type: 3}

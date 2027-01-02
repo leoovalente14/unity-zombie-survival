@@ -36,6 +36,14 @@ namespace ZombieSurvival.Crafting
         public List<ItemDefinition> tools = new List<ItemDefinition>();
         [Min(0.1f)] public float seconds = 3f;
 
+        [Header("Onde e como (Sistema 18)")]
+        [Tooltip("Bancada que precisa estar perto. Nenhuma = feita na mão.")]
+        public BenchKind bench;
+        [Tooltip("Só aparece disponível depois de aprender com uma planta achada no loot.")]
+        public bool needsBlueprint;
+        [Tooltip("Receita de conserto: deixa como nova a arma que está na mão. O resultado acima é só ilustrativo.")]
+        public bool repairsHeld;
+
         [Header("Limpeza")]
         [Tooltip("Receita de limpar: lava uma pilha inteira deste item com 1 unidade de qualquer item de limpeza. Os ingredientes acima são ignorados.")]
         public ItemDefinition washes;

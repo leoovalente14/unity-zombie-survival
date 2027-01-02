@@ -1,0 +1,30 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 384c5d32e02f361439a69f4389dea45c, type: 3}
+  m_Name: cama
+  m_EditorClassIdentifier: ZombieSurvival.Runtime::ZombieSurvival.Crafting.RecipeDefinition
+  id: cama
+  displayName: 
+  iconItem: {fileID: 0}
+  output: {fileID: 11400000, guid: 515c281ed185cdb44a09f9578cf8c6be, type: 2}
+  outputCount: 1
+  ingredients:
+  - item: {fileID: 11400000, guid: 3d64f5e9a560f72428ffab40a19aae5d, type: 2}
+    count: 6
+  - item: {fileID: 11400000, guid: b0eda9ca423696743b1407d0ce1d8f0f, type: 2}
+    count: 5
+  tools: []
+  seconds: 10
+  bench: 1
+  needsBlueprint: 0
+  repairsHeld: 0
+  washes: {fileID: 0}

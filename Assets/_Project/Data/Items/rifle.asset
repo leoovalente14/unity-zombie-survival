@@ -67,6 +67,8 @@ MonoBehaviour:
     muzzle: {x: 0.61, y: 0.062, z: 0}
     hipPosition: {x: 0.2, y: -0.2, z: 0.42}
     aimPosition: {x: 0, y: -0.128, z: 0.32}
+  durability: 600
+  repairsWeapon: 0
   backpackWidth: 0
   backpackHeight: 0
   clothingSlot: 0

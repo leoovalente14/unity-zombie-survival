@@ -13,6 +13,12 @@ namespace ZombieSurvival.Crafting
         FaltaMaterial,
         FaltaFerramenta,
         Morto,
+        /// <summary>Longe da bancada que a receita pede.</summary>
+        FaltaBancada,
+        /// <summary>Receita que ainda não foi aprendida com uma planta.</summary>
+        FaltaPlanta,
+        /// <summary>Conserto sem arma gasta na mão.</summary>
+        NadaParaConsertar,
     }
 
     /// <summary>Filtros da lista de receitas. A ordem é a dos botões.</summary>
@@ -23,6 +29,8 @@ namespace ZombieSurvival.Crafting
         Armas,
         Roupas,
         Materiais,
+        Base,
+        Comida,
     }
 
     /// <summary>Uma linha do "precisa de": quanto a receita pede e quanto o jogador tem.</summary>
@@ -53,6 +61,9 @@ namespace ZombieSurvival.Crafting
         {
             ItemDefinition o = recipe.output;
             if (o == null) return RecipeGroup.Materiais;
+            if (recipe.repairsHeld) return RecipeGroup.Armas;
+            if (o.places != null || o.buildsBase) return RecipeGroup.Base;
+            if (o.food > 0f || o.water > 0f) return RecipeGroup.Comida;
             if (o.IsConsumable) return RecipeGroup.Saude;
             if (o.IsWeapon) return RecipeGroup.Armas;
             return o.IsClothing || o.IsBackpack ? RecipeGroup.Roupas : RecipeGroup.Materiais;
@@ -100,17 +111,25 @@ namespace ZombieSurvival.Crafting
         /// <summary>Quantas vezes seguidas os materiais dão (0 = falta algo). Não olha espaço nem peso.</summary>
         public static int MaxCrafts(InventoryModel model, RecipeDefinition recipe, ItemDatabase database)
         {
-            int max = recipe.washes != null ? 1 : MaxBatch;
+            int max = recipe.washes != null || recipe.repairsHeld ? 1 : MaxBatch;
             foreach (CraftRequirement r in GetRequirements(model, recipe, database))
                 max = Mathf.Min(max, r.IsTool ? (r.Met ? max : 0) : r.Have / r.Need);
             return max;
         }
 
         /// <summary>Dá para fabricar agora? Não muda nada.</summary>
-        public static CraftResult Check(InventoryModel model, RecipeDefinition recipe, ItemDatabase database)
+        /// <param name="context">Bancadas por perto e plantas aprendidas (vazio = só receitas de mão).</param>
+        public static CraftResult Check(InventoryModel model, RecipeDefinition recipe, ItemDatabase database, CraftContext context = default)
         {
             if (model == null || database == null || recipe == null || recipe.output == null || (recipe.washes == null && recipe.ingredients.Count == 0))
                 return CraftResult.ReceitaInvalida;
+
+            if (!context.Knows(recipe))
+                return CraftResult.FaltaPlanta;
+            if (!context.Benches.Has(recipe.bench))
+                return CraftResult.FaltaBancada;
+            if (recipe.repairsHeld && !CanRepairHeld(model))
+                return CraftResult.NadaParaConsertar;
 
             CraftResult missing = CraftResult.Ok;
             foreach (CraftRequirement r in GetRequirements(model, recipe, database))
@@ -126,10 +145,10 @@ namespace ZombieSurvival.Crafting
 
         /// <summary>Gasta os materiais e guarda o resultado. Se faltar algo, o inventário fica como estava.</summary>
         /// <param name="overflow">Unidades do resultado que não couberam (espaço ou peso): vão para o chão.</param>
-        public static CraftResult TryCraft(InventoryModel model, RecipeDefinition recipe, float maxWeight, ItemDatabase database, out int overflow)
+        public static CraftResult TryCraft(InventoryModel model, RecipeDefinition recipe, float maxWeight, ItemDatabase database, out int overflow, CraftContext context = default)
         {
             overflow = 0;
-            CraftResult result = Check(model, recipe, database);
+            CraftResult result = Check(model, recipe, database, context);
             if (result != CraftResult.Ok)
                 return result;
 
@@ -138,9 +157,18 @@ namespace ZombieSurvival.Crafting
 
             foreach (RecipeDefinition.Ingredient i in recipe.ingredients)
                 model.TryTakeStored(i.item, i.count);
+            if (recipe.repairsHeld)
+            {
+                model.HeldItem.Wear = 0f;
+                model.HeldItem.Jammed = false;
+                return CraftResult.Ok;
+            }
             overflow = recipe.outputCount - model.TryAdd(recipe.output, recipe.outputCount, maxWeight);
             return CraftResult.Ok;
         }
+
+        private static bool CanRepairHeld(InventoryModel model) =>
+            model.HeldItem != null && model.HeldItem.Definition.HasDurability && (model.HeldItem.Wear > 0f || model.HeldItem.Jammed);
 
         public static string Describe(CraftResult result)
         {
@@ -149,6 +177,9 @@ namespace ZombieSurvival.Crafting
                 case CraftResult.Ok: return "Pronto para fabricar";
                 case CraftResult.FaltaMaterial: return "Falta material";
                 case CraftResult.FaltaFerramenta: return "Falta a ferramenta";
+                case CraftResult.FaltaBancada: return "Chegue perto da bancada";
+                case CraftResult.FaltaPlanta: return "Ache e leia a planta para aprender";
+                case CraftResult.NadaParaConsertar: return "Segure uma arma gasta";
                 case CraftResult.Morto: return "Você está morto";
                 default: return "Receita inválida";
             }

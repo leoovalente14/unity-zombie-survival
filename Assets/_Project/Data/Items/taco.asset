@@ -30,10 +30,47 @@ MonoBehaviour:
   curePoison: 0
   poisonChance: 0
   poison: 0
+  bandage: 0
+  closesWound: 0
+  washedItem: {fileID: 0}
+  washesItems: 0
   meleeDamage: 25
   meleeRange: 2
   meleeCooldown: 0.6
+  ammo: {fileID: 0}
+  firearm:
+    magazineSize: 0
+    roundsPerMinute: 700
+    reloadSeconds: 2.4
+    fireModes: 0100y
+    damage: 34
+    headshotMultiplier: 3
+    fullDamageRange: 40
+    minDamageRange: 120
+    minDamageFraction: 0.6
+    maxRange: 250
+    hipSpread: 1.4
+    aimSpread: 0.05
+    movingSpread: 1.2
+    airborneSpread: 4
+    spreadPerShot: 0.22
+    maxSpreadFromShots: 1.8
+    spreadRecovery: 6
+    recoilUp: 0.6
+    recoilSide: 0.35
+    aimRecoilMultiplier: 0.7
+    recoilRecovery: 9
+    aimFov: 32
+    scoped: 1
+    aimSeconds: 0.18
+    noiseRadius: 60
+    muzzle: {x: 0.61, y: 0.062, z: 0}
+    hipPosition: {x: 0.2, y: -0.2, z: 0.42}
+    aimPosition: {x: 0, y: -0.128, z: 0.32}
+  durability: 150
+  repairsWeapon: 0
   backpackWidth: 0
   backpackHeight: 0
   clothingSlot: 0
   warmth: 0
+  extraHotbarSlots: 0

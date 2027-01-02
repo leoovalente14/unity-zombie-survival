@@ -61,6 +61,9 @@ namespace ZombieSurvival.UI
         private int _count = 1;
         private int _max;
         private bool _dirty;
+        private Text _title;
+        private BenchKind _bench;
+        private int _nearBenches;
 
         /// <summary>A receita mostrada no detalhe (o inventário destaca os itens que ela usa).</summary>
         public RecipeDefinition Selected => _selected;
@@ -74,7 +77,8 @@ namespace ZombieSurvival.UI
             CraftingView view = rt.gameObject.AddComponent<CraftingView>();
             InventoryView.BuildGlass(blur, rt, "Painel_Receitas", new Vector2(0f, Top), new Vector2(ListW, InventoryView.PanelH));
             InventoryView.BuildGlass(blur, rt, "Painel_Detalhe", new Vector2(InventoryView.LootX, Top), new Vector2(InventoryView.LootW, InventoryView.PanelH));
-            Label(rt, "RECEITAS", Pad, Top + 22f, ListW, 25, TextAnchor.UpperLeft, Color.white).fontStyle = FontStyle.Bold;
+            view._title = Label(rt, string.Empty, Pad, Top + 22f, ListW, 25, TextAnchor.UpperLeft, Color.white);
+            view._title.fontStyle = FontStyle.Bold;
             view._listRoot = UiFactory.Rect("Receitas", rt, Vector2.zero, size);
             view._detailRoot = UiFactory.Rect("Detalhe", rt, Vector2.zero, size);
             return view;
@@ -109,7 +113,7 @@ namespace ZombieSurvival.UI
 
         private void OnCrafted(RecipeDefinition r, bool dropped)
         {
-            string what = r.washes != null ? "bandagens limpas" : r.outputCount > 1 ? $"{r.output.displayName} x{r.outputCount}" : r.output.displayName;
+            string what = r.repairsHeld ? "arma como nova" : r.washes != null ? "bandagens limpas" : r.outputCount > 1 ? $"{r.output.displayName} x{r.outputCount}" : r.output.displayName;
             ShowMessage(dropped ? $"Pronto: {what}. Não coube tudo: caiu no chão" : $"Pronto: {what}", dropped ? InventoryView.Accent : Green);
         }
 
@@ -128,6 +132,7 @@ namespace ZombieSurvival.UI
         {
             gameObject.SetActive(visible);
             _messageUntil = 0f;
+            _bench = BenchKind.Nenhuma;
             if (!visible)
             {
                 if (_crafting != null && _crafting.Current != null)
@@ -145,6 +150,15 @@ namespace ZombieSurvival.UI
             _messageUntil = 0f;
             SetSelected(recipe);
             _dirty = true;
+        }
+
+        /// <summary>Mostra só as receitas desta bancada, até clicar num filtro.</summary>
+        internal void ShowBench(BenchKind kind)
+        {
+            SetFilter(RecipeGroup.Todas, false);
+            _bench = kind;
+            _selected = null;
+            Redraw();
         }
 
         private void SetSelected(RecipeDefinition recipe)
@@ -173,6 +187,12 @@ namespace ZombieSurvival.UI
                 _messageUntil = 0f;
                 _dirty = true;
             }
+            int near = Workbench.Near(_crafting.transform.position).Bits;
+            if (near != _nearBenches) // andou para perto ou para longe de uma bancada
+            {
+                _nearBenches = near;
+                _dirty = true;
+            }
             HandleMouse();
             if (_dirty)
                 Redraw();
@@ -181,7 +201,7 @@ namespace ZombieSurvival.UI
 
         // ------------------------------------------------------------------ Mouse
 
-        private static Rect GroupArea(int i) => new Rect(Pad + i * 70f, Top + 69f, 62f, 52f);
+        private static Rect GroupArea(int i) => new Rect(Pad + i * 61f, Top + 69f, 55f, 52f);
 
         private void HandleMouse()
         {
@@ -215,7 +235,7 @@ namespace ZombieSurvival.UI
             if (busy)
                 return; // enquanto fabrica, só dá para cancelar
 
-            for (int i = 0; i <= (int)RecipeGroup.Materiais; i++)
+            for (int i = 0; i <= (int)RecipeGroup.Comida; i++)
             {
                 if (GroupArea(i).Contains(p))
                     SetFilter((RecipeGroup)i, _onlyReady);
@@ -238,6 +258,7 @@ namespace ZombieSurvival.UI
         {
             _group = group;
             _onlyReady = onlyReady;
+            _bench = BenchKind.Nenhuma;
             _firstRow = 0;
             _dirty = true;
         }
@@ -257,12 +278,14 @@ namespace ZombieSurvival.UI
             List<Row> all = _crafting.Book.Recipes.Where(r => r != null).Select(r => new Row { Recipe = r, Result = Check(r) })
                 .OrderBy(r => r.Result == CraftResult.Ok ? 0 : 1).ToList();
             _rows.Clear();
-            _rows.AddRange(all.Where(r => (_group == RecipeGroup.Todas || CraftingLogic.GroupOf(r.Recipe) == _group) && (!_onlyReady || r.Result == CraftResult.Ok)));
+            _rows.AddRange(all.Where(r => (_group == RecipeGroup.Todas || CraftingLogic.GroupOf(r.Recipe) == _group) && (!_onlyReady || r.Result == CraftResult.Ok)
+                && (_bench == BenchKind.Nenhuma || r.Recipe.bench == _bench)));
+            _title.text = _bench == BenchKind.Nenhuma ? "RECEITAS" : Workbench.NameOf(_bench).ToUpperInvariant();
 
             if (_crafting.Current != null)
                 SetSelected(_crafting.Current);
-            else if (_selected == null && all.Count > 0)
-                SetSelected(all[0].Recipe);
+            else if (_selected == null && _rows.Count > 0)
+                SetSelected(_rows[0].Recipe);
 
             DrawFilters();
             _firstRow = Mathf.Clamp(_firstRow, 0, Mathf.Max(0, _rows.Count - VisibleRows));
@@ -274,14 +297,14 @@ namespace ZombieSurvival.UI
                 DrawDetail(_selected);
         }
 
-        private CraftResult Check(RecipeDefinition r) => CraftingLogic.Check(_inventory.Model, r, _inventory.Database);
+        private CraftResult Check(RecipeDefinition r) => CraftingLogic.Check(_inventory.Model, r, _inventory.Database, _crafting.Context);
 
         private void DrawFilters()
         {
-            for (int i = 0; i <= (int)RecipeGroup.Materiais; i++)
+            for (int i = 0; i <= (int)RecipeGroup.Comida; i++)
             {
                 RecipeGroup group = (RecipeGroup)i;
-                bool active = group == _group;
+                bool active = group == _group && _bench == BenchKind.Nenhuma;
                 Rect a = GroupArea(i);
                 UiShapes.Fill("Filtro_" + group, _listRoot, a.position, a.size, active ? InventoryView.Accent : InventoryView.SlotColor, 6);
                 UiShapes.Outline("Contorno", _listRoot, a.position, a.size, active ? InventoryView.Accent : InventoryView.LineColor, 6);
@@ -294,7 +317,7 @@ namespace ZombieSurvival.UI
                 // O desenho é o do primeiro resultado do grupo: filtro novo não precisa de arte.
                 RecipeDefinition sample = _crafting.Book.Recipes.FirstOrDefault(r => r != null && CraftingLogic.GroupOf(r) == group);
                 if (sample != null)
-                    Icon(_listRoot, sample.output, a.position + new Vector2(11f, 6f), 40f);
+                    Icon(_listRoot, sample.output, a.position + new Vector2(7.5f, 6f), 40f);
             }
 
             Vector2 box = ReadyArea.position + new Vector2(0f, 3f);
@@ -315,8 +338,20 @@ namespace ZombieSurvival.UI
             Label(_listRoot, row.Recipe.Title, Pad + 62f, y + 12f, 240f, 18, TextAnchor.MiddleLeft, ready ? Color.white : Faded);
             if (!ready)
             {
-                string why = row.Result == CraftResult.FaltaFerramenta ? "falta ferramenta" : "falta material";
+                string why = ShortReason(row.Result);
                 Label(_listRoot, why, pos.x + size.x - 132f, y + 14f, 120f, 14, TextAnchor.MiddleRight, Faded);
+            }
+        }
+
+        private static string ShortReason(CraftResult result)
+        {
+            switch (result)
+            {
+                case CraftResult.FaltaFerramenta: return "falta ferramenta";
+                case CraftResult.FaltaBancada: return "na bancada";
+                case CraftResult.FaltaPlanta: return "falta a planta";
+                case CraftResult.NadaParaConsertar: return "sem arma gasta";
+                default: return "falta material";
             }
         }
 
@@ -327,13 +362,30 @@ namespace ZombieSurvival.UI
             UiShapes.Outline("Contorno", _detailRoot, new Vector2(x, y), Vector2.one * 150f, InventoryView.LineColor, 6);
             Icon(_detailRoot, recipe.output, new Vector2(x + 11f, y + 11f), 128f);
             Label(_detailRoot, recipe.Title, x + 170f, y + 2f, w - 170f, 25, TextAnchor.UpperLeft, Color.white).fontStyle = FontStyle.Bold;
-            string gives = recipe.washes != null ? "Limpa a pilha inteira" : $"Resultado: {recipe.output.displayName} x{recipe.outputCount}";
-            Label(_detailRoot, $"{gives}     |     {recipe.seconds:0.#} s", x + 170f, y + 42f, w - 170f, 17, TextAnchor.UpperLeft, InventoryView.SoftText);
-            Label(_detailRoot, recipe.output.description, x + 170f, y + 72f, w - 170f, 16, TextAnchor.UpperLeft, InventoryView.SoftText);
+            string gives = recipe.repairsHeld ? "Deixa como nova a arma da mão" : recipe.washes != null ? "Limpa a pilha inteira" : $"Resultado: {recipe.output.displayName} x{recipe.outputCount}";
+            Label(_detailRoot, $"{gives}     |     {_crafting.SecondsFor(recipe):0.#} s", x + 170f, y + 42f, w - 170f, 17, TextAnchor.UpperLeft, InventoryView.SoftText);
+            if (!recipe.repairsHeld)
+                Label(_detailRoot, recipe.output.description, x + 170f, y + 72f, w - 170f, 16, TextAnchor.UpperLeft, InventoryView.SoftText);
 
             List<CraftRequirement> needs = CraftingLogic.GetRequirements(_inventory.Model, recipe, _inventory.Database);
             y = DrawNeeds("Materiais", needs.Where(n => !n.IsTool), Top + 198f);
-            DrawNeeds("Ferramenta (não é gasta)", needs.Where(n => n.IsTool), y + 14f);
+            y = DrawNeeds("Ferramenta (não é gasta)", needs.Where(n => n.IsTool), y + 14f);
+            List<CraftRequirement> where = new List<CraftRequirement>();
+            CraftContext context = _crafting.Context;
+            if (recipe.bench != BenchKind.Nenhuma)
+                where.Add(new CraftRequirement
+                {
+                    Name = Workbench.NameOf(recipe.bench),
+                    Item = _inventory.Database.Items.FirstOrDefault(i => i != null && i.places != null && i.places.TryGetComponent(out Workbench b) && b.Kind == recipe.bench),
+                    Have = context.Benches.Has(recipe.bench) ? 1 : 0, Need = 1, IsTool = true,
+                });
+            if (recipe.needsBlueprint)
+                where.Add(new CraftRequirement
+                {
+                    Name = "Planta aprendida", Item = _inventory.Database.Items.FirstOrDefault(i => i != null && i.teaches == recipe),
+                    Have = context.Knows(recipe) ? 1 : 0, Need = 1, IsTool = true,
+                });
+            DrawNeeds("Também precisa", where, y + 14f);
 
             bool busy = _crafting.Current != null;
             CraftResult check = Check(recipe);
@@ -392,7 +444,7 @@ namespace ZombieSurvival.UI
             float progress = _crafting.Progress;
             _progressFill.sizeDelta = new Vector2(DetailW * progress, 18f);
             _progressFill.gameObject.SetActive(progress > 0.02f); // mais estreita que os cantos ficaria deformada
-            _progressText.text = _crafting.Current != null ? $"{(1f - progress) * _crafting.Current.seconds:0.0} s" : string.Empty;
+            _progressText.text = _crafting.Current != null ? $"{(1f - progress) * _crafting.SecondsFor(_crafting.Current):0.0} s" : string.Empty;
         }
 
         private void DrawButton(Rect area, string text, bool enabled, Color color, Color textColor)
@@ -407,6 +459,8 @@ namespace ZombieSurvival.UI
         {
             Image img = UiFactory.Image("Icone", parent, pos, Vector2.one * size, Color.white);
             img.preserveAspect = true;
+            img.rectTransform.pivot = new Vector2(0.5f, 0.5f); // o Unity alinha pelo pivô: no meio, ícone comprido fica centralizado
+            img.rectTransform.anchoredPosition = new Vector2(pos.x + size * 0.5f, -pos.y - size * 0.5f);
             img.sprite = item != null ? item.icon : null;
             img.enabled = img.sprite != null;
             return img;

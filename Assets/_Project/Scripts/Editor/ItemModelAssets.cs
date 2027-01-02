@@ -24,6 +24,7 @@ namespace ZombieSurvival.EditorTools
         private static readonly HashSet<string> LyingItems = new HashSet<string>
         {
             "taco", "machado", "faca", "rifle", "jaqueta", "casaco_inverno", "calca_jeans", "calca_termica",
+            "martelo", "lanca", "taco_pregos", "picareta", "machado_pedra", "picareta_pedra", "luvas_la", "luvas_trabalho",
         };
 
         internal static Material PrepareMaterial()
@@ -143,7 +144,8 @@ namespace ZombieSurvival.EditorTools
                 else if (part.name.StartsWith("Tampa"))
                     doors.Add(new ContainerDoors.Door { pivot = part.transform, openAngles = new Vector3(center.z > 0f ? -75f : 75f, 0f, 0f) });
             }
-            root.AddComponent<ContainerDoors>().SetDoors(doors);
+            if (doors.Count > 0)
+                root.AddComponent<ContainerDoors>().SetDoors(doors);
             return true;
         }
     }
@@ -153,7 +155,8 @@ namespace ZombieSurvival.EditorTools
     {
         private void OnPreprocessModel()
         {
-            if (!assetPath.StartsWith(ItemModelAssets.ItemsFolder + "/") && !assetPath.StartsWith(ItemModelAssets.FurnitureFolder + "/"))
+            if (!assetPath.StartsWith(ItemModelAssets.ItemsFolder + "/") && !assetPath.StartsWith(ItemModelAssets.FurnitureFolder + "/")
+                && !assetPath.StartsWith(ResourceAssets.NatureFolder + "/") && !assetPath.StartsWith(BuildingAssets.ModelsFolder + "/"))
                 return;
 
             ModelImporter importer = (ModelImporter)assetImporter;

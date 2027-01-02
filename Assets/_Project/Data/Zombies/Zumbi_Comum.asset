@@ -27,6 +27,7 @@ MonoBehaviour:
   attackRange: 1.6
   attackDamage: 12
   attackCooldown: 1.2
+  xpReward: 10
   loseTargetSeconds: 4
   searchSeconds: 5
   wanderRadius: 8

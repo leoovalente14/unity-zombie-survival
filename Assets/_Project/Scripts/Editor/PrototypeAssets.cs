@@ -7,6 +7,7 @@ using UnityEngine;
 using UnityEngine.AI;
 using ZombieSurvival.Bleeding;
 using ZombieSurvival.Crafting;
+using ZombieSurvival.Gathering;
 using ZombieSurvival.Interaction;
 using ZombieSurvival.Items;
 using ZombieSurvival.Loot;
@@ -40,6 +41,7 @@ namespace ZombieSurvival.EditorTools
             public LootContainer ArmarioPrefab;
             public LootContainer ArmarioRemediosPrefab;
             public LootContainer CaixaPrefab;
+            public ResourceNode[] Resources;
             public LootTable LootCidade;
             public LootTable LootHospital;
             public LootTable LootMilitar;
@@ -140,6 +142,63 @@ namespace ZombieSurvival.EditorTools
                 items["bandagem_suja"].description = DirtyBandageDescription;
                 EditorUtility.SetDirty(items["bandagem_suja"]);
             }
+            // Durabilidade (Sistema 16): golpes que acertam, ou tiros, até quebrar.
+            Item("kit_arma", "Kit de arma", "KIT ARMA", ItemCategory.Ferramenta, 2, 1, 0.8f, 1, new Color(0.45f, 0.42f, 0.3f),
+                "Óleo, escova e chaves. Conserta metade do estado de uma arma.", d => d.repairsWeapon = 0.5f);
+            SetUpDurability(items["taco"], 150);
+            SetUpDurability(items["machado"], 200);
+            SetUpDurability(items["faca"], 150);
+            SetUpDurability(items["rifle"], 600);
+            // Coleta (Sistema 17).
+            Item("picareta", "Picareta", "PICARETA", ItemCategory.Arma, 2, 3, 3.0f, 1, new Color(0.55f, 0.45f, 0.35f), "Quebra pedra e desmonta carcaças.",
+                d => { d.meleeDamage = 35f; d.meleeRange = 2.2f; d.meleeCooldown = 1.1f; d.durability = 200; d.harvestStone = 2; d.harvestMetal = 1; });
+            Item("machado_pedra", "Machado de pedra", "MACH. PEDRA", ItemCategory.Arma, 1, 3, 1.8f, 1, new Color(0.5f, 0.45f, 0.38f), "Improvisado. Corta devagar e gasta logo.",
+                d => { d.meleeDamage = 22f; d.meleeRange = 2.0f; d.meleeCooldown = 1.0f; d.durability = 70; d.harvestWood = 1; });
+            Item("picareta_pedra", "Picareta de pedra", "PIC. PEDRA", ItemCategory.Arma, 2, 3, 2.0f, 1, new Color(0.5f, 0.45f, 0.38f), "Improvisada. Quebra devagar e gasta logo.",
+                d => { d.meleeDamage = 20f; d.meleeRange = 2.0f; d.meleeCooldown = 1.1f; d.durability = 70; d.harvestStone = 1; d.harvestMetal = 1; });
+            SetUpGathering(items);
+
+            // Construção (Sistema 19): o martelo e os objetos que se colocam no chão.
+            Item("martelo", "Martelo de construção", "MARTELO", ItemCategory.Arma, 1, 2, 0.8f, 1, new Color(0.6f, 0.5f, 0.4f), "Na mão, liga o modo de construir.",
+                d => d.buildsBase = true);
+            void Furniture(string id, string name, string shortName, float kg, string description) =>
+                Item(id, name, shortName, ItemCategory.Diversos, 2, 2, kg, 1, new Color(0.5f, 0.4f, 0.28f), description);
+            Furniture("bancada_carpintaria", "Bancada de carpintaria", "CARPINTARIA", 8f, "Para objetos da base e de madeira.");
+            Furniture("bancada_metal", "Bancada de metal", "B. METAL", 8f, "Para machado, picareta e outros de metal.");
+            Furniture("bancada_armas", "Bancada de armas", "B. ARMAS", 8f, "Conserta e fabrica armas e munição.");
+            Furniture("bau", "Baú", "BAÚ", 5f, "Guarda 8x6 de itens na base.");
+            Furniture("armario_base", "Armário da base", "A. BASE", 5f, "Protege 20 m em volta: zumbis não nascem e outros não constroem.");
+            Furniture("cama", "Cama", "CAMA", 5f, "Marque com E para renascer nela.");
+            Furniture("fogueira", "Fogueira", "FOGUEIRA", 4f, "Esquenta quem está perto.");
+
+            // Bancadas e plantas (Sistema 18).
+            Item("lanca", "Lança de madeira", "LANÇA", ItemCategory.Arma, 1, 4, 1.5f, 1, new Color(0.6f, 0.45f, 0.28f), "Feita na mão. Alcança longe, mas gasta logo.",
+                d => { d.meleeDamage = 28f; d.meleeRange = 3.0f; d.meleeCooldown = 0.9f; d.durability = 60; });
+            Item("taco_pregos", "Taco com pregos", "T. PREGOS", ItemCategory.Arma, 1, 3, 1.5f, 1, new Color(0.7f, 0.5f, 0.35f), "Taco reforçado na bancada.",
+                d => { d.meleeDamage = 38f; d.meleeRange = 2.0f; d.meleeCooldown = 0.65f; d.durability = 180; });
+            // Cozinha, luvas e calçados (Sistema 20).
+            Item("batata", "Batata", "BATATA", ItemCategory.Comida, 1, 1, 0.25f, 5, new Color(0.62f, 0.48f, 0.28f), "Crua pode fazer mal. Asse na fogueira.",
+                d => { d.food = 8f; d.poisonChance = 0.3f; d.poison = 20f; });
+            Item("batata_assada", "Batata assada", "B. ASSADA", ItemCategory.Comida, 1, 1, 0.25f, 5, new Color(0.7f, 0.5f, 0.25f), "Simples e quente.",
+                d => { d.food = 25f; d.warmMinutes = 3f; });
+            Item("feijao_quente", "Feijão quente", "F. QUENTE", ItemCategory.Comida, 1, 1, 0.4f, 1, new Color(0.7f, 0.35f, 0.18f), "Bem melhor do que frio na lata.",
+                d => { d.food = 45f; d.warmMinutes = 5f; });
+            Item("sopa", "Sopa de batata", "SOPA", ItemCategory.Comida, 1, 1, 0.6f, 1, new Color(0.75f, 0.55f, 0.3f), "Mata a fome e a sede.",
+                d => { d.food = 55f; d.water = 25f; d.warmMinutes = 8f; });
+            Item("panela", "Panela", "PANELA", ItemCategory.Ferramenta, 2, 1, 1.0f, 1, new Color(0.4f, 0.43f, 0.46f), "Para ferver água e fazer sopa na fogueira. Não se gasta.");
+            Clothing("luvas_la", "Luvas de lã", "LUVAS LÃ", ClothingSlot.Maos, 3f, 1, 1, 0.1f, new Color(0.7f, 0.25f, 0.25f), "Esquentam as mãos.");
+            Item("luvas_trabalho", "Luvas de trabalho", "LUVAS", ItemCategory.Roupa, 1, 1, 0.2f, 1, new Color(0.65f, 0.5f, 0.3f), "Couro grosso. Poupam a ferramenta.",
+                d => { d.clothingSlot = ClothingSlot.Maos; d.warmth = 1f; d.toolWear = 0.7f; });
+            Item("tenis", "Tênis", "TÊNIS", ItemCategory.Roupa, 2, 1, 0.6f, 1, new Color(0.3f, 0.45f, 0.65f), "Leves e silenciosos.",
+                d => { d.clothingSlot = ClothingSlot.Pes; d.warmth = 1f; d.stepNoise = 0.7f; });
+            Clothing("botas", "Botas", "BOTAS", ClothingSlot.Pes, 4f, 2, 2, 1.5f, new Color(0.4f, 0.28f, 0.18f), "Quentes, de couro.");
+
+            void Blueprint(string id, string what) =>
+                Item("planta_" + id, "Planta: " + what, "PLANTA", ItemCategory.Diversos, 1, 1, 0.05f, 1, new Color(0.25f, 0.42f, 0.62f), "Use para aprender a receita.");
+            Blueprint("municao", "munição 5.56");
+            Blueprint("rifle", "rifle");
+            Blueprint("mochila", "mochila de trilha");
+            Blueprint("kit_medico", "kit médico");
             r.Recipes = PrepareRecipes(items);
             r.BleedingSettings = GetOrCreateAsset<BleedingSettings>(DataFolder + "/BleedingSettings.asset");
             r.Database = GetOrCreateAsset<ItemDatabase>(DataFolder + "/ItemDatabase.asset");
@@ -153,6 +212,15 @@ namespace ZombieSurvival.EditorTools
             ItemIcons.LinkAll();
             r.Database.SetItems(all);
             EditorUtility.SetDirty(r.Database);
+
+            // Cada planta aponta para a receita que ensina.
+            foreach ((string plan, string recipe) in new[] { ("planta_municao", "municao_556"), ("planta_rifle", "rifle"), ("planta_mochila", "mochila_media"), ("planta_kit_medico", "kit_medico") })
+            {
+                if (items[plan].teaches != null)
+                    continue;
+                items[plan].teaches = r.Recipes.Get(recipe);
+                EditorUtility.SetDirty(items[plan]);
+            }
 
             // ---------------------------------------------------------- Inventário
             bool newSettings = AssetDatabase.LoadAssetAtPath<InventorySettings>(DataFolder + "/InventorySettings.asset") == null;
@@ -196,6 +264,47 @@ namespace ZombieSurvival.EditorTools
                 EditorUtility.SetDirty(r.InventorySettings);
             }
 
+            if (!r.InventorySettings.debugGunKit.Exists(k => k.item == items["kit_arma"]))
+            {
+                r.InventorySettings.debugGunKit.Add(Kit(items["kit_arma"], 1));
+                EditorUtility.SetDirty(r.InventorySettings);
+            }
+
+            if (r.InventorySettings.debugGatherKit == null || r.InventorySettings.debugGatherKit.Count == 0)
+            {
+                r.InventorySettings.debugGatherKit = new List<InventorySettings.DebugKitEntry>
+                    { Kit(items["mochila_militar"], 1), Kit(items["machado"], 1), Kit(items["picareta"], 1) };
+                EditorUtility.SetDirty(r.InventorySettings);
+            }
+
+            if (r.InventorySettings.debugCookKit == null || r.InventorySettings.debugCookKit.Count == 0)
+            {
+                r.InventorySettings.debugCookKit = new List<InventorySettings.DebugKitEntry>
+                {
+                    Kit(items["mochila_media"], 1), Kit(items["fogueira"], 1), Kit(items["panela"], 1), Kit(items["batata"], 5), Kit(items["lata_feijao"], 1),
+                    Kit(items["garrafa_agua"], 1), Kit(items["agua_suja"], 1), Kit(items["madeira"], 2), Kit(items["tenis"], 1), Kit(items["botas"], 1),
+                    Kit(items["luvas_la"], 1), Kit(items["luvas_trabalho"], 1),
+                };
+                EditorUtility.SetDirty(r.InventorySettings);
+            }
+
+            if (r.InventorySettings.debugBuildKit == null || r.InventorySettings.debugBuildKit.Count == 0)
+            {
+                r.InventorySettings.debugBuildKit = new List<InventorySettings.DebugKitEntry>
+                    { Kit(items["mochila_militar"], 1), Kit(items["martelo"], 1), Kit(items["madeira"], 20), Kit(items["bau"], 1), Kit(items["cama"], 1) };
+                EditorUtility.SetDirty(r.InventorySettings);
+            }
+
+            if (r.InventorySettings.debugBenchKit == null || r.InventorySettings.debugBenchKit.Count == 0)
+            {
+                r.InventorySettings.debugBenchKit = new List<InventorySettings.DebugKitEntry>
+                {
+                    Kit(items["mochila_militar"], 1), Kit(items["sucata_metal"], 10), Kit(items["madeira"], 6), Kit(items["tecido"], 5), Kit(items["carvao_ativado"], 2),
+                    Kit(items["taco"], 1), Kit(items["planta_municao"], 1), Kit(items["planta_rifle"], 1), Kit(items["planta_mochila"], 1), Kit(items["planta_kit_medico"], 1),
+                };
+                EditorUtility.SetDirty(r.InventorySettings);
+            }
+
             if (r.InventorySettings.debugCraftingKit == null || r.InventorySettings.debugCraftingKit.Count == 0)
             {
                 r.InventorySettings.debugCraftingKit = new List<InventorySettings.DebugKitEntry>
@@ -221,11 +330,14 @@ namespace ZombieSurvival.EditorTools
                 Entry(items["carvao_ativado"], 0.8f, 1, 2), Entry(items["antibiotico"], 0.5f, 1, 1));
             AddMissing(r.LootCidade, Entry(items["bandagem_suja"], 2f, 1, 2));
             AddMissing(r.LootCidade, Entry(items["tecido"], 3f, 1, 3), Entry(items["produto_limpeza"], 1.5f, 1, 1), Entry(items["alcool"], 1f, 1, 1));
+            AddMissing(r.LootCidade, Entry(items["batata"], 4f, 1, 3), Entry(items["panela"], 1f, 1, 1), Entry(items["tenis"], 1.2f, 1, 1),
+                Entry(items["luvas_la"], 1f, 1, 1), Entry(items["luvas_trabalho"], 0.8f, 1, 1), Entry(items["botas"], 0.6f, 1, 1));
             r.LootRoupas = GetOrCreateLoot("Loot_Roupas", new[]
             {
                 Entry(items["gorro"], 2, 1, 1), Entry(items["jaqueta"], 2, 1, 1), Entry(items["casaco_inverno"], 1, 1, 1),
                 Entry(items["calca_jeans"], 2, 1, 1), Entry(items["calca_termica"], 1, 1, 1),
             });
+            AddMissing(r.LootRoupas, Entry(items["luvas_la"], 1f, 1, 1), Entry(items["tenis"], 1f, 1, 1), Entry(items["botas"], 1f, 1, 1));
             r.LootHospital = GetOrCreateLoot("Loot_Hospital", new[]
             {
                 Entry(items["bandagem"], 6, 2, 5), Entry(items["kit_medico"], 4, 1, 1), Entry(items["garrafa_agua"], 3, 1, 1),
@@ -239,7 +351,14 @@ namespace ZombieSurvival.EditorTools
                 Entry(items["mochila_militar"], 1.5f, 1, 1), Entry(items["kit_medico"], 2, 1, 1), Entry(items["lata_feijao"], 2, 1, 1),
             });
 
-            AddMissing(r.LootMilitar, Entry(items["antibiotico"], 1.5f, 1, 2));
+            AddMissing(r.LootMilitar, Entry(items["antibiotico"], 1.5f, 1, 2), Entry(items["kit_arma"], 2f, 1, 1), Entry(items["botas"], 1.5f, 1, 1), Entry(items["luvas_trabalho"], 1.5f, 1, 1));
+            AddMissing(r.LootCidade, Entry(items["kit_arma"], 0.8f, 1, 1));
+            AddMissing(r.LootCidade, Entry(items["machado"], 0.8f, 1, 1), Entry(items["picareta"], 0.8f, 1, 1));
+            AddMissing(r.LootMilitar, Entry(items["picareta"], 1.5f, 1, 1));
+            AddMissing(r.LootCidade, Entry(items["planta_mochila"], 0.5f, 1, 1));
+            AddMissing(r.LootHospital, Entry(items["planta_kit_medico"], 0.8f, 1, 1));
+            AddMissing(r.LootMilitar, Entry(items["planta_municao"], 1f, 1, 1), Entry(items["planta_rifle"], 0.6f, 1, 1));
+            GetOrCreateLoot("Loot_Floresta", new[] { Entry(items["madeira"], 1, 1, 2), Entry(items["pedra"], 1, 1, 2) });
             GetOrCreateLoot("Loot_Doencas", new[]
             {
                 Entry(items["comida_estragada"], 2, 1, 1), Entry(items["agua_suja"], 2, 1, 1),
@@ -267,6 +386,7 @@ namespace ZombieSurvival.EditorTools
                 z.infectionAmount = 15f;
                 z.bleedingChance = 0.4f;
                 z.bleedingAmount = 20f;
+                z.xpReward = 15f;
             });
             ZombieDefinition chefe = GetOrCreateZombie("Zumbi_Chefe", z =>
             {
@@ -285,6 +405,7 @@ namespace ZombieSurvival.EditorTools
                 z.infectionAmount = 35f;
                 z.bleedingChance = 0.8f;
                 z.bleedingAmount = 60f;
+                z.xpReward = 100f;
             });
 
             // ---------------------------------------------------------- Prefabs
@@ -308,6 +429,9 @@ namespace ZombieSurvival.EditorTools
             r.ZumbiCorredor = CreateZombiePrefab("Zumbi_Corredor", corredor, zombieMat, eyeMat, hasModel, model);
             r.ZumbiChefe = CreateZombiePrefab("Zumbi_Chefe", chefe, zombieMat, eyeMat, hasModel, model);
 
+            List<NetworkObject> buildingPrefabs = BuildingAssets.Create(items);
+            r.Resources = ResourceAssets.CreatePrefabs(items);
+
             r.NetworkPrefabs = new List<NetworkObject>
             {
                 r.WorldItemPrefab.GetComponent<NetworkObject>(),
@@ -318,6 +442,9 @@ namespace ZombieSurvival.EditorTools
                 r.ZumbiCorredor.GetComponent<NetworkObject>(),
                 r.ZumbiChefe.GetComponent<NetworkObject>(),
             };
+            r.NetworkPrefabs.AddRange(buildingPrefabs);
+            foreach (ResourceNode node in r.Resources)
+                r.NetworkPrefabs.Add(node.GetComponent<NetworkObject>());
 
             AssetDatabase.SaveAssets();
             return r;
@@ -410,6 +537,56 @@ namespace ZombieSurvival.EditorTools
             Recipe("taco", "taco", 1, 8f, "faca", ("madeira", 2));
             Recipe("gorro", "gorro", 1, 6f, "faca", ("tecido", 3));
             Recipe("mochila_pequena", "mochila_pequena", 1, 10f, "faca", ("tecido", 6));
+            Recipe("kit_arma", "kit_arma", 1, 8f, "faca", ("sucata_metal", 1), ("tecido", 2));
+            Recipe("machado_pedra", "machado_pedra", 1, 6f, null, ("madeira", 1), ("pedra", 2), ("tecido", 1));
+            Recipe("picareta_pedra", "picareta_pedra", 1, 6f, null, ("madeira", 1), ("pedra", 2), ("tecido", 1));
+            Recipe("lanca", "lanca", 1, 6f, "faca", ("madeira", 2));
+
+            // Bancadas (Sistema 18). "plan" = só depois de aprender com a planta.
+            RecipeDefinition At(BenchKind bench, RecipeDefinition r, bool plan = false)
+            {
+                if (r.bench == bench && r.needsBlueprint == plan)
+                    return r;
+                r.bench = bench;
+                r.needsBlueprint = plan;
+                EditorUtility.SetDirty(r);
+                return r;
+            }
+            Recipe("martelo", "martelo", 1, 5f, null, ("madeira", 1), ("pedra", 1), ("tecido", 1));
+            Recipe("fogueira", "fogueira", 1, 6f, null, ("madeira", 3), ("pedra", 5));
+            // Fogueira (Sistema 20).
+            At(BenchKind.Cozinha, Recipe("batata_assada", "batata_assada", 1, 4f, null, ("batata", 1)));
+            At(BenchKind.Cozinha, Recipe("feijao_quente", "feijao_quente", 1, 4f, null, ("lata_feijao", 1)));
+            At(BenchKind.Cozinha, Recipe("sopa", "sopa", 1, 8f, "panela", ("batata", 2), ("garrafa_agua", 1)));
+            RecipeDefinition boil = At(BenchKind.Cozinha, Recipe("ferver_agua", "garrafa_agua", 1, 6f, "panela", ("agua_suja", 1)));
+            if (string.IsNullOrEmpty(boil.displayName))
+            {
+                boil.displayName = "Ferver água suja";
+                EditorUtility.SetDirty(boil);
+            }
+            At(BenchKind.Cozinha, Recipe("carvao_ativado", "carvao_ativado", 1, 10f, null, ("madeira", 2)));
+            At(BenchKind.Metalurgia, Recipe("panela", "panela", 1, 8f, null, ("sucata_metal", 2)));
+            Recipe("luvas_la", "luvas_la", 1, 6f, "faca", ("tecido", 2));
+            Recipe("bancada_carpintaria", "bancada_carpintaria", 1, 12f, "martelo", ("madeira", 10), ("pedra", 2));
+            At(BenchKind.Carpintaria, Recipe("bau", "bau", 1, 10f, null, ("madeira", 8), ("sucata_metal", 1)));
+            At(BenchKind.Carpintaria, Recipe("cama", "cama", 1, 10f, null, ("madeira", 6), ("tecido", 5)));
+            At(BenchKind.Carpintaria, Recipe("armario_base", "armario_base", 1, 12f, null, ("madeira", 10), ("sucata_metal", 2)));
+            At(BenchKind.Carpintaria, Recipe("bancada_metal", "bancada_metal", 1, 15f, null, ("madeira", 6), ("pedra", 6), ("sucata_metal", 6)));
+            At(BenchKind.Metalurgia, Recipe("bancada_armas", "bancada_armas", 1, 15f, null, ("madeira", 6), ("sucata_metal", 8)));
+            At(BenchKind.Carpintaria, Recipe("taco_pregos", "taco_pregos", 1, 8f, null, ("taco", 1), ("sucata_metal", 1)));
+            At(BenchKind.Carpintaria, Recipe("mochila_media", "mochila_media", 1, 15f, "faca", ("tecido", 10), ("madeira", 2)), plan: true);
+            At(BenchKind.Metalurgia, Recipe("machado", "machado", 1, 12f, null, ("sucata_metal", 2), ("madeira", 1), ("tecido", 1)));
+            At(BenchKind.Metalurgia, Recipe("picareta", "picareta", 1, 12f, null, ("sucata_metal", 3), ("madeira", 1)));
+            RecipeDefinition repair = At(BenchKind.Armas, Recipe("consertar_arma", "kit_arma", 1, 6f, null, ("sucata_metal", 1), ("tecido", 1)));
+            if (!repair.repairsHeld)
+            {
+                repair.repairsHeld = true;
+                repair.displayName = "Consertar arma da mão";
+                EditorUtility.SetDirty(repair);
+            }
+            At(BenchKind.Armas, Recipe("municao_556", "municao_556", 15, 8f, null, ("sucata_metal", 1), ("carvao_ativado", 1)), plan: true);
+            At(BenchKind.Armas, Recipe("rifle", "rifle", 1, 30f, null, ("sucata_metal", 8), ("madeira", 2)), plan: true);
+            At(BenchKind.Nenhuma, Recipe("kit_medico", "kit_medico", 1, 8f, null, ("bandagem", 3), ("alcool", 1), ("antibiotico", 1)), plan: true);
             Tear("gorro", "Rasgar gorro", 1);
             Tear("jaqueta", "Rasgar jaqueta", 4);
             Tear("casaco_inverno", "Rasgar casaco de inverno", 5);
@@ -440,6 +617,33 @@ namespace ZombieSurvival.EditorTools
             ammo.description = AmmoDescription;
             EditorUtility.SetDirty(rifle);
             EditorUtility.SetDirty(ammo);
+        }
+
+        /// <summary>Liga a durabilidade também nas armas que já existiam. Só mexe se nunca foi configurada.</summary>
+        private static void SetUpDurability(ItemDefinition weapon, int uses)
+        {
+            if (weapon.durability > 0)
+                return;
+            weapon.durability = uses;
+            EditorUtility.SetDirty(weapon);
+        }
+
+        /// <summary>Sistema 17: o machado passa a cortar árvore, e a sucata fica leve o bastante para carregar e construir.</summary>
+        private static void SetUpGathering(Dictionary<string, ItemDefinition> items)
+        {
+            ItemDefinition axe = items["machado"], scrap = items["sucata_metal"];
+            if (axe.harvestWood == 0)
+            {
+                axe.harvestWood = 2;
+                EditorUtility.SetDirty(axe);
+            }
+            if (Mathf.Approximately(scrap.weight, 6f))
+            {
+                scrap.weight = 2f;
+                scrap.maxStack = 10;
+                scrap.description = "Para fabricar e construir. Vem de carcaças de carro.";
+                EditorUtility.SetDirty(scrap);
+            }
         }
 
         private static LootTable GetOrCreateLoot(string name, LootTable.Entry[] entries)

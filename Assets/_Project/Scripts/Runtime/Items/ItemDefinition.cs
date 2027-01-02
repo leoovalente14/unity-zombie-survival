@@ -1,5 +1,8 @@
+using FishNet.Object;
 using UnityEngine;
+using ZombieSurvival.Crafting;
 using ZombieSurvival.Firearms;
+using ZombieSurvival.Gathering;
 
 namespace ZombieSurvival.Items
 {
@@ -75,6 +78,9 @@ namespace ZombieSurvival.Items
         [Min(0f)] public float water;
         [Min(0f)] public float heal;
 
+        [Tooltip("Minutos que esta refeição quente ajuda contra o frio (Sistema 20). 0 = não é refeição quente. O quanto esquenta fica em TemperatureSettings.")]
+        [Min(0f)] public float warmMinutes;
+
         [Header("Doenças (Sistema 11)")]
         [Tooltip("Quanto de infecção (%) este remédio tira (antibiótico). Também segura a infecção por alguns minutos.")]
         [Min(0f)] public float cureInfection;
@@ -107,6 +113,27 @@ namespace ZombieSurvival.Items
         public ItemDefinition ammo;
         public FirearmStats firearm = new FirearmStats();
 
+        [Header("Durabilidade (Sistema 16)")]
+        [Tooltip("Golpes que acertam (ou tiros) até quebrar. 0 = não gasta.")]
+        [Min(0)] public int durability;
+        [Tooltip("Quanto do estado de uma arma este kit devolve (0,5 = metade). É gasto no uso. 0 = não conserta.")]
+        [Range(0f, 1f)] public float repairsWeapon;
+
+        [Header("Coleta (Sistema 17): unidades por golpe, 0 = não serve")]
+        [Min(0)] public int harvestWood;
+        [Min(0)] public int harvestStone;
+        [Min(0)] public int harvestMetal;
+
+        [Header("Planta (Sistema 18)")]
+        [Tooltip("Receita que este item ensina ao ser usado. É gasto. Vazio = não é planta.")]
+        public RecipeDefinition teaches;
+
+        [Header("Base (Sistema 19)")]
+        [Tooltip("Objeto que este item vira ao ser colocado no chão (baú, bancada...). Vazio = não se coloca.")]
+        public NetworkObject places;
+        [Tooltip("Martelo: na mão, liga o modo de construir.")]
+        public bool buildsBase;
+
         [Header("Mochila (0 = não é mochila)")]
         [Min(0)] public int backpackWidth;
         [Min(0)] public int backpackHeight;
@@ -116,6 +143,11 @@ namespace ZombieSurvival.Items
         public ClothingSlot clothingSlot;
         [Tooltip("Quanto a roupa esquenta, em °C de sensação térmica no frio (Sistema 10).")]
         [Min(0f)] public float warmth;
+
+        [Tooltip("Multiplica o gasto de arma corpo a corpo e ferramenta enquanto vestida (luva de trabalho). 1 = normal.")]
+        [Range(0.1f, 1f)] public float toolWear = 1f;
+        [Tooltip("Multiplica o alcance do barulho dos passos enquanto vestida (tênis). 1 = normal.")]
+        [Range(0.1f, 1f)] public float stepNoise = 1f;
 
         [Header("Hotbar")]
         [Tooltip("Espaços a mais na hotbar enquanto a roupa ou a mochila está vestida (cinto, colete...).")]
@@ -127,10 +159,14 @@ namespace ZombieSurvival.Items
         public bool IsBackpack => backpackWidth > 0 && backpackHeight > 0;
         public bool IsMeleeWeapon => meleeDamage > 0f;
         public bool IsFirearm => ammo != null && firearm != null && firearm.magazineSize > 0;
+        public int HarvestPower(ResourceKind kind) =>
+            kind == ResourceKind.Madeira ? harvestWood : kind == ResourceKind.Pedra ? harvestStone : harvestMetal;
+        public bool HasDurability => durability > 0;
+        public bool IsRepairKit => repairsWeapon > 0f;
         /// <summary>Pode ir para a mão: armas brancas e de fogo.</summary>
         public bool IsWeapon => IsMeleeWeapon || category == ItemCategory.Arma;
         /// <summary>Pode ir na hotbar: tudo que se usa ou se segura.</summary>
-        public bool FitsHotbar => IsWeapon || IsConsumable;
+        public bool FitsHotbar => IsWeapon || IsConsumable || places != null;
         public bool IsStackable => maxStack > 1;
         public string Label => string.IsNullOrEmpty(shortName) ? displayName : shortName;
     }

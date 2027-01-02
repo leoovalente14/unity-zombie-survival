@@ -24,7 +24,8 @@ namespace ZombieSurvival.Tests
             {
                 Assert.IsTrue(Catalog.TryGet(item.id, out ItemModelCatalog.Entry e), "sem modelo: " + item.id);
                 float largest = Mathf.Max(e.size.x, e.size.y, e.size.z);
-                Assert.That(largest, Is.InRange(0.08f, 1.1f), "tamanho em metros de " + item.id);
+                float limit = item.id == "lanca" ? 1.5f : 1.1f; // a lança é comprida de propósito
+                Assert.That(largest, Is.InRange(0.08f, limit), "tamanho em metros de " + item.id);
             }
             Assert.IsTrue(Catalog.TryGetBag(out _), "sem modelo da sacola");
         }

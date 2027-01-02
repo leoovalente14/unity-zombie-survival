@@ -13,6 +13,8 @@ namespace ZombieSurvival.Vitals
         public bool Exhausted;
         /// <summary>Segundos que faltam para começar a recuperar.</summary>
         public float RegenDelay;
+        /// <summary>Stamina máxima a mais, vinda do Fôlego (Sistema 15).</summary>
+        public float MaxBonus;
     }
 
     /// <summary>
@@ -21,10 +23,12 @@ namespace ZombieSurvival.Vitals
     /// </summary>
     public static class StaminaLogic
     {
-        public static StaminaState Full(StaminaSettings settings)
+        public static StaminaState Full(StaminaSettings settings, float maxBonus = 0f)
         {
-            return new StaminaState { Current = settings != null ? settings.maxStamina : 0f };
+            return new StaminaState { Current = settings != null ? settings.maxStamina + maxBonus : 0f, MaxBonus = maxBonus };
         }
+
+        public static float Max(in StaminaState state, StaminaSettings settings) => settings.maxStamina + state.MaxBonus;
 
         public static bool CanRun(in StaminaState state, StaminaSettings settings)
         {
@@ -65,7 +69,7 @@ namespace ZombieSurvival.Vitals
             }
             else
             {
-                state.Current = Mathf.Min(settings.maxStamina, state.Current + settings.regenPerSecond * deltaTime);
+                state.Current = Mathf.Min(Max(state, settings), state.Current + settings.regenPerSecond * deltaTime);
             }
 
             if (state.Exhausted && state.Current >= Mathf.Min(settings.recoverFromExhaustionAt, settings.maxStamina))
@@ -75,7 +79,7 @@ namespace ZombieSurvival.Vitals
         /// <summary>De 0 a 1, para barras de HUD.</summary>
         public static float Normalized(in StaminaState state, StaminaSettings settings)
         {
-            return settings == null || settings.maxStamina <= 0f ? 1f : Mathf.Clamp01(state.Current / settings.maxStamina);
+            return settings == null || settings.maxStamina <= 0f ? 1f : Mathf.Clamp01(state.Current / Max(state, settings));
         }
     }
 }

@@ -61,7 +61,7 @@ namespace ZombieSurvival.Loot
         // ------------------------------------------------------------------ Encher
 
         /// <summary>Coloca itens no primeiro espaço livre. Devolve quantas unidades entraram.</summary>
-        public int AddAuto(ItemDefinition def, int count, bool hidden)
+        public int AddAuto(ItemDefinition def, int count, bool hidden, float wear = 0f)
         {
             if (def == null || count <= 0)
                 return 0;
@@ -85,7 +85,7 @@ namespace ZombieSurvival.Loot
             while (remaining > 0)
             {
                 int amount = Mathf.Min(remaining, def.maxStack);
-                ItemInstance item = new ItemInstance(_nextUid, def, amount);
+                ItemInstance item = new ItemInstance(_nextUid, def, amount) { Wear = wear };
                 if (!Grid.TryAutoPlace(item))
                     break;
                 _nextUid++;
@@ -97,11 +97,11 @@ namespace ZombieSurvival.Loot
         }
 
         /// <summary>Coloca um item (visível) numa posição exata. Devolve o item criado, ou null se não couber.</summary>
-        public ItemInstance AddAt(ItemDefinition def, int count, int x, int y, bool rotated)
+        public ItemInstance AddAt(ItemDefinition def, int count, int x, int y, bool rotated, float wear = 0f)
         {
             if (def == null || count <= 0 || count > def.maxStack || !Grid.CanPlace(def, x, y, rotated))
                 return null;
-            ItemInstance item = new ItemInstance(_nextUid++, def, count);
+            ItemInstance item = new ItemInstance(_nextUid++, def, count) { Wear = wear };
             Grid.TryPlace(item, x, y, rotated);
             return item;
         }
@@ -253,6 +253,7 @@ namespace ZombieSurvival.Loot
                     Uid = e.Item.Uid,
                     ItemId = hidden ? string.Empty : e.Item.Definition.id,
                     Count = hidden ? 0 : e.Item.Count,
+                    Wear = hidden ? 0f : e.Item.Wear,
                     X = (byte)e.X,
                     Y = (byte)e.Y,
                     W = (byte)size.x,
@@ -294,6 +295,7 @@ namespace ZombieSurvival.Loot
         /// <summary>Vazio se ainda não foi identificado.</summary>
         public string ItemId;
         public int Count;
+        public float Wear;
         public byte X;
         public byte Y;
         /// <summary>Tamanho ocupado na grade (já considerando a rotação).</summary>

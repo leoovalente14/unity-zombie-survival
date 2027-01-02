@@ -9,6 +9,7 @@ using ZombieSurvival.Combat;
 using ZombieSurvival.Items;
 using ZombieSurvival.Noise;
 using ZombieSurvival.Player;
+using ZombieSurvival.Progression;
 using ZombieSurvival.UI;
 using ZombieSurvival.Vitals;
 using Random = UnityEngine.Random;
@@ -43,6 +44,9 @@ namespace ZombieSurvival.Firearms
         /// <summary>(Dono) apertou o gatilho com o pente vazio; true = ainda tem munição guardada.</summary>
         public event Action<bool> DryFired;
 
+        /// <summary>(Dono) apertou o gatilho com a arma travada ou quebrada.</summary>
+        public event Action Blocked;
+
         private readonly SyncVar<bool> _reloading = new SyncVar<bool>();
 
         private PlayerMotor _motor;
@@ -50,6 +54,7 @@ namespace ZombieSurvival.Firearms
         private PlayerInventory _inventory;
         private PlayerInputReader _input;
         private PlayerCombat _combat;
+        private PlayerProgression _progression;
 
         // Dono
         private readonly Dictionary<int, int> _modes = new Dictionary<int, int>(); // uid da arma -> modo de tiro
@@ -82,6 +87,8 @@ namespace ZombieSurvival.Firearms
         /// <summary>Testes automáticos usam isto no lugar do teclado e do mouse.</summary>
         public Func<Controls> ControlsOverride { get; set; }
 
+        /// <summary>Habilidade Mira (Sistema 15): multiplica recuo e espalhamento.</summary>
+        private float AimSkill => _progression != null ? _progression.AimMultiplier : 1f;
         private bool IsDead => _vitals != null && _vitals.IsDead;
         private ItemInstance LocalGun
         {
@@ -99,6 +106,7 @@ namespace ZombieSurvival.Firearms
             _inventory = GetComponent<PlayerInventory>();
             _input = GetComponent<PlayerInputReader>();
             _combat = GetComponent<PlayerCombat>();
+            _progression = GetComponent<PlayerProgression>();
         }
 
         public bool TryGetFirearm(out int loaded, out string fireMode)
@@ -132,7 +140,7 @@ namespace ZombieSurvival.Firearms
             _wasLocked = locked;
             Mouse mouse = Mouse.current;
             Keyboard kb = Keyboard.current;
-            if (!usable || mouse == null || kb == null)
+            if (!usable || mouse == null || kb == null || ZombieSurvival.Building.PlayerBuilding.IsBusy)
                 return default;
             return new Controls
             {
@@ -191,21 +199,30 @@ namespace ZombieSurvival.Firearms
         private bool TryStartReload(ItemInstance gun)
         {
             FirearmStats s = gun.Definition.firearm;
-            if (gun.Loaded >= s.magazineSize)
+            if (!gun.Jammed && gun.Loaded >= s.magazineSize)
                 return false;
-            if (_inventory.Model.CountOf(gun.Definition.ammo) <= 0)
+            if (!gun.Jammed && _inventory.Model.CountOf(gun.Definition.ammo) <= 0)
             {
                 DryFired?.Invoke(false);
                 return false;
             }
             _localReloadStart = Time.time;
-            _localReloadEnd = Time.time + s.reloadSeconds;
+            _localReloadEnd = Time.time + (gun.Jammed ? DurabilityLogic.UnjamSeconds : s.reloadSeconds);
             ServerReload();
             return true;
         }
 
         private void UpdateTrigger(ItemInstance gun, FirearmStats s, bool pressed, bool held, bool aiming, float now)
         {
+            if (gun.Jammed || DurabilityLogic.IsBroken(gun))
+            {
+                if (pressed)
+                {
+                    ShotEffects.Instance.PlayClick(transform.position, ShotEffects.Click.Dry);
+                    Blocked?.Invoke();
+                }
+                return;
+            }
             if (pressed && gun.Loaded <= 0)
             {
                 ShotEffects.Instance.PlayClick(transform.position, ShotEffects.Click.Dry);
@@ -217,9 +234,10 @@ namespace ZombieSurvival.Firearms
             for (int i = 0; i < shots; i++)
             {
                 gun.Loaded--; // previsão: o servidor desconta o dele e corrige se recusar
+                DurabilityLogic.Use(gun);
                 ServerShoot(AimDirection(s), aiming);
 
-                Vector2 recoil = FirearmLogic.Recoil(s, _burst.Shoot(now, s), aiming);
+                Vector2 recoil = FirearmLogic.Recoil(s, _burst.Shoot(now, s), aiming) * AimSkill;
                 _input.Recoil += recoil;
                 Kick = 1f;
                 ShotEffects.Instance.PlayShot(MuzzlePosition(s), _input.AimRotation * Vector3.forward);
@@ -285,7 +303,7 @@ namespace ZombieSurvival.Firearms
         {
             ItemInstance gun = _inventory != null ? _inventory.ServerModel.HeldItem : null;
             bool validDirection = direction.sqrMagnitude > 0.5f && direction.sqrMagnitude < 2f; // NaN também cai fora
-            if (IsDead || _reloading.Value || gun == null || !gun.Definition.IsFirearm || gun.Loaded <= 0 || !validDirection
+            if (IsDead || _reloading.Value || gun == null || !gun.Definition.IsFirearm || gun.Loaded <= 0 || gun.Jammed || DurabilityLogic.IsBroken(gun) || !validDirection
                 || !_serverRate.TryShoot(Time.time, gun.Definition.firearm.ShotInterval))
             {
                 _inventory?.ServerResync();
@@ -294,10 +312,12 @@ namespace ZombieSurvival.Firearms
 
             FirearmStats s = gun.Definition.firearm;
             gun.Loaded--;
+            float condition = DurabilityLogic.Condition(gun);
+            DurabilityLogic.Use(gun);
 
             MotorState state = _motor.State;
             bool moving = new Vector2(state.Velocity.x, state.Velocity.z).magnitude > MovingSpeed;
-            float spread = FirearmLogic.Spread(s, _serverBurst.Heat(Time.time, s), aiming, moving, !state.Grounded);
+            float spread = FirearmLogic.Spread(s, _serverBurst.Heat(Time.time, s), aiming, moving, !state.Grounded) * AimSkill * DurabilityLogic.SpreadMultiplier(condition);
             _serverBurst.Shoot(Time.time, s);
             direction = FirearmLogic.ApplySpread(direction.normalized, spread, Random.value, Random.value);
 
@@ -314,7 +334,7 @@ namespace ZombieSurvival.Firearms
                 {
                     surface = ShotSurface.Flesh;
                     bool head = target.IsHeadshot(new Ray(eye, direction));
-                    target.ServerTakeDamage(FirearmLogic.Damage(s, hit.distance, head), transform.position);
+                    target.ServerTakeDamage(FirearmLogic.Damage(s, hit.distance, head), transform.position, this);
                     if (Owner.IsValid)
                         TargetHit(Owner, head);
                 }
@@ -322,6 +342,13 @@ namespace ZombieSurvival.Firearms
 
             NoiseSystem.Emit(transform.position, s.noiseRadius);
             ObserversShot(gun.Definition.id, end, normal, surface);
+
+            // A bala sai e a cápsula fica presa: o próximo tiro é que não acontece.
+            if (Random.value < DurabilityLogic.JamChance(condition))
+            {
+                gun.Jammed = true;
+                _inventory.ServerResync();
+            }
         }
 
         [ServerRpc]
@@ -329,10 +356,10 @@ namespace ZombieSurvival.Firearms
         {
             ItemInstance gun = _inventory != null ? _inventory.ServerModel.HeldItem : null;
             if (IsDead || _reloading.Value || gun == null || !gun.Definition.IsFirearm
-                || gun.Loaded >= gun.Definition.firearm.magazineSize || _inventory.ServerModel.CountOf(gun.Definition.ammo) <= 0)
+                || (!gun.Jammed && (gun.Loaded >= gun.Definition.firearm.magazineSize || _inventory.ServerModel.CountOf(gun.Definition.ammo) <= 0)))
                 return;
             _serverReloadUid = gun.Uid;
-            _serverReloadEnd = Time.time + gun.Definition.firearm.reloadSeconds;
+            _serverReloadEnd = Time.time + (gun.Jammed ? DurabilityLogic.UnjamSeconds : gun.Definition.firearm.reloadSeconds);
             _reloading.Value = true;
             ObserversReload();
         }

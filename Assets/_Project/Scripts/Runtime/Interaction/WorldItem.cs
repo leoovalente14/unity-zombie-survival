@@ -15,6 +15,8 @@ namespace ZombieSurvival.Interaction
     {
         public string ItemId;
         public int Count;
+        /// <summary>Desgaste da arma, de 0 a 1.</summary>
+        public float Wear;
     }
 
     /// <summary>
@@ -96,7 +98,7 @@ namespace ZombieSurvival.Interaction
                 if (def == null)
                     continue;
 
-                int added = inventory.ServerAdd(def, stack.Count);
+                int added = inventory.ServerAdd(def, stack.Count, stack.Wear);
                 if (added > 0)
                     tookAny = true;
                 if (added < stack.Count)

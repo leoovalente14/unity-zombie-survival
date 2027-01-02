@@ -17,6 +17,7 @@ GameObject:
   - component: {fileID: 8529537185845132847}
   - component: {fileID: 6040543465763282953}
   - component: {fileID: 8529931846814325917}
+  - component: {fileID: 5719910793767271453}
   - component: {fileID: 5076756837672790953}
   - component: {fileID: 2748525639441213187}
   - component: {fileID: 4733988632647450947}
@@ -27,6 +28,7 @@ GameObject:
   - component: {fileID: 9197496169479063074}
   - component: {fileID: 8704979857871724568}
   - component: {fileID: 3771986246225354148}
+  - component: {fileID: 4026048728105090636}
   - component: {fileID: 4052993827407386156}
   - component: {fileID: 3942889079003174766}
   - component: {fileID: 4865496567664133490}
@@ -242,6 +244,22 @@ MonoBehaviour:
   _addedNetworkObject: {fileID: 7565206567909539766}
   _networkObjectCache: {fileID: 0}
   book: {fileID: 11400000, guid: 7c00b0164ec306d4b8b52da054f623a7, type: 2}
+--- !u!114 &5719910793767271453
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8283708606450225047}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a388c8fe26d04e929a880a4d138d6b6b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: ZombieSurvival.Runtime::ZombieSurvival.Building.PlayerBuilding
+  _componentIndexCache: 255
+  _addedNetworkObject: {fileID: 7565206567909539766}
+  _networkObjectCache: {fileID: 0}
+  settings: {fileID: 11400000, guid: be020c8be41896346b4f456e4fa454eb, type: 2}
 --- !u!114 &5076756837672790953
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -300,6 +318,7 @@ MonoBehaviour:
   hitRadius: 0.35
   hitNoiseRadius: 8
   swingNoiseRadius: 3
+  harvestNoiseRadius: 16
   itemModels: {fileID: 11400000, guid: 13ecab9bde0076840b00f61e3e27101d, type: 2}
 --- !u!114 &8868111089193940424
 MonoBehaviour:
@@ -384,6 +403,8 @@ MonoBehaviour:
   _networkObjectCache: {fileID: 0}
   testBiteInfection: 25
   testWoundBleeding: 30
+  testXp: 100
+  testWear: 0.3
   loudNoiseRadius: 35
 --- !u!114 &8704979857871724568
 MonoBehaviour:
@@ -420,6 +441,22 @@ MonoBehaviour:
   _networkObjectCache: {fileID: 0}
   _tickCallbacks: 6
   settings: {fileID: 11400000, guid: c6ef84f11300e064cb8b32a370152a8b, type: 2}
+--- !u!114 &4026048728105090636
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8283708606450225047}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 371fcaf7f3b14d1c8d750ce777e962f3, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: ZombieSurvival.Runtime::ZombieSurvival.Progression.PlayerProgression
+  _componentIndexCache: 255
+  _addedNetworkObject: {fileID: 7565206567909539766}
+  _networkObjectCache: {fileID: 0}
+  settings: {fileID: 11400000, guid: b1f7f6ebb97af97429b4a0a8202a8d1b, type: 2}
 --- !u!114 &4052993827407386156
 MonoBehaviour:
   m_ObjectHideFlags: 0
