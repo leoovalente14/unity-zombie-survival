@@ -1,5 +1,6 @@
 using UnityEngine;
 using UnityEngine.UI;
+using ZombieSurvival.Building;
 using ZombieSurvival.Combat;
 using ZombieSurvival.Debugging;
 using ZombieSurvival.Firearms;
@@ -68,6 +69,8 @@ namespace ZombieSurvival.UI
             PlayerProgression.XpGained += OnXpGained;
             PlayerProgression.LeveledUp += OnLeveledUp;
             ResourceNode.Feedback += OnHarvest;
+            PlayerBuilding.Notice += OnHarvest;
+            BuildHud.Create(t);
         }
 
         private void Start()
@@ -114,6 +117,7 @@ namespace ZombieSurvival.UI
             PlayerProgression.XpGained -= OnXpGained;
             PlayerProgression.LeveledUp -= OnLeveledUp;
             ResourceNode.Feedback -= OnHarvest;
+            PlayerBuilding.Notice -= OnHarvest;
             BindInventory(null);
             BindWeapons(null);
         }

@@ -235,7 +235,7 @@ namespace ZombieSurvival.UI
             if (busy)
                 return; // enquanto fabrica, só dá para cancelar
 
-            for (int i = 0; i <= (int)RecipeGroup.Materiais; i++)
+            for (int i = 0; i <= (int)RecipeGroup.Base; i++)
             {
                 if (GroupArea(i).Contains(p))
                     SetFilter((RecipeGroup)i, _onlyReady);
@@ -301,7 +301,7 @@ namespace ZombieSurvival.UI
 
         private void DrawFilters()
         {
-            for (int i = 0; i <= (int)RecipeGroup.Materiais; i++)
+            for (int i = 0; i <= (int)RecipeGroup.Base; i++)
             {
                 RecipeGroup group = (RecipeGroup)i;
                 bool active = group == _group && _bench == BenchKind.Nenhuma;
@@ -373,7 +373,12 @@ namespace ZombieSurvival.UI
             List<CraftRequirement> where = new List<CraftRequirement>();
             CraftContext context = _crafting.Context;
             if (recipe.bench != BenchKind.Nenhuma)
-                where.Add(new CraftRequirement { Name = Workbench.NameOf(recipe.bench), Have = context.Benches.Has(recipe.bench) ? 1 : 0, Need = 1, IsTool = true });
+                where.Add(new CraftRequirement
+                {
+                    Name = Workbench.NameOf(recipe.bench),
+                    Item = _inventory.Database.Items.FirstOrDefault(i => i != null && i.places != null && i.places.TryGetComponent(out Workbench b) && b.Kind == recipe.bench),
+                    Have = context.Benches.Has(recipe.bench) ? 1 : 0, Need = 1, IsTool = true,
+                });
             if (recipe.needsBlueprint)
                 where.Add(new CraftRequirement
                 {

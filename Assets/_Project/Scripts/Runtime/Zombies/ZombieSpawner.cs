@@ -110,6 +110,8 @@ namespace ZombieSurvival.Zombies
                 Transform p = points[Random.Range(0, points.Length)];
                 if (p == null)
                     continue;
+                if (Building.Territory.KeepsZombiesAway(p.position))
+                    continue; // base de jogador
                 if (!ignoreDistance && IsNearPlayer(p.position))
                     continue;
                 Spawn(p.position);

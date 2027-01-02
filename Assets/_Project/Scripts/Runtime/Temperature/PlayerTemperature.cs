@@ -183,6 +183,8 @@ namespace ZombieSurvival.Temperature
                 Running = _motor != null && _motor.State.Running,
             };
             TemperatureZone.Sample(point, ref inputs);
+            if (Building.Building.IsSheltered(transform.position + Vector3.up * 0.5f))
+                inputs.Sheltered = true; // teto da base
             // Pé dentro da água também molha (lago raso).
             if (!inputs.InWater)
             {

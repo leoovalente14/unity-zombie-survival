@@ -134,12 +134,12 @@ namespace ZombieSurvival.Gathering
                 Animate();
         }
 
-        /// <summary>Ninguém em cima: uma árvore não pode nascer dentro do jogador.</summary>
+        /// <summary>Ninguém em cima: uma árvore não pode nascer dentro do jogador nem da base.</summary>
         private bool IsClear()
         {
             foreach (Collider c in Physics.OverlapSphere(transform.position + Vector3.up, ClearRadius, ~0, QueryTriggerInteraction.Ignore))
             {
-                if (c.GetComponentInParent<PlayerInventory>() != null)
+                if (c.GetComponentInParent<PlayerInventory>() != null || c.GetComponentInParent<Building.Building>() != null)
                     return false;
             }
             return true;

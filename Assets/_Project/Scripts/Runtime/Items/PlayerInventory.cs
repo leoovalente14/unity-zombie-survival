@@ -5,6 +5,7 @@ using FishNet.Object;
 using FishNet.Object.Synchronizing;
 using UnityEngine;
 using ZombieSurvival.Bleeding;
+using ZombieSurvival.Building;
 using ZombieSurvival.Crafting;
 using ZombieSurvival.Diseases;
 using ZombieSurvival.Interaction;
@@ -179,6 +180,12 @@ namespace ZombieSurvival.Items
                 bool isNew = TryGetComponent(out PlayerCrafting crafting) && crafting.ServerLearn(def.teaches);
                 Finish(isNew ? _server.TryTakeCount(uid, 1) : InventoryResult.JaAprendida);
             }
+            else if (def.places != null)
+            {
+                if (TryGetComponent(out PlayerBuilding building))
+                    building.ServerStartPlacing(item);
+                Finish(InventoryResult.Ok);
+            }
             else if (def.IsRepairKit)
             {
                 Finish(_server.TryRepair(uid));
@@ -330,6 +337,15 @@ namespace ZombieSurvival.Items
             InventoryResult r = IsDead ? InventoryResult.Morto : _server.TryTakeCount(uid, count);
             Finish(r);
             return r;
+        }
+
+        /// <summary>Gasta material guardado nos bolsos ou na mochila. false = não tinha.</summary>
+        [Server]
+        public bool ServerSpend(ItemDefinition def, int count)
+        {
+            bool ok = !IsDead && _server.TryTakeStored(def, count);
+            Finish(InventoryResult.Ok);
+            return ok;
         }
 
         /// <summary>Devolve unidades ao inventário quando a transferência falhou do outro lado (não deveria acontecer).</summary>

@@ -140,7 +140,7 @@ namespace ZombieSurvival.Firearms
             _wasLocked = locked;
             Mouse mouse = Mouse.current;
             Keyboard kb = Keyboard.current;
-            if (!usable || mouse == null || kb == null)
+            if (!usable || mouse == null || kb == null || ZombieSurvival.Building.PlayerBuilding.IsBusy)
                 return default;
             return new Controls
             {

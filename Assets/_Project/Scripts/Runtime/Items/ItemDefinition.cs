@@ -1,3 +1,4 @@
+using FishNet.Object;
 using UnityEngine;
 using ZombieSurvival.Crafting;
 using ZombieSurvival.Firearms;
@@ -124,6 +125,12 @@ namespace ZombieSurvival.Items
         [Tooltip("Receita que este item ensina ao ser usado. É gasto. Vazio = não é planta.")]
         public RecipeDefinition teaches;
 
+        [Header("Base (Sistema 19)")]
+        [Tooltip("Objeto que este item vira ao ser colocado no chão (baú, bancada...). Vazio = não se coloca.")]
+        public NetworkObject places;
+        [Tooltip("Martelo: na mão, liga o modo de construir.")]
+        public bool buildsBase;
+
         [Header("Mochila (0 = não é mochila)")]
         [Min(0)] public int backpackWidth;
         [Min(0)] public int backpackHeight;
@@ -151,7 +158,7 @@ namespace ZombieSurvival.Items
         /// <summary>Pode ir para a mão: armas brancas e de fogo.</summary>
         public bool IsWeapon => IsMeleeWeapon || category == ItemCategory.Arma;
         /// <summary>Pode ir na hotbar: tudo que se usa ou se segura.</summary>
-        public bool FitsHotbar => IsWeapon || IsConsumable;
+        public bool FitsHotbar => IsWeapon || IsConsumable || places != null;
         public bool IsStackable => maxStack > 1;
         public string Label => string.IsNullOrEmpty(shortName) ? displayName : shortName;
     }

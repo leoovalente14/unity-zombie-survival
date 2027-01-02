@@ -5,7 +5,9 @@ using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
+using ZombieSurvival.Building;
 using ZombieSurvival.Interaction;
+using ZombieSurvival.Items;
 using ZombieSurvival.Loot;
 using ZombieSurvival.Noise;
 using ZombieSurvival.Persistence;
@@ -35,6 +37,7 @@ namespace ZombieSurvival.EditorTools
     /// - Teste_Durabilidade (Sistema 16): zumbis na cidade; armas e kit pelo G e F6, tecla 7 gasta a arma da mão.
     /// - Teste_Coleta (Sistema 17): floresta à esquerda, rochas à direita e carcaças de carro; ferramentas pela tecla 8.
     /// - Teste_Bancadas (Sistema 18): as três bancadas na frente do nascimento; plantas e materiais pela tecla 9.
+    /// - Teste_Construcao (Sistema 19): campo aberto com árvores, rochas e bancadas; martelo e madeira pela tecla 0.
     /// </summary>
     public static class PrototypeSceneBuilder
     {
@@ -72,6 +75,9 @@ namespace ZombieSurvival.EditorTools
         [MenuItem("Zombie Survival/Montar cena de teste de bancadas", priority = 14)]
         public static void BuildBenches() => Build("Teste_Bancadas", loot: false, zombies: false, HelpBenches + HelpDurabilityShort + HelpInventory, benches: true);
 
+        [MenuItem("Zombie Survival/Montar cena de teste de construção", priority = 14)]
+        public static void BuildBase() => Build("Teste_Construcao", loot: false, zombies: false, HelpBuilding + HelpGatheringShort + HelpBenchesShort + HelpInventory, nature: true, benches: true);
+
         [MenuItem("Zombie Survival/Montar cena de teste de loot", priority = 3)]
         public static void BuildLoot() => Build("Teste_Loot", loot: true, zombies: false, HelpInventory + HelpLoot);
 
@@ -79,7 +85,7 @@ namespace ZombieSurvival.EditorTools
         public static void BuildZombies() => Build("Teste_Zumbis", loot: false, zombies: true, HelpZombies + HelpInventory);
 
         [MenuItem("Zombie Survival/Montar cena do protótipo completo", priority = 5)]
-        public static void BuildPrototype() => Build("Teste_Prototipo", loot: true, zombies: true, HelpInventory + HelpLoot + HelpZombies + HelpSave + HelpDayNight + HelpTemperatureShort + HelpDiseasesShort + HelpBleedingShort + HelpShootingShort + HelpCraftingShort + HelpLevelsShort + HelpDurabilityShort + HelpGatheringShort + HelpBenchesShort, dayNight: true, nature: true, benches: true);
+        public static void BuildPrototype() => Build("Teste_Prototipo", loot: true, zombies: true, HelpInventory + HelpLoot + HelpZombies + HelpSave + HelpDayNight + HelpTemperatureShort + HelpDiseasesShort + HelpBleedingShort + HelpShootingShort + HelpCraftingShort + HelpLevelsShort + HelpDurabilityShort + HelpGatheringShort + HelpBenchesShort + HelpBuildingShort, dayNight: true, nature: true, benches: true);
 
         /// <summary>Monta todas as cenas (usado na compilação automática).</summary>
         public static void BuildAll()
@@ -101,6 +107,7 @@ namespace ZombieSurvival.EditorTools
             BuildDurability();
             BuildGathering();
             BuildBenches();
+            BuildBase();
         }
 
         [MenuItem("Zombie Survival/Apagar todos os saves", priority = 20)]
@@ -175,6 +182,12 @@ namespace ZombieSurvival.EditorTools
             "Clique direito na planta: aprender\nCarpintaria (esquerda), metal (meio), armas (direita)\n";
         private const string HelpBenchesShort =
             "<b>BANCADAS</b>\n9 plantas e materiais  |  E usa a bancada (casas e base militar)\n";
+
+        private const string HelpBuilding =
+            "<b>CONSTRUÇÃO</b>\n0 mochila, martelo, 20 madeiras, baú e cama\nMartelo na mão: roda do mouse troca a peça, clique constrói, R gira\n" +
+            "Baú, cama, bancada: clique direito no item e clique no chão\n";
+        private const string HelpBuildingShort =
+            "<b>CONSTRUÇÃO</b>\n0 martelo e madeira  |  roda do mouse: peça  |  R gira\n";
 
         private const string DayNightSettingsPath = DataFolder + "/DayNightSettings.asset";
         private const string SkyboxPath = MaterialsFolder + "/M_Ceu.mat";
@@ -424,6 +437,11 @@ namespace ZombieSurvival.EditorTools
                 tempRt.SetSiblingIndex(invRt.GetSiblingIndex()); // inventário fica por cima
                 tempRt.gameObject.AddComponent<TemperatureHud>();
             }
+
+            BaseWorld baseWorld = new GameObject("Mundo_Base").AddComponent<BaseWorld>();
+            SetSerialized(baseWorld, "settings", AssetDatabase.LoadAssetAtPath<BuildingSettings>(BuildingAssets.SettingsPath));
+            SetSerialized(baseWorld, "database", AssetDatabase.LoadAssetAtPath<ItemDatabase>(DataFolder + "/ItemDatabase.asset"));
+            SetSerialized(baseWorld, "worldItemPrefab", LoadPrefab<WorldItem>("ItemNoChao"));
 
             AddNetwork(player.Prefab, player.SpawnablePrefabs, spawn.transform);
 

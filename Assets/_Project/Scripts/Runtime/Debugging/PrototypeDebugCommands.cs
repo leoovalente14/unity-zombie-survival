@@ -21,7 +21,7 @@ namespace ZombieSurvival.Debugging
     /// U kit de bandagens | L ferimento de teste, +30% de sangramento (Sistema 12)
     /// G rifle e 90 balas (Sistema 13) | P materiais de fabricação (Sistema 14)
     /// M +100 de XP (Sistema 15) | 7 gasta 30% da arma na mão (Sistema 16) | 8 machado e picareta (Sistema 17)
-    /// 9 plantas e materiais para as bancadas (Sistema 18)
+    /// 9 plantas e materiais para as bancadas (Sistema 18) | 0 martelo e materiais para construir (Sistema 19)
     /// Desligue em InventorySettings.allowDebugCommands.
     /// </summary>
     public sealed class PrototypeDebugCommands : NetworkBehaviour
@@ -50,6 +50,7 @@ namespace ZombieSurvival.Debugging
             WearWeapon,
             GiveGatherKit,
             GiveBenchKit,
+            GiveBuildKit,
         }
 
         [SerializeField] private float testBiteInfection = 25f;
@@ -104,6 +105,7 @@ namespace ZombieSurvival.Debugging
                 if (kb.digit7Key.wasPressedThisFrame) ServerCommand(Command.WearWeapon);
                 if (kb.digit8Key.wasPressedThisFrame) ServerCommand(Command.GiveGatherKit);
                 if (kb.digit9Key.wasPressedThisFrame) ServerCommand(Command.GiveBenchKit);
+                if (kb.digit0Key.wasPressedThisFrame) ServerCommand(Command.GiveBuildKit);
             }
         }
 
@@ -166,9 +168,11 @@ namespace ZombieSurvival.Debugging
                 case Command.GiveCraftingKit:
                 case Command.GiveGatherKit:
                 case Command.GiveBenchKit:
+                case Command.GiveBuildKit:
                     foreach (InventorySettings.DebugKitEntry e in command == Command.GiveGunKit ? s.debugGunKit
                         : command == Command.GiveCraftingKit ? s.debugCraftingKit
-                        : command == Command.GiveGatherKit ? s.debugGatherKit : s.debugBenchKit)
+                        : command == Command.GiveGatherKit ? s.debugGatherKit
+                        : command == Command.GiveBenchKit ? s.debugBenchKit : s.debugBuildKit)
                     {
                         // A arma e a mochila só vêm uma vez; depois, só munição e materiais.
                         if (e.item != null && !((e.item.IsWeapon || e.item.IsBackpack) && _inventory.ServerModel.CountOf(e.item) > 0))
@@ -209,6 +213,7 @@ namespace ZombieSurvival.Debugging
                     if (p != null)
                         SaveSystem.Delete(p.Slot);
                     SaveSystem.Delete(DayNightCycle.WorldSlot);
+                    SaveSystem.Delete(Building.BaseWorld.Slot);
                     TargetFeedback(Owner, "Save apagado (pare e aperte Play para começar do zero)");
                     break;
                 case Command.SpawnZombie:

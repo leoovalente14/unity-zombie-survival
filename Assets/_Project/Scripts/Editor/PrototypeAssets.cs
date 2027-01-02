@@ -158,6 +158,19 @@ namespace ZombieSurvival.EditorTools
                 d => { d.meleeDamage = 20f; d.meleeRange = 2.0f; d.meleeCooldown = 1.1f; d.durability = 70; d.harvestStone = 1; d.harvestMetal = 1; });
             SetUpGathering(items);
 
+            // Construção (Sistema 19): o martelo e os objetos que se colocam no chão.
+            Item("martelo", "Martelo de construção", "MARTELO", ItemCategory.Arma, 1, 2, 0.8f, 1, new Color(0.6f, 0.5f, 0.4f), "Na mão, liga o modo de construir.",
+                d => d.buildsBase = true);
+            void Furniture(string id, string name, string shortName, float kg, string description) =>
+                Item(id, name, shortName, ItemCategory.Diversos, 2, 2, kg, 1, new Color(0.5f, 0.4f, 0.28f), description);
+            Furniture("bancada_carpintaria", "Bancada de carpintaria", "CARPINTARIA", 8f, "Para objetos da base e de madeira.");
+            Furniture("bancada_metal", "Bancada de metal", "B. METAL", 8f, "Para machado, picareta e outros de metal.");
+            Furniture("bancada_armas", "Bancada de armas", "B. ARMAS", 8f, "Conserta e fabrica armas e munição.");
+            Furniture("bau", "Baú", "BAÚ", 5f, "Guarda 8x6 de itens na base.");
+            Furniture("armario_base", "Armário da base", "A. BASE", 5f, "Protege 20 m em volta: zumbis não nascem e outros não constroem.");
+            Furniture("cama", "Cama", "CAMA", 5f, "Marque com E para renascer nela.");
+            Furniture("fogueira", "Fogueira", "FOGUEIRA", 4f, "Esquenta quem está perto.");
+
             // Bancadas e plantas (Sistema 18).
             Item("lanca", "Lança de madeira", "LANÇA", ItemCategory.Arma, 1, 4, 1.5f, 1, new Color(0.6f, 0.45f, 0.28f), "Feita na mão. Alcança longe, mas gasta logo.",
                 d => { d.meleeDamage = 28f; d.meleeRange = 3.0f; d.meleeCooldown = 0.9f; d.durability = 60; });
@@ -244,6 +257,13 @@ namespace ZombieSurvival.EditorTools
             {
                 r.InventorySettings.debugGatherKit = new List<InventorySettings.DebugKitEntry>
                     { Kit(items["mochila_militar"], 1), Kit(items["machado"], 1), Kit(items["picareta"], 1) };
+                EditorUtility.SetDirty(r.InventorySettings);
+            }
+
+            if (r.InventorySettings.debugBuildKit == null || r.InventorySettings.debugBuildKit.Count == 0)
+            {
+                r.InventorySettings.debugBuildKit = new List<InventorySettings.DebugKitEntry>
+                    { Kit(items["mochila_militar"], 1), Kit(items["martelo"], 1), Kit(items["madeira"], 20), Kit(items["bau"], 1), Kit(items["cama"], 1) };
                 EditorUtility.SetDirty(r.InventorySettings);
             }
 
@@ -378,13 +398,7 @@ namespace ZombieSurvival.EditorTools
             r.ZumbiCorredor = CreateZombiePrefab("Zumbi_Corredor", corredor, zombieMat, eyeMat, hasModel, model);
             r.ZumbiChefe = CreateZombiePrefab("Zumbi_Chefe", chefe, zombieMat, eyeMat, hasModel, model);
 
-            NetworkObject[] benches =
-            {
-                CreateWorkbench("Bancada_Carpintaria", BenchKind.Carpintaria, new Vector3(1.8f, 0.95f, 0.8f)),
-                CreateWorkbench("Bancada_Metal", BenchKind.Metalurgia, new Vector3(1.8f, 0.95f, 0.8f)),
-                CreateWorkbench("Bancada_Armas", BenchKind.Armas, new Vector3(1.8f, 0.95f, 0.8f)),
-            };
-
+            List<NetworkObject> buildingPrefabs = BuildingAssets.Create(items);
             r.Resources = ResourceAssets.CreatePrefabs(items);
 
             r.NetworkPrefabs = new List<NetworkObject>
@@ -397,7 +411,7 @@ namespace ZombieSurvival.EditorTools
                 r.ZumbiCorredor.GetComponent<NetworkObject>(),
                 r.ZumbiChefe.GetComponent<NetworkObject>(),
             };
-            r.NetworkPrefabs.AddRange(benches);
+            r.NetworkPrefabs.AddRange(buildingPrefabs);
             foreach (ResourceNode node in r.Resources)
                 r.NetworkPrefabs.Add(node.GetComponent<NetworkObject>());
 
@@ -507,6 +521,14 @@ namespace ZombieSurvival.EditorTools
                 EditorUtility.SetDirty(r);
                 return r;
             }
+            Recipe("martelo", "martelo", 1, 5f, null, ("madeira", 1), ("pedra", 1), ("tecido", 1));
+            Recipe("fogueira", "fogueira", 1, 6f, null, ("madeira", 3), ("pedra", 5));
+            Recipe("bancada_carpintaria", "bancada_carpintaria", 1, 12f, "martelo", ("madeira", 10), ("pedra", 2));
+            At(BenchKind.Carpintaria, Recipe("bau", "bau", 1, 10f, null, ("madeira", 8), ("sucata_metal", 1)));
+            At(BenchKind.Carpintaria, Recipe("cama", "cama", 1, 10f, null, ("madeira", 6), ("tecido", 5)));
+            At(BenchKind.Carpintaria, Recipe("armario_base", "armario_base", 1, 12f, null, ("madeira", 10), ("sucata_metal", 2)));
+            At(BenchKind.Carpintaria, Recipe("bancada_metal", "bancada_metal", 1, 15f, null, ("madeira", 6), ("pedra", 6), ("sucata_metal", 6)));
+            At(BenchKind.Metalurgia, Recipe("bancada_armas", "bancada_armas", 1, 15f, null, ("madeira", 6), ("sucata_metal", 8)));
             At(BenchKind.Carpintaria, Recipe("taco_pregos", "taco_pregos", 1, 8f, null, ("taco", 1), ("sucata_metal", 1)));
             At(BenchKind.Carpintaria, Recipe("mochila_media", "mochila_media", 1, 15f, "faca", ("tecido", 10), ("madeira", 2)), plan: true);
             At(BenchKind.Metalurgia, Recipe("machado", "machado", 1, 12f, null, ("sucata_metal", 2), ("madeira", 1), ("tecido", 1)));
@@ -664,43 +686,6 @@ namespace ZombieSurvival.EditorTools
         }
 
         /// <summary>Armário/caixa: colisor sólido + modelo 3D com portas (frente = +Z). Sem o modelo, usa um bloco com uma faixa na frente.</summary>
-        /// <summary>Bancada (Sistema 18): modelo de Art/Models/Moveis, ou um bloco se ele não estiver no projeto.</summary>
-        private static NetworkObject CreateWorkbench(string name, BenchKind kind, Vector3 size)
-        {
-            GameObject root = new GameObject(name);
-            try
-            {
-                BoxCollider box = root.AddComponent<BoxCollider>();
-                box.size = size;
-                box.center = Vector3.up * (size.y * 0.5f);
-                NavMeshObstacle obstacle = root.AddComponent<NavMeshObstacle>();
-                obstacle.carving = true;
-                obstacle.size = size;
-                obstacle.center = box.center;
-                root.AddComponent<NetworkObject>();
-                SerializedObject so = new SerializedObject(root.AddComponent<Workbench>());
-                so.FindProperty("kind").enumValueIndex = (int)kind;
-                so.ApplyModifiedPropertiesWithoutUndo();
-
-                if (!ItemModelAssets.TryAddFurniture(name, root))
-                {
-                    Debug.LogWarning($"[Zombie Survival] Modelo de '{name}' não encontrado; usando o bloco simples.");
-                    GameObject body = GameObject.CreatePrimitive(PrimitiveType.Cube);
-                    body.name = "Visual";
-                    Object.DestroyImmediate(body.GetComponent<Collider>());
-                    body.transform.SetParent(root.transform, false);
-                    body.transform.localScale = size;
-                    body.transform.localPosition = box.center;
-                }
-                EnsureFolder(PrefabsFolder);
-                return PrefabUtility.SaveAsPrefabAsset(root, PrefabsFolder + "/" + name + ".prefab").GetComponent<NetworkObject>();
-            }
-            finally
-            {
-                Object.DestroyImmediate(root);
-            }
-        }
-
         private static LootContainer CreateContainerPrefab(string name, Vector3 size, Material bodyMat, Material frontMat)
         {
             GameObject root = new GameObject(name);

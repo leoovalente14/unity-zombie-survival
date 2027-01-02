@@ -2,6 +2,7 @@ using FishNet.Connection;
 using FishNet.Object;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using ZombieSurvival.Building;
 using ZombieSurvival.Firearms;
 using ZombieSurvival.Gathering;
 using ZombieSurvival.Items;
@@ -103,8 +104,8 @@ namespace ZombieSurvival.Combat
             if (Time.time < _nextLocalSwing)
                 return;
             ItemDefinition weapon = LocalHeldWeapon;
-            if (weapon != null && weapon.IsFirearm)
-                return; // quem cuida do clique é o PlayerFirearm
+            if ((weapon != null && weapon.IsFirearm) || PlayerBuilding.IsBusy)
+                return; // quem cuida do clique é o PlayerFirearm ou o PlayerBuilding
             _nextLocalSwing = Time.time + StrikeOf(LocalHeldItem).cooldown;
             _swingAnim = 1f;
             Swung?.Invoke(weapon != null);
@@ -112,6 +113,13 @@ namespace ZombieSurvival.Combat
             float yaw = _input != null ? _input.Yaw : transform.eulerAngles.y;
             float pitch = _input != null ? _input.Pitch : 0f;
             ServerSwing(pitch, yaw);
+        }
+
+        /// <summary>(Dono) só o movimento do golpe, sem bater (martelo construindo).</summary>
+        public void AnimateSwing()
+        {
+            _swingAnim = 1f;
+            Swung?.Invoke(true);
         }
 
         /// <summary>Dano, alcance e tempo do golpe. Arma quebrada, ou qualquer outra coisa na mão, bate com a força do soco.</summary>
@@ -259,9 +267,9 @@ namespace ZombieSurvival.Combat
             _viewModel.localScale = model.scale;
 
             Quaternion edgeForward = Quaternion.Euler(0f, -90f, 0f) * model.uprightRotation;
-            if (weapon.IsMeleeWeapon)
+            if (!weapon.IsFirearm)
             {
-                // Arma branca: em pé, inclinada para a frente; o golpe desce.
+                // Arma branca ou martelo: em pé, inclinada para a frente; o golpe desce.
                 _viewModel.localPosition = new Vector3(0.3f, -0.34f, 0.52f + stab * 0.6f);
                 _viewModel.localRotation = Quaternion.Euler(28f + stab * 170f, -12f, 10f) * edgeForward;
             }

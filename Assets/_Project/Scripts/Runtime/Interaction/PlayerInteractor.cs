@@ -1,6 +1,7 @@
 using FishNet.Object;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using ZombieSurvival.Building;
 using ZombieSurvival.Player;
 using ZombieSurvival.Vitals;
 
@@ -21,6 +22,7 @@ namespace ZombieSurvival.Interaction
         public string CurrentPrompt { get; private set; }
 
         private NetworkObject _target;
+        private int _part;
         private PlayerMotor _motor;
         private PlayerVitals _vitals;
 
@@ -39,12 +41,13 @@ namespace ZombieSurvival.Interaction
 
             Keyboard kb = Keyboard.current;
             if (_target != null && kb != null && kb.eKey.wasPressedThisFrame)
-                ServerInteract(_target);
+                ServerInteract(_target, _part);
         }
 
         private void FindTarget()
         {
             _target = null;
+            _part = 0;
             CurrentPrompt = null;
 
             Camera cam = Camera.main;
@@ -73,7 +76,8 @@ namespace ZombieSurvival.Interaction
                     continue;
 
                 IInteractable interactable = hit.collider.GetComponentInParent<IInteractable>();
-                if (interactable == null)
+                PiecePart piece = interactable as PiecePart;
+                if (interactable == null || (piece != null && piece.Prompt == null))
                 {
                     // Bateu numa parede (sólida) antes de achar algo: para.
                     if (!hit.collider.isTrigger)
@@ -85,6 +89,7 @@ namespace ZombieSurvival.Interaction
                     return null;
 
                 NetworkObject target = hit.collider.GetComponentInParent<NetworkObject>();
+                _part = piece != null ? piece.Key.Pack() : 0;
                 prompt = target != null ? interactable.Prompt : null;
                 return target;
             }
@@ -92,12 +97,21 @@ namespace ZombieSurvival.Interaction
         }
 
         [ServerRpc]
-        private void ServerInteract(NetworkObject target)
+        private void ServerInteract(NetworkObject target, int part)
         {
             if (target == null || (_vitals != null && _vitals.IsDead))
                 return;
 
             Vector3 eye = transform.position + Vector3.up * (_motor != null ? _motor.EyeHeight : 1.6f);
+            if (target.TryGetComponent(out Building.Building building))
+            {
+                // Uma construção tem muitas peças: confere a distância da porta pedida.
+                PieceKey door = PieceKey.Unpack(part);
+                BuildingModel.LocalPose(door, 0, out Vector3 local, out _);
+                if (Vector3.Distance(eye, building.transform.TransformPoint(local) + Vector3.up) <= reach + serverTolerance)
+                    building.ServerToggleDoor(door);
+                return;
+            }
             Collider col = target.GetComponentInChildren<Collider>();
             Vector3 closest = col != null ? col.ClosestPoint(eye) : target.transform.position;
             if (Vector3.Distance(eye, closest) > reach + serverTolerance)

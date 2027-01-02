@@ -252,6 +252,18 @@ namespace ZombieSurvival.Zombies
         /// <summary>Duração de um ataque (a animação inteira, um golpe). Puro, para ser testado.</summary>
         public static float AttackSeconds(float attackCooldown) => Mathf.Max(attackCooldown, MinAttackSeconds);
 
+        /// <summary>Há uma peça de construção entre o zumbi e a vítima? (Zumbi não bate através da parede da base.)</summary>
+        private bool WallBetween(Vector3 victim)
+        {
+            Vector3 from = transform.position + Vector3.up * 1.2f, to = victim + Vector3.up * 1.2f;
+            foreach (RaycastHit hit in Physics.RaycastAll(from, to - from, Vector3.Distance(from, to), ~0, QueryTriggerInteraction.Ignore))
+            {
+                if (hit.collider.GetComponentInParent<Building.PiecePart>() != null)
+                    return true;
+            }
+            return false;
+        }
+
         /// <summary>(Servidor) aplica o dano no momento em que o soco acerta, se o jogador ainda estiver ao alcance.</summary>
         private void UpdatePendingHit()
         {
@@ -267,7 +279,7 @@ namespace ZombieSurvival.Zombies
             Vector3 delta = victim.transform.position - transform.position;
             delta.y = 0f;
             float reach = definition.attackRange * 1.25f; // um pouco de folga: o jogador pode ter dado um passo
-            if (delta.sqrMagnitude <= reach * reach)
+            if (delta.sqrMagnitude <= reach * reach && !WallBetween(victim.transform.position))
             {
                 victim.ApplyDamage(definition.attackDamage);
                 // Sistema 11: cada golpe que acerta pode infectar.

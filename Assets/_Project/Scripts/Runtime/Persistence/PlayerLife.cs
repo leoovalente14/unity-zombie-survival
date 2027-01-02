@@ -4,6 +4,7 @@ using FishNet.Object.Synchronizing;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using ZombieSurvival.Bleeding;
+using ZombieSurvival.Building;
 using ZombieSurvival.Diseases;
 using ZombieSurvival.Items;
 using ZombieSurvival.Player;
@@ -118,6 +119,10 @@ namespace ZombieSurvival.Persistence
 
         private Vector3 PickSpawnPoint()
         {
+            // Cama marcada (Sistema 19).
+            Bed bed = TryGetComponent(out PlayerBuilding building) ? Bed.Of(building.ServerKey) : null;
+            if (bed != null)
+                return bed.transform.position + Vector3.up * 0.6f;
             PlayerSpawner spawner = NetworkManager != null ? NetworkManager.GetComponent<PlayerSpawner>() : null;
             if (spawner != null && spawner.Spawns != null && spawner.Spawns.Length > 0)
             {

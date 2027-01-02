@@ -58,7 +58,7 @@ namespace ZombieSurvival.Crafting
                 case BenchKind.Carpintaria: return "Bancada de carpintaria";
                 case BenchKind.Metalurgia: return "Bancada de metal";
                 case BenchKind.Armas: return "Bancada de armas";
-                case BenchKind.Cozinha: return "Fogão";
+                case BenchKind.Cozinha: return "Fogueira";
                 default: return "-";
             }
         }

@@ -29,6 +29,7 @@ namespace ZombieSurvival.Crafting
         Armas,
         Roupas,
         Materiais,
+        Base,
     }
 
     /// <summary>Uma linha do "precisa de": quanto a receita pede e quanto o jogador tem.</summary>
@@ -60,6 +61,7 @@ namespace ZombieSurvival.Crafting
             ItemDefinition o = recipe.output;
             if (o == null) return RecipeGroup.Materiais;
             if (recipe.repairsHeld) return RecipeGroup.Armas;
+            if (o.places != null || o.buildsBase) return RecipeGroup.Base;
             if (o.IsConsumable) return RecipeGroup.Saude;
             if (o.IsWeapon) return RecipeGroup.Armas;
             return o.IsClothing || o.IsBackpack ? RecipeGroup.Roupas : RecipeGroup.Materiais;

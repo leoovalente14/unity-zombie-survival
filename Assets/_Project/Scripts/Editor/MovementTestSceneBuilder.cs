@@ -25,6 +25,7 @@ using ZombieSurvival.Persistence;
 using ZombieSurvival.Player;
 using ZombieSurvival.Progression;
 using ZombieSurvival.Bleeding;
+using ZombieSurvival.Building;
 using ZombieSurvival.Diseases;
 using ZombieSurvival.Temperature;
 using ZombieSurvival.Vitals;
@@ -274,6 +275,7 @@ namespace ZombieSurvival.EditorTools
                 PlayerInventory inventory = root.AddComponent<PlayerInventory>();
                 PlayerCrafting crafting = root.AddComponent<PlayerCrafting>();
                 SetSerialized(crafting, "book", proto.Recipes);
+                SetSerialized(root.AddComponent<PlayerBuilding>(), "settings", AssetDatabase.LoadAssetAtPath<BuildingSettings>(BuildingAssets.SettingsPath));
                 root.AddComponent<PlayerInteractor>();
                 root.AddComponent<PlayerLooting>();
                 PlayerCombat combat = root.AddComponent<PlayerCombat>();
