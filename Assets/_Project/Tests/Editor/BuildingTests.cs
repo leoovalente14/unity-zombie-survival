@@ -128,6 +128,50 @@ namespace ZombieSurvival.Tests
             Assert.Less(Mathf.Atan2(BuildingModel.Height, BuildingModel.Cell) * Mathf.Rad2Deg, cc.slopeLimit);
         }
 
+        /// <summary>O que se vê tem de estar onde se bate: cada modelo ocupa o mesmo lugar que os colisores da peça.</summary>
+        [Test]
+        public void ModeloFicaNoLugarDaColisao()
+        {
+            BuildingSettings s = AssetDatabase.LoadAssetAtPath<BuildingSettings>("Assets/_Project/Data/BuildingSettings.asset");
+            System.Collections.Generic.List<string> wrong = new System.Collections.Generic.List<string>();
+            foreach (PieceKind kind in System.Enum.GetValues(typeof(PieceKind)))
+            {
+                GameObject shape = new GameObject("Colisao");
+                PieceShapes.AddColliders(shape, kind);
+                Bounds solid = BoundsOf(shape.GetComponentsInChildren<BoxCollider>().SelectMany(b => Corners(new Bounds(b.center, b.size)).Select(b.transform.TransformPoint)));
+                Object.DestroyImmediate(shape);
+                foreach (PieceTier tier in System.Enum.GetValues(typeof(PieceTier)))
+                {
+                    GameObject visual = Object.Instantiate(s.ModelOf(kind, tier));
+                    Vector3[] points = visual.GetComponentsInChildren<MeshFilter>().SelectMany(m => m.sharedMesh.vertices.Select(m.transform.TransformPoint)).ToArray();
+                    Object.DestroyImmediate(visual);
+                    Bounds seen = BoundsOf(points);
+                    string where = $"{kind}_{tier}: modelo {seen.min:F2} a {seen.max:F2}, colisão {solid.min:F2} a {solid.max:F2}";
+                    // Largura e fundo valem para todas; a altura da fundação some no chão e a rampa é lisa.
+                    if (Mathf.Abs(seen.center.x - solid.center.x) > 0.1f || Mathf.Abs(seen.center.z - solid.center.z) > 0.1f
+                        || Mathf.Abs(seen.size.x - solid.size.x) > 0.25f || Mathf.Abs(seen.size.z - solid.size.z) > 0.35f || Mathf.Abs(seen.max.y - solid.max.y) > 0.15f)
+                        wrong.Add(where);
+                    if (kind == PieceKind.Escada && points.Where(p => p.y > BuildingModel.Height * 0.8f).Average(p => p.z) < 0.5f)
+                        wrong.Add("sobe para o lado errado: " + where);
+                }
+            }
+            Assert.IsEmpty(wrong, string.Join("\n", wrong));
+        }
+
+        private static System.Collections.Generic.IEnumerable<Vector3> Corners(Bounds b)
+        {
+            for (int i = 0; i < 8; i++)
+                yield return b.center + Vector3.Scale(b.extents, new Vector3((i & 1) * 2 - 1, (i & 2) - 1, (i & 4) / 2 - 1));
+        }
+
+        private static Bounds BoundsOf(System.Collections.Generic.IEnumerable<Vector3> points)
+        {
+            Bounds b = new Bounds(points.First(), Vector3.zero);
+            foreach (Vector3 p in points)
+                b.Encapsulate(p);
+            return b;
+        }
+
         [Test]
         public void DadosCompletos()
         {

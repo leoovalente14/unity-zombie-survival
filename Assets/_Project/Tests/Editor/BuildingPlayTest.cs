@@ -135,14 +135,21 @@ namespace ZombieSurvival.Tests
             yield return Photo("escada");
             yield return Do(() => home.Model.Has(stairs));
             yield return Outside(home, "casa");
+            yield return Walk(home, P(1f, -0.2f, -1f), Vector3.forward, 2.2f, stopAt: BuildingModel.Height - 0.3f); // para no alto: seguindo, passa da parede e cai
+            Assert.GreaterOrEqual(_local.y, BuildingModel.Height - 0.3f, "sobe a escada andando: " + _local);
+            yield return Photo("alto-da-escada");
 
-            // Porta: E abre e fecha.
+            // Porta: fechada segura o jogador; E abre e fecha.
+            yield return Walk(home, P(0f, 0f, 0f), Vector3.back, 1.5f);
+            Assert.Greater(_local.z, -1.5f, "porta fechada segura: " + _local);
             yield return StandAt(P(0f, 0f, 0f), P(0f, 1.2f, -0.5f));
             Assert.AreEqual(home.NetworkObject, _inv.GetComponent<PlayerInteractor>().AimTarget(cam, out string prompt));
             Assert.AreEqual("Abrir porta", prompt);
             home.ServerToggleDoor(door);
             yield return Wait(0.6f);
             yield return Photo("porta-aberta");
+            yield return Walk(home, P(0f, 0f, 0f), Vector3.back, 1.5f);
+            Assert.Less(_local.z, -2f, "passa pela porta aberta: " + _local);
 
             // Melhorar a parede para pedra e metal.
             _builder.SelectTool(PlayerBuilding.Improve);
@@ -176,7 +183,10 @@ namespace ZombieSurvival.Tests
             bed.ServerInteract(_inv.gameObject);
             Assert.AreEqual(bed, Bed.Of(_builder.ServerKey));
             yield return StandAt(P(0.35f, 0f, -0.35f), P(-0.2f, 0.3f, 0.2f));
+            home.ServerToggleDoor(door); // fechada, para não tapar a foto
+            yield return Wait(0.6f);
             yield return Photo("dentro");
+            home.ServerToggleDoor(door);
             _builder.SelectTool(PlayerBuilding.Demolish);
             yield return StandAt(P(0f, 0f, -0.25f), chest.transform.position + Vector3.up * 0.3f);
             _builder.Confirm();
@@ -249,6 +259,30 @@ namespace ZombieSurvival.Tests
             Vector3 angles = Quaternion.LookRotation(look - (_inv.transform.position + Vector3.up * 1.6f)).eulerAngles;
             _inv.GetComponent<PlayerInputReader>().SetLook(angles.y, Mathf.DeltaAngle(0f, angles.x));
             yield return Wait(0.4f);
+        }
+
+        private Vector3 _local;
+
+        /// <summary>
+        /// Anda de verdade (física e rede do jogador), na direção dada em relação à casa. Guarda em _local onde chegou.
+        /// Sem janela o mouse não fica preso e as teclas são ignoradas, então o teste segura o "andar" no lugar do teclado.
+        /// </summary>
+        private IEnumerator Walk(Building.Building home, Vector3 from, Vector3 direction, float seconds, float stopAt = float.MaxValue)
+        {
+            yield return StandAt(from, from + home.transform.TransformDirection(direction) * 5f + Vector3.up * 1.6f);
+            PlayerInputReader input = _inv.GetComponent<PlayerInputReader>();
+            System.Reflection.PropertyInfo move = typeof(PlayerInputReader).GetProperty(nameof(PlayerInputReader.Move));
+            input.enabled = false; // ligado, ele zeraria o "andar" a cada quadro
+            move.SetValue(input, Vector2.up);
+            float end = Time.time + seconds;
+            do
+            {
+                yield return null;
+                _local = home.transform.InverseTransformPoint(_inv.transform.position);
+            } while (Time.time < end && _local.y < stopAt);
+            move.SetValue(input, Vector2.zero);
+            input.enabled = true;
+            yield return Wait(0.2f);
         }
 
         /// <summary>Foto da casa vista de fora.</summary>

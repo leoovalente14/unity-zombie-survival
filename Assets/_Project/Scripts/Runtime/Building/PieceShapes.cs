@@ -8,6 +8,8 @@ namespace ZombieSurvival.Building
         public const float Wall = 0.2f;
         public const float DoorWidth = 1.2f;
         public const float DoorHeight = 2.05f;
+        /// <summary>Da dobradiça (origem do modelo da porta) ao meio do vão. O modelo se estende para -X.</summary>
+        public static readonly Vector3 Hinge = new Vector3(DoorWidth * 0.5f, 0f, 0f);
         private const float Cell = BuildingModel.Cell;
         private const float H = BuildingModel.Height;
 
@@ -46,7 +48,7 @@ namespace ZombieSurvival.Building
                     Box(ramp, new Vector3(0f, -0.06f, 0f), new Vector3(1.6f, 0.12f, Mathf.Sqrt(H * H + Cell * Cell)));
                     break;
                 case PieceKind.Porta:
-                    Box(go, new Vector3(DoorWidth * 0.5f, DoorHeight * 0.5f, 0f), new Vector3(DoorWidth, DoorHeight, 0.1f)); // origem na dobradiça
+                    Box(go, new Vector3(-DoorWidth * 0.5f, DoorHeight * 0.5f, 0f), new Vector3(DoorWidth, DoorHeight, 0.1f)); // origem na dobradiça
                     break;
             }
         }

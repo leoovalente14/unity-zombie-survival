@@ -168,7 +168,7 @@ namespace ZombieSurvival.Building
             go.transform.SetParent(building.transform, false);
             BuildingModel.LocalPose(key, piece.Turn, out Vector3 position, out Quaternion rotation);
             if (piece.Kind == PieceKind.Porta)
-                position += rotation * new Vector3(-PieceShapes.DoorWidth * 0.5f, 0f, 0f); // gira pela dobradiça
+                position += rotation * PieceShapes.Hinge; // gira pela dobradiça
             go.transform.localPosition = position;
             go.transform.localRotation = rotation;
 

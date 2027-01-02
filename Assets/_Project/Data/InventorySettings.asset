@@ -115,3 +115,14 @@ MonoBehaviour:
     count: 1
   - item: {fileID: 11400000, guid: 45a0df98d895242419f51eef9afa870f, type: 2}
     count: 1
+  debugBuildKit:
+  - item: {fileID: 11400000, guid: baa645d4ec94c64439d1e769b77097d3, type: 2}
+    count: 1
+  - item: {fileID: 11400000, guid: 0ce1ea37ac3b9ef4b956bcba74f3fc20, type: 2}
+    count: 1
+  - item: {fileID: 11400000, guid: 3d64f5e9a560f72428ffab40a19aae5d, type: 2}
+    count: 20
+  - item: {fileID: 11400000, guid: bea73eff630efcf44a231fddf0f110cb, type: 2}
+    count: 1
+  - item: {fileID: 11400000, guid: 515c281ed185cdb44a09f9578cf8c6be, type: 2}
+    count: 1

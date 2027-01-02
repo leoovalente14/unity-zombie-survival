@@ -90,7 +90,7 @@ namespace ZombieSurvival.UI
         {
             BuildingSettings s = b.Settings;
             if (b.Tool == PlayerBuilding.Demolish)
-                return b.TryGetAimedPiece(out Piece aimed) ? $"Demolir {BuildingText.NameOf(aimed.Kind).ToLowerInvariant()}: devolve {s.RefundOf(aimed)} {s.MaterialOf(aimed.Tier).displayName.ToLowerInvariant()}"
+                return b.TryGetAimedPiece(out Piece aimed) ? $"Demolir {BuildingText.NameOf(aimed.Kind).ToLowerInvariant()}: devolve {s.MaterialOf(aimed.Tier).displayName.ToLowerInvariant()} x{s.RefundOf(aimed)}"
                     : "Demolir ou guardar objeto";
             if (b.Tool != PlayerBuilding.Improve)
                 return BuildingText.NameOf((PieceKind)b.Tool) + "  |  " + Cost(s, (PieceKind)b.Tool, PieceTier.Madeira);
@@ -103,7 +103,7 @@ namespace ZombieSurvival.UI
         private static string Cost(BuildingSettings s, PieceKind kind, PieceTier tier)
         {
             ItemDefinition material = s.MaterialOf(tier);
-            return $"{s.CostOf(kind, tier)} {material.displayName.ToLowerInvariant()} (tem {PlayerInventory.Local.Model.CountStored(material)})";
+            return $"{material.displayName.ToLowerInvariant()} x{s.CostOf(kind, tier)} (tem {PlayerInventory.Local.Model.CountStored(material)})";
         }
     }
 }

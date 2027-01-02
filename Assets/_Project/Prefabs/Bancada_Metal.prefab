@@ -12,6 +12,7 @@ GameObject:
   - component: {fileID: 6974354193031081384}
   - component: {fileID: 6286552464212744041}
   - component: {fileID: 3798371446014365543}
+  - component: {fileID: 7525795400727147861}
   - component: {fileID: 4118227159129625370}
   m_Layer: 0
   m_Name: Bancada_Metal
@@ -130,6 +131,22 @@ MonoBehaviour:
   _preventDespawnOnDisconnect: 0
   _defaultDespawnType: 0
   _initializedTimestamp: 0
+--- !u!114 &7525795400727147861
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 163886548480463102}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 839cdb89736b4b8693a0d28ee3cf8f44, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: ZombieSurvival.Runtime::ZombieSurvival.Building.Placeable
+  _componentIndexCache: 255
+  _addedNetworkObject: {fileID: 3798371446014365543}
+  _networkObjectCache: {fileID: 0}
+  item: {fileID: 11400000, guid: cad997b884d0bd84880e38ee0716b468, type: 2}
 --- !u!114 &4118227159129625370
 MonoBehaviour:
   m_ObjectHideFlags: 0

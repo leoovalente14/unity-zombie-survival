@@ -12,6 +12,7 @@ GameObject:
   - component: {fileID: 3710687730866409847}
   - component: {fileID: 2821904800596803027}
   - component: {fileID: 5055421511827897423}
+  - component: {fileID: 5070517899035707404}
   - component: {fileID: 7403931669788115342}
   m_Layer: 0
   m_Name: Bancada_Armas
@@ -130,6 +131,22 @@ MonoBehaviour:
   _preventDespawnOnDisconnect: 0
   _defaultDespawnType: 0
   _initializedTimestamp: 0
+--- !u!114 &5070517899035707404
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7866405923995942562}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 839cdb89736b4b8693a0d28ee3cf8f44, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: ZombieSurvival.Runtime::ZombieSurvival.Building.Placeable
+  _componentIndexCache: 255
+  _addedNetworkObject: {fileID: 5055421511827897423}
+  _networkObjectCache: {fileID: 0}
+  item: {fileID: 11400000, guid: e3ca832f7299f9c4dabe461a7421b8c0, type: 2}
 --- !u!114 &7403931669788115342
 MonoBehaviour:
   m_ObjectHideFlags: 0

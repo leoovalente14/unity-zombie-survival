@@ -12,6 +12,7 @@ GameObject:
   - component: {fileID: 4350320057361858962}
   - component: {fileID: 3731445768622536953}
   - component: {fileID: 6264934753657478314}
+  - component: {fileID: 942274166436161530}
   - component: {fileID: 5867209104687144956}
   m_Layer: 0
   m_Name: Bancada_Carpintaria
@@ -130,6 +131,22 @@ MonoBehaviour:
   _preventDespawnOnDisconnect: 0
   _defaultDespawnType: 0
   _initializedTimestamp: 0
+--- !u!114 &942274166436161530
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3053824482893954391}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 839cdb89736b4b8693a0d28ee3cf8f44, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: ZombieSurvival.Runtime::ZombieSurvival.Building.Placeable
+  _componentIndexCache: 255
+  _addedNetworkObject: {fileID: 6264934753657478314}
+  _networkObjectCache: {fileID: 0}
+  item: {fileID: 11400000, guid: 87fb544943012a145bbe9073328ab8fb, type: 2}
 --- !u!114 &5867209104687144956
 MonoBehaviour:
   m_ObjectHideFlags: 0

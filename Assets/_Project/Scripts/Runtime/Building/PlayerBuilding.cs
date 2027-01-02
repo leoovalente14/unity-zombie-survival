@@ -287,7 +287,7 @@ namespace ZombieSurvival.Building
             if (_ghost == null)
                 CreateGhost(source);
             _ghost.SetActive(true);
-            Vector3 offset = _placing == null && Tool == (int)PieceKind.Porta ? _target.Rotation * new Vector3(-PieceShapes.DoorWidth * 0.5f, 0f, 0f) : Vector3.zero;
+            Vector3 offset = _placing == null && Tool == (int)PieceKind.Porta ? _target.Rotation * PieceShapes.Hinge : Vector3.zero;
             _ghost.transform.SetPositionAndRotation(_target.Position + offset, _target.Rotation);
             _ghostMaterial.color = _target.Result == BuildResult.Ok ? new Color(0.35f, 1f, 0.45f, 0.4f) : new Color(1f, 0.3f, 0.25f, 0.4f);
         }
