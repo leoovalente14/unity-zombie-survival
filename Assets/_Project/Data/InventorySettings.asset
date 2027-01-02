@@ -126,3 +126,28 @@ MonoBehaviour:
     count: 1
   - item: {fileID: 11400000, guid: 515c281ed185cdb44a09f9578cf8c6be, type: 2}
     count: 1
+  debugCookKit:
+  - item: {fileID: 11400000, guid: 5dc1cee8a35761f4cac495e1a6c67473, type: 2}
+    count: 1
+  - item: {fileID: 11400000, guid: e99acad8c277487409fa5b6266c02f93, type: 2}
+    count: 1
+  - item: {fileID: 11400000, guid: a8e6783f491ddd6468400d5bbeca1e68, type: 2}
+    count: 1
+  - item: {fileID: 11400000, guid: 079c6414a198fc34aaeb018fd483173a, type: 2}
+    count: 5
+  - item: {fileID: 11400000, guid: bc2b225cedc1d6b4cabbb0d0a6cb8bea, type: 2}
+    count: 1
+  - item: {fileID: 11400000, guid: fa8663c1717197e4594dca138e6da77e, type: 2}
+    count: 1
+  - item: {fileID: 11400000, guid: c1e5090dff5574242b3351b985c81793, type: 2}
+    count: 1
+  - item: {fileID: 11400000, guid: 3d64f5e9a560f72428ffab40a19aae5d, type: 2}
+    count: 2
+  - item: {fileID: 11400000, guid: ba6c0a20224c2b143b0119e0961c798b, type: 2}
+    count: 1
+  - item: {fileID: 11400000, guid: 159b11cc7b5f67a46baad4bee2c57ecc, type: 2}
+    count: 1
+  - item: {fileID: 11400000, guid: 7b9fe852fdffa024ba4a0e5680d55c19, type: 2}
+    count: 1
+  - item: {fileID: 11400000, guid: 2d92bdf625a4f5d4087a080d8d32a4a1, type: 2}
+    count: 1

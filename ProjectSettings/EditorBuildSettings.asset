@@ -59,4 +59,7 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/_Project/Scenes/Teste_Construcao.unity
     guid: 889193007ab9c174f8983bf5fa0aeab9
+  - enabled: 1
+    path: Assets/_Project/Scenes/Teste_Cozinha.unity
+    guid: 2ef2ee0978d5ad64cb79b5eedabdbeb3
   m_configObjects: {}

@@ -78,7 +78,7 @@ namespace ZombieSurvival.Tests
 
             inv.ServerModel.Clear();
             Give(inv, "mochila_media", 1);
-            foreach ((string id, int n) in new[] { ("panela", 1), ("batata", 3), ("lata_feijao", 1), ("garrafa_agua", 1), ("agua_suja", 1), ("tenis", 1), ("luvas_trabalho", 1) })
+            foreach ((string id, int n) in new[] { ("panela", 1), ("batata", 3), ("lata_feijao", 1), ("garrafa_agua", 1), ("agua_suja", 1), ("botas", 1), ("luvas_la", 1), ("tenis", 1), ("luvas_trabalho", 1) }) // as duas primeiras roupas já entram vestidas
                 Give(inv, id, n);
             yield return Wait(0.3f);
 
@@ -86,10 +86,10 @@ namespace ZombieSurvival.Tests
             RecipeDefinition soup = crafting.Book.Get("sopa"), boil = crafting.Book.Get("ferver_agua");
             Assert.AreEqual(CraftResult.FaltaBancada, CraftingLogic.Check(inv.Model, soup, inv.Database, crafting.Context));
             Workbench fire = Object.FindObjectsByType<Workbench>(FindObjectsSortMode.None).First(b => b.Kind == BenchKind.Cozinha);
-            Vector3 feet = fire.transform.position + new Vector3(0f, 0.05f, -2.2f);
+            Vector3 feet = fire.transform.position + new Vector3(0f, 0.05f, -1.8f);
             inv.GetComponent<PlayerMotor>().ServerTeleport(feet, 0f);
             yield return Wait(0.5f);
-            inv.GetComponent<PlayerInputReader>().SetLook(0f, 30f);
+            inv.GetComponent<PlayerInputReader>().SetLook(0f, 38f);
             yield return Wait(0.5f);
             Assert.AreSame(fire.gameObject, inv.GetComponent<PlayerInteractor>().AimTarget(cam, out string prompt)?.gameObject);
             Assert.AreEqual("Usar fogueira", prompt);
@@ -111,20 +111,32 @@ namespace ZombieSurvival.Tests
             yield return Wait(0.5f);
             Assert.AreEqual(warmth + temperature.Settings.mealWarmth, temperature.Insulation, 0.1f);
 
-            // Luvas e tênis nos espaços novos.
+            // Luvas e tênis nos espaços novos, no lugar das que já estavam.
             foreach (string id in new[] { "tenis", "luvas_trabalho" })
             {
                 inv.RequestUse(inv.ServerModel.FindStored(inv.Database.Get(id)).Uid);
                 yield return Wait(0.4f);
             }
-            Assert.IsNotNull(inv.ServerModel.GetClothing(ClothingSlot.Pes));
-            Assert.IsNotNull(inv.ServerModel.GetClothing(ClothingSlot.Maos));
+            Assert.AreEqual("tenis", inv.ServerModel.GetClothing(ClothingSlot.Pes).Definition.id);
+            Assert.AreEqual("luvas_trabalho", inv.ServerModel.GetClothing(ClothingSlot.Maos).Definition.id);
             Assert.AreEqual(0.7f, inv.ServerModel.StepNoise, 0.001f);
             screen.Close();
             yield return Wait(0.2f);
             screen.Open();
             yield return Wait(0.8f);
             yield return Photo("roupas");
+
+            // Largadas, as luvas ficam deitadas no chão.
+            screen.Close();
+            inv.GetComponent<PlayerInputReader>().SetLook(180f, 30f); // de costas para o fogo
+            yield return Wait(0.5f);
+            inv.RequestDrop(inv.ServerModel.FindStored(inv.Database.Get("luvas_la")).Uid);
+            yield return Wait(1.5f);
+            WorldItem gloves = Object.FindObjectsByType<WorldItem>(FindObjectsSortMode.None).First(w => w.ServerStacks.Any(s => s.ItemId == "luvas_la"));
+            Vector3 angles = Quaternion.LookRotation(gloves.transform.position - cam.transform.position).eulerAngles;
+            inv.GetComponent<PlayerInputReader>().SetLook(angles.y, Mathf.DeltaAngle(0f, angles.x));
+            yield return Wait(0.3f);
+            yield return Photo("no-chao");
             cam.targetTexture = null;
         }
 

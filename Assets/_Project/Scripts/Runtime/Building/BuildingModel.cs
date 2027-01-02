@@ -112,7 +112,7 @@ namespace ZombieSurvival.Building
         public static int DoorTurnAwayFrom(PieceKey key, Vector3 localPoint)
         {
             LocalPose(key, 0, out Vector3 position, out Quaternion rotation);
-            return (Quaternion.Inverse(rotation) * (localPoint - position)).z > 0f ? 0 : 1;
+            return (Quaternion.Inverse(rotation) * (localPoint - position)).z > 0f ? 1 : 0; // a porta se estende para -X: giro positivo leva a ponta para +Z
         }
 
         public bool IsEmpty => _pieces.Count == 0;

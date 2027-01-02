@@ -85,6 +85,20 @@ MonoBehaviour:
     scale: {x: 1, y: 1, z: 1}
     uprightRotation: {x: 0, y: -0, z: -0, w: 1}
     size: {x: 0.16946666, y: 0.08846667, z: 0.079}
+  - itemId: batata
+    mesh: {fileID: -5206151638497013682, guid: fefd1b1a8c3a5db4aade5a6d55d75642, type: 3}
+    position: {x: 0.01099135, y: 0.003459312, z: -0.010894373}
+    rotation: {x: 0, y: 0, z: 0, w: 1}
+    scale: {x: 1, y: 1, z: 1}
+    uprightRotation: {x: 0, y: -0, z: -0, w: 1}
+    size: {x: 0.17716047, y: 0.077203825, z: 0.12944515}
+  - itemId: batata_assada
+    mesh: {fileID: 7032114488930242581, guid: ede800c2c84ae9d43a0f3f9370c4d202, type: 3}
+    position: {x: -0, y: -0, z: -0}
+    rotation: {x: 0, y: 0, z: 0, w: 1}
+    scale: {x: 1, y: 1, z: 1}
+    uprightRotation: {x: 0, y: -0, z: -0, w: 1}
+    size: {x: 0.16167961, y: 0.105, z: 0.17}
   - itemId: bau
     mesh: {fileID: -252143650278640632, guid: 91fa750364f055e4ca522bc3a9234823, type: 3}
     position: {x: -0, y: -0, z: -0.002000004}
@@ -92,6 +106,13 @@ MonoBehaviour:
     scale: {x: 1, y: 1, z: 1}
     uprightRotation: {x: 0, y: -0, z: -0, w: 1}
     size: {x: 0.46, y: 0.46, z: 0.464}
+  - itemId: botas
+    mesh: {fileID: -1984089452061417910, guid: 3256c2a97b62f6846b54377aa7cd7658, type: 3}
+    position: {x: -0, y: -0, z: -0.0009999871}
+    rotation: {x: 0, y: 0, z: 0, w: 1}
+    scale: {x: 1, y: 1, z: 1}
+    uprightRotation: {x: 0, y: -0, z: -0, w: 1}
+    size: {x: 0.204, y: 0.262, z: 0.272}
   - itemId: calca_jeans
     mesh: {fileID: -3050708786152345893, guid: 89cfee74b4b8e9d409aa44fbf225590a, type: 3}
     position: {x: -0, y: 0.085, z: 0.36749998}
@@ -148,6 +169,13 @@ MonoBehaviour:
     scale: {x: 1, y: 1, z: 1}
     uprightRotation: {x: 0, y: -0, z: -0, w: 1}
     size: {x: 0.066, y: 0.028000018, z: 0.311}
+  - itemId: feijao_quente
+    mesh: {fileID: -3923310708415082287, guid: 00ebf6789acb3d0429b663c682b15555, type: 3}
+    position: {x: -0.00694146, y: -0, z: 0.004068151}
+    rotation: {x: 0, y: 0, z: 0, w: 1}
+    scale: {x: 1, y: 1, z: 1}
+    uprightRotation: {x: 0, y: -0, z: -0, w: 1}
+    size: {x: 0.10686306, y: 0.17711893, z: 0.08927406}
   - itemId: fogueira
     mesh: {fileID: -252143650278640632, guid: 24c6afe40897aa9458a0d20350ce89f5, type: 3}
     position: {x: -0, y: -0, z: -0.002000004}
@@ -204,6 +232,20 @@ MonoBehaviour:
     scale: {x: 1, y: 1, z: 1}
     uprightRotation: {x: 0, y: -0, z: -0, w: 1}
     size: {x: 0.09890988, y: 0.132, z: 0.104}
+  - itemId: luvas_la
+    mesh: {fileID: -2202617470517762474, guid: 9d3e43989beb3fd49acbc5470730af6b, type: 3}
+    position: {x: -0, y: 0.019999998, z: 0.095249996}
+    rotation: {x: -0.70710677, y: 0, z: 0, w: 0.70710677}
+    scale: {x: 1, y: 1, z: 1}
+    uprightRotation: {x: 0, y: -0, z: -0, w: 1}
+    size: {x: 0.25974748, y: 0.040000007, z: 0.17949998}
+  - itemId: luvas_trabalho
+    mesh: {fileID: -7879642397124790675, guid: dc6962f5bd4ac3d4bbbe609f4e6f9d88, type: 3}
+    position: {x: -0, y: 0.018999998, z: 0.095249996}
+    rotation: {x: -0.70710677, y: 0, z: 0, w: 0.70710677}
+    scale: {x: 1, y: 1, z: 1}
+    uprightRotation: {x: 0, y: -0, z: -0, w: 1}
+    size: {x: 0.25974748, y: 0.03900001, z: 0.17949998}
   - itemId: machado
     mesh: {fileID: -7155574301111145916, guid: 9632eeecfade6964fbadf57098f53207, type: 3}
     position: {x: -0.004999995, y: 0.02300001, z: 0.17749995}
@@ -260,6 +302,13 @@ MonoBehaviour:
     scale: {x: 1, y: 1, z: 1}
     uprightRotation: {x: 0, y: -0, z: -0, w: 1}
     size: {x: 0.17067616, y: 0.09817012, z: 0.122779846}
+  - itemId: panela
+    mesh: {fileID: 2899798780400897099, guid: 5735a1fbf914ef742b5dfd928e6d0e26, type: 3}
+    position: {x: 0.10137896, y: -0, z: -0}
+    rotation: {x: 0, y: 0, z: 0, w: 1}
+    scale: {x: 1, y: 1, z: 1}
+    uprightRotation: {x: 0, y: -0, z: -0, w: 1}
+    size: {x: 0.41724208, y: 0.112, z: 0.22}
   - itemId: pedra
     mesh: {fileID: -7097689819927803397, guid: 4a39bc0cc953e6c44b4183e2918b751e, type: 3}
     position: {x: 0.026705027, y: -0, z: 0.00033047795}
@@ -323,6 +372,13 @@ MonoBehaviour:
     scale: {x: 1, y: 1, z: 1}
     uprightRotation: {x: 0, y: -0, z: -0, w: 1}
     size: {x: 0.90199995, y: 0.066000015, z: 0.30832535}
+  - itemId: sopa
+    mesh: {fileID: -4118463448595915019, guid: 0fb5243c1de094c4fa71ef8575370c8d, type: 3}
+    position: {x: 0.011222556, y: -0, z: -0}
+    rotation: {x: 0, y: 0, z: 0, w: 1}
+    scale: {x: 1, y: 1, z: 1}
+    uprightRotation: {x: 0, y: -0, z: -0, w: 1}
+    size: {x: 0.18858436, y: 0.14568335, z: 0.16613925}
   - itemId: sucata_metal
     mesh: {fileID: -2254523769418255300, guid: 36d9ce92a1eacc44d86b7a9f5bdd019e, type: 3}
     position: {x: 0.004670799, y: -0, z: -0.00015294552}
@@ -351,3 +407,10 @@ MonoBehaviour:
     scale: {x: 1, y: 1, z: 1}
     uprightRotation: {x: 0, y: -0, z: -0, w: 1}
     size: {x: 0.14507982, y: 0.048, z: 0.11983185}
+  - itemId: tenis
+    mesh: {fileID: -151712259924034789, guid: 2743487546635964a8bfe768bbb57856, type: 3}
+    position: {x: -0, y: -0, z: -0.0009999871}
+    rotation: {x: 0, y: 0, z: 0, w: 1}
+    scale: {x: 1, y: 1, z: 1}
+    uprightRotation: {x: 0, y: -0, z: -0, w: 1}
+    size: {x: 0.2, y: 0.125, z: 0.272}

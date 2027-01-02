@@ -145,8 +145,10 @@ namespace ZombieSurvival.Tests
             yield return StandAt(P(0f, 0f, 0f), P(0f, 1.2f, -0.5f));
             Assert.AreEqual(home.NetworkObject, _inv.GetComponent<PlayerInteractor>().AimTarget(cam, out string prompt));
             Assert.AreEqual("Abrir porta", prompt);
-            home.ServerToggleDoor(door);
+            home.ServerToggleDoor(door, _inv.transform.position);
             yield return Wait(0.6f);
+            BoxCollider leaf = Object.FindObjectsByType<PiecePart>(FindObjectsSortMode.None).Single(p => p.Key.Equals(door)).GetComponent<BoxCollider>();
+            Assert.Less(home.transform.InverseTransformPoint(leaf.transform.TransformPoint(leaf.center)).z, -1.8f, "abre para longe de quem está dentro");
             yield return Photo("porta-aberta");
             yield return Walk(home, P(0f, 0f, 0f), Vector3.back, 1.5f);
             Assert.Less(_local.z, -2f, "passa pela porta aberta: " + _local);
@@ -186,7 +188,7 @@ namespace ZombieSurvival.Tests
             home.ServerToggleDoor(door); // fechada, para não tapar a foto
             yield return Wait(0.6f);
             yield return Photo("dentro");
-            home.ServerToggleDoor(door);
+            home.ServerToggleDoor(door, _inv.transform.position);
             _builder.SelectTool(PlayerBuilding.Demolish);
             yield return StandAt(P(0f, 0f, -0.25f), chest.transform.position + Vector3.up * 0.3f);
             _builder.Confirm();

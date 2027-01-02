@@ -32,6 +32,8 @@ namespace ZombieSurvival.Tests
         private void Wear(string id)
         {
             Give(id, 1);
+            if (_inv.GetClothing(_db.Get(id).clothingSlot)?.Definition == _db.Get(id))
+                return; // com o espaço vazio, a roupa já entra vestida
             Assert.AreEqual(InventoryResult.Ok, _inv.TryMove(_inv.FindStored(_db.Get(id)).Uid, ContainerId.Clothing, (int)_db.Get(id).clothingSlot, 0, false));
         }
 
@@ -85,8 +87,15 @@ namespace ZombieSurvival.Tests
         [Test]
         public void RoupasAntigasNaoMudamNada()
         {
-            foreach (string id in new[] { "gorro", "jaqueta", "calca_jeans", "cinto" })
-                Assert.AreEqual((1f, 1f), (_db.Get(id).toolWear, _db.Get(id).stepNoise), id);
+            foreach (ItemDefinition item in _db.Items.Where(i => i.id != "luvas_trabalho" && i.id != "tenis"))
+                Assert.AreEqual((1f, 1f), (item.toolWear, item.stepNoise), item.id);
+        }
+
+        [Test]
+        public void AjustesAntigosGanharamOsNumerosNovos()
+        {
+            Assert.AreEqual(6f, AssetDatabase.LoadAssetAtPath<ZombieSurvival.Temperature.TemperatureSettings>("Assets/_Project/Data/TemperatureSettings.asset").mealWarmth, 0.001f);
+            Assert.AreEqual(0.1f, AssetDatabase.LoadAssetAtPath<ProgressionSettings>("Assets/_Project/Data/ProgressionSettings.asset").cookPerRank, 0.001f);
         }
 
         [Test]

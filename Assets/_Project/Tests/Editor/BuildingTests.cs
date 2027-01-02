@@ -101,7 +101,7 @@ namespace ZombieSurvival.Tests
             BuildingModel.LocalPose(door, 0, out Vector3 position, out Quaternion rotation);
             Vector3 user = position + rotation * new Vector3(0f, 0f, side);
             float angle = BuildingModel.DoorTurnAwayFrom(door, user) == 1 ? -90f : 90f;
-            Vector3 tip = Quaternion.Inverse(rotation) * (rotation * Quaternion.Euler(0f, angle, 0f) * Vector3.right);
+            Vector3 tip = Quaternion.Inverse(rotation) * (rotation * Quaternion.Euler(0f, angle, 0f) * -PieceShapes.Hinge); // da dobradiça para o meio da porta
             Assert.Less(tip.z * side, 0f);
         }
 
