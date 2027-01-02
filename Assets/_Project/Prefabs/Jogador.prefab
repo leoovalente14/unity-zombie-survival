@@ -301,6 +301,7 @@ MonoBehaviour:
   hitRadius: 0.35
   hitNoiseRadius: 8
   swingNoiseRadius: 3
+  harvestNoiseRadius: 16
   itemModels: {fileID: 11400000, guid: 13ecab9bde0076840b00f61e3e27101d, type: 2}
 --- !u!114 &8868111089193940424
 MonoBehaviour:

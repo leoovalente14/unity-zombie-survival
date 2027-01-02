@@ -87,6 +87,7 @@ namespace ZombieSurvival.Tests
             float xp = PlayerProgression.Local.Xp;
             combat.TrySwing();
             yield return Until(() => tree.Left == tree.Units - 2, 5f);
+            yield return Until(() => lastNotice != null, 5f); // o aviso chega pela rede, um pouco depois
             Assert.AreEqual("+2 Tábua de madeira", lastNotice);
             Assert.AreEqual(2, inv.ServerModel.CountOf(inv.Database.Get("madeira")));
             Assert.AreEqual(1f / 200f, inv.ServerModel.HeldItem.Wear, 0.0001f, "cortar gasta o machado");
@@ -95,8 +96,11 @@ namespace ZombieSurvival.Tests
             while (tree.Left > 0)
             {
                 int before = tree.Left;
-                combat.TrySwing();
-                yield return Until(() => tree.Left < before, 5f);
+                yield return Until(() =>
+                {
+                    combat.TrySwing(); // continua clicando: dentro do intervalo entre golpes o clique não vale
+                    return tree.Left < before;
+                }, 5f);
             }
             yield return Wait(0.9f);
             yield return Photo("caindo");

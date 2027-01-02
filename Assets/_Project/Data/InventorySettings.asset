@@ -87,3 +87,10 @@ MonoBehaviour:
     count: 1
   - item: {fileID: 11400000, guid: 4489776bc7f52b34391d6a2343712ff4, type: 2}
     count: 2
+  debugGatherKit:
+  - item: {fileID: 11400000, guid: baa645d4ec94c64439d1e769b77097d3, type: 2}
+    count: 1
+  - item: {fileID: 11400000, guid: 7668a0c6ced1c0349bf63392d4083d84, type: 2}
+    count: 1
+  - item: {fileID: 11400000, guid: c4431896477568845bf789ef023c27d4, type: 2}
+    count: 1

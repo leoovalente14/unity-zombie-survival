@@ -155,6 +155,13 @@ MonoBehaviour:
     scale: {x: 1, y: 1, z: 1}
     uprightRotation: {x: 0, y: -0, z: -0, w: 1}
     size: {x: 0.3, y: 0.04600004, z: 0.69499993}
+  - itemId: machado_pedra
+    mesh: {fileID: -838967004533318849, guid: 8976772537b6ce844a631f791efb0706, type: 3}
+    position: {x: -0.0325, y: 0.030000007, z: 0.17499998}
+    rotation: {x: -0.70710677, y: 0, z: 0, w: 0.70710677}
+    scale: {x: 1, y: 1, z: 1}
+    uprightRotation: {x: 0, y: -0, z: -0, w: 1}
+    size: {x: 0.23500001, y: 0.060000036, z: 0.69}
   - itemId: madeira
     mesh: {fileID: -5500179358676203757, guid: e27e1268b1cfa2140bb29d0edfae6cbe, type: 3}
     position: {x: -0.0059999824, y: -0, z: 0.009137869}
@@ -197,6 +204,20 @@ MonoBehaviour:
     scale: {x: 1, y: 1, z: 1}
     uprightRotation: {x: 0, y: -0, z: -0, w: 1}
     size: {x: 0.29107562, y: 0.14995055, z: 0.19870788}
+  - itemId: picareta
+    mesh: {fileID: 4939311858076353206, guid: 2e09346ecb38ccf4bab377d1d5a864a1, type: 3}
+    position: {x: -0.011500001, y: 0.03200001, z: 0.18999997}
+    rotation: {x: -0.70710677, y: 0, z: 0, w: 0.70710677}
+    scale: {x: 1, y: 1, z: 1}
+    uprightRotation: {x: 0, y: -0, z: -0, w: 1}
+    size: {x: 0.547, y: 0.06400004, z: 0.71999997}
+  - itemId: picareta_pedra
+    mesh: {fileID: -8163404203358526151, guid: 6a3fb88149d5c45429247bcc93a68bf4, type: 3}
+    position: {x: -0.00999999, y: 0.02800001, z: 0.17499998}
+    rotation: {x: -0.70710677, y: 0, z: 0, w: 0.70710677}
+    scale: {x: 1, y: 1, z: 1}
+    uprightRotation: {x: 0, y: -0, z: -0, w: 1}
+    size: {x: 0.43, y: 0.05600004, z: 0.69}
   - itemId: produto_limpeza
     mesh: {fileID: 8755630630285299030, guid: 47c30721dff9fe24d9aa261e04926065, type: 3}
     position: {x: -0.011500001, y: -0, z: -0.0022500008}
