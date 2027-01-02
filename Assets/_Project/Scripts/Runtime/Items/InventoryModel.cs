@@ -112,9 +112,12 @@ namespace ZombieSurvival.Items
         public int HeldUid => HeldItem?.Uid ?? 0;
 
         /// <summary>Partes do corpo que aceitam roupa (na ordem em que aparecem na tela).</summary>
-        public static readonly ClothingSlot[] ClothingSlots = { ClothingSlot.Cabeca, ClothingSlot.Tronco, ClothingSlot.Cintura, ClothingSlot.Pernas };
+        public static readonly ClothingSlot[] ClothingSlots =
+        {
+            ClothingSlot.Cabeca, ClothingSlot.Tronco, ClothingSlot.Cintura, ClothingSlot.Pernas, ClothingSlot.Pes, ClothingSlot.Maos,
+        };
 
-        private const int ClothingArraySize = (int)ClothingSlot.Cintura + 1;
+        private const int ClothingArraySize = (int)ClothingSlot.Pes + 1;
         // Índice = (int)ClothingSlot. O 0 (Nenhum) fica sempre vazio.
         private readonly ItemInstance[] _clothing = new ItemInstance[ClothingArraySize];
         private int _nextUid = 1;

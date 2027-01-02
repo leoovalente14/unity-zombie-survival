@@ -584,13 +584,14 @@ namespace ZombieSurvival.UI
             _preview.Setup(raw);
 
             float left = Pad, right = PanelW - Pad - 110f, y = Top + 82f;
-            // Roupas (Sistema 10), na mesma ordem de InventoryModel.ClothingSlots: cabeça, tronco, cintura e pernas.
-            float[] tops = { y, y + 108f, y + 236f, y + 336f };
-            float[] heights = { 98f, 118f, 90f, 124f };
+            // Roupas (Sistema 10), na mesma ordem de InventoryModel.ClothingSlots: cabeça, tronco, cintura, pernas e pés
+            // à esquerda; mãos à direita, entre a mochila e a arma.
+            float[] tops = { y, y + 90f, y + 198f, y + 274f, y + 384f, y + 150f };
+            float[] heights = { 80f, 98f, 66f, 100f, 76f, 80f };
             for (int i = 0; i < _clothingBoxes.Length; i++)
-                _clothingBoxes[i] = BuildSlot(InventoryText.SlotName(InventoryModel.ClothingSlots[i]), left, tops[i], 110f, heights[i]);
-            _slotBox = BuildSlot("Mochila", right, y, 110f, 160f);
-            _handBox = BuildSlot("Na mão", right, y + 190f, 110f, 270f);
+                _clothingBoxes[i] = BuildSlot(InventoryText.SlotName(InventoryModel.ClothingSlots[i]), InventoryModel.ClothingSlots[i] == ClothingSlot.Maos ? right : left, tops[i], 110f, heights[i]);
+            _slotBox = BuildSlot("Mochila", right, y, 110f, 140f);
+            _handBox = BuildSlot("Na mão", right, y + 240f, 110f, 220f);
 
             // Os números exatos do que a HUD mostra só com ícones.
             _clockText = Label(string.Empty, left, Top + 26f, PanelW - Pad * 2f, 17, TextAnchor.UpperRight, SoftText);

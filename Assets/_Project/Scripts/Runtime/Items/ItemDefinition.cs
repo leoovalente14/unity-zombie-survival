@@ -26,6 +26,8 @@ namespace ZombieSurvival.Items
         Tronco,
         Pernas,
         Cintura,
+        Maos,
+        Pes,
     }
 
     /// <summary>O item é uma bandagem? (Sangramento, Sistema 12.)</summary>
