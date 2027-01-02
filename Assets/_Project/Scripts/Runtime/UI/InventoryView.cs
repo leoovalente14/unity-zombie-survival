@@ -1665,6 +1665,7 @@ namespace ZombieSurvival.UI
                 string effects = string.Empty;
                 if (d.food > 0f) effects += $" +{d.food:0} fome";
                 if (d.water > 0f) effects += $" +{d.water:0} sede";
+                if (d.warmMinutes > 0f) effects += $", ajuda contra o frio por {d.warmMinutes:0} min";
                 if (d.heal > 0f) effects += $" +{d.heal:0} vida";
                 if (d.cureInfection > 0f) effects += $" <color=#9fe0a0>-{d.cureInfection:0}% infecção</color>";
                 if (d.curePoison > 0f) effects += $" <color=#9fe0a0>-{d.curePoison:0}% intoxicação</color>";
@@ -1681,6 +1682,8 @@ namespace ZombieSurvival.UI
                 if (d.IsRepairKit) effects += $" +{d.repairsWeapon * 100f:0}% no estado da arma";
                 if (d.IsBackpack) effects += $" espaço {d.backpackWidth}x{d.backpackHeight}";
                 if (d.warmth > 0f) effects += $" {InventoryText.SlotName(d.clothingSlot).ToLowerInvariant()}, +{d.warmth:0} °C no frio";
+                if (d.toolWear < 1f) effects += $", ferramenta gasta {(1f - d.toolWear) * 100f:0}% menos";
+                if (d.stepNoise < 1f) effects += $", passos {(1f - d.stepNoise) * 100f:0}% mais silenciosos";
                 if (d.extraHotbarSlots > 0) effects += $" +{d.extraHotbarSlots} espaços na hotbar";
 
                 _tooltip.text = $"<size=18><b>{d.displayName}</b>{(count > 1 ? " x" + count : "")}</size>\n" +

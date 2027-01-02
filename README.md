@@ -177,6 +177,15 @@ Com o **martelo** na mão aparece a barra de construir: a roda do mouse troca a 
 - Código: `Runtime/Building`. `BuildingModel` são as regras puras; `Building` é a construção na rede; `PlayerBuilding` é quem constrói; `BaseWorld` salva em `<cena>_base`. Custos em `Data/BuildingSettings`.
 - Atalho de teste: **0** dá martelo, madeira, baú e cama. Cena `Teste_Construcao`.
 
+## Sistema 20: cozinha, luvas e calçados
+
+- **Fogueira** (feita na mão com 3 madeiras e 5 pedras): E abre as receitas dela. Batata assada, feijão quente, sopa, água fervida (água suja vira limpa) e carvão ativado. Sopa e água pedem **panela**, que não se gasta.
+- Comida quente mata mais fome, não intoxica e ajuda contra o frio por alguns minutos (como +6 °C de roupa).
+- Habilidade nova **Cozinha**: refeições quentes rendem +10% por ponto.
+- Mãos: luvas de lã (+3 °C) e de trabalho (ferramenta gasta 30% menos). Pés: botas (+4 °C) e tênis (passos 30% mais silenciosos).
+- Campos novos na ficha do item: `warmMinutes`, `toolWear`, `stepNoise`.
+- Atalho de teste: **Q** dá comida crua, panela, fogueira, luvas e calçados. Cena `Teste_Cozinha`.
+
 ### Cenas de teste (menu Zombie Survival)
 
 - **Montar cena de teste de inventário** → `Teste_Inventario`
@@ -197,6 +206,7 @@ Com o **martelo** na mão aparece a barra de construir: a roda do mouse troca a 
 | 8 | mochila, machado e picareta |
 | 9 | plantas e materiais para as bancadas |
 | 0 | martelo, madeira, baú e cama |
+| Q | comida crua, panela, fogueira, luvas e calçados |
 | O / P | tela de fabricar / mochila e materiais de fabricação |
 | Y | mordida de teste |
 | F6 / F7 / F8 / F9 | kit de itens / próxima mochila / 3 sucatas (6 kg) / esvaziar |

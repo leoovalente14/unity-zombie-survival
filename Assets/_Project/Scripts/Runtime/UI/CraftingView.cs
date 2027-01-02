@@ -201,7 +201,7 @@ namespace ZombieSurvival.UI
 
         // ------------------------------------------------------------------ Mouse
 
-        private static Rect GroupArea(int i) => new Rect(Pad + i * 70f, Top + 69f, 62f, 52f);
+        private static Rect GroupArea(int i) => new Rect(Pad + i * 61f, Top + 69f, 55f, 52f);
 
         private void HandleMouse()
         {
@@ -235,7 +235,7 @@ namespace ZombieSurvival.UI
             if (busy)
                 return; // enquanto fabrica, só dá para cancelar
 
-            for (int i = 0; i <= (int)RecipeGroup.Base; i++)
+            for (int i = 0; i <= (int)RecipeGroup.Comida; i++)
             {
                 if (GroupArea(i).Contains(p))
                     SetFilter((RecipeGroup)i, _onlyReady);
@@ -301,7 +301,7 @@ namespace ZombieSurvival.UI
 
         private void DrawFilters()
         {
-            for (int i = 0; i <= (int)RecipeGroup.Base; i++)
+            for (int i = 0; i <= (int)RecipeGroup.Comida; i++)
             {
                 RecipeGroup group = (RecipeGroup)i;
                 bool active = group == _group && _bench == BenchKind.Nenhuma;
@@ -317,7 +317,7 @@ namespace ZombieSurvival.UI
                 // O desenho é o do primeiro resultado do grupo: filtro novo não precisa de arte.
                 RecipeDefinition sample = _crafting.Book.Recipes.FirstOrDefault(r => r != null && CraftingLogic.GroupOf(r) == group);
                 if (sample != null)
-                    Icon(_listRoot, sample.output, a.position + new Vector2(11f, 6f), 40f);
+                    Icon(_listRoot, sample.output, a.position + new Vector2(7.5f, 6f), 40f);
             }
 
             Vector2 box = ReadyArea.position + new Vector2(0f, 3f);

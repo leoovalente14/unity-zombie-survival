@@ -109,7 +109,7 @@ namespace ZombieSurvival.Interaction
                 PieceKey door = PieceKey.Unpack(part);
                 BuildingModel.LocalPose(door, 0, out Vector3 local, out _);
                 if (Vector3.Distance(eye, building.transform.TransformPoint(local) + Vector3.up) <= reach + serverTolerance)
-                    building.ServerToggleDoor(door);
+                    building.ServerToggleDoor(door, transform.position);
                 return;
             }
             Collider col = target.GetComponentInChildren<Collider>();

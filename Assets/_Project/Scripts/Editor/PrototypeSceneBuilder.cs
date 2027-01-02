@@ -38,6 +38,7 @@ namespace ZombieSurvival.EditorTools
     /// - Teste_Coleta (Sistema 17): floresta à esquerda, rochas à direita e carcaças de carro; ferramentas pela tecla 8.
     /// - Teste_Bancadas (Sistema 18): as três bancadas na frente do nascimento; plantas e materiais pela tecla 9.
     /// - Teste_Construcao (Sistema 19): campo aberto com árvores, rochas e bancadas; martelo e madeira pela tecla 0.
+    /// - Teste_Cozinha (Sistema 20): de noite, com fogueira e bancadas; comida crua, panela, luvas e calçados pela tecla Q.
     /// </summary>
     public static class PrototypeSceneBuilder
     {
@@ -78,6 +79,9 @@ namespace ZombieSurvival.EditorTools
         [MenuItem("Zombie Survival/Montar cena de teste de construção", priority = 14)]
         public static void BuildBase() => Build("Teste_Construcao", loot: false, zombies: false, HelpBuilding + HelpGatheringShort + HelpBenchesShort + HelpInventory, nature: true, benches: true);
 
+        [MenuItem("Zombie Survival/Montar cena de teste de cozinha", priority = 15)]
+        public static void BuildCooking() => Build("Teste_Cozinha", loot: false, zombies: false, HelpCooking + HelpTemperatureShort + HelpBenchesShort + HelpInventory, dayNight: true, startHour: 18f, benches: true);
+
         [MenuItem("Zombie Survival/Montar cena de teste de loot", priority = 3)]
         public static void BuildLoot() => Build("Teste_Loot", loot: true, zombies: false, HelpInventory + HelpLoot);
 
@@ -85,7 +89,7 @@ namespace ZombieSurvival.EditorTools
         public static void BuildZombies() => Build("Teste_Zumbis", loot: false, zombies: true, HelpZombies + HelpInventory);
 
         [MenuItem("Zombie Survival/Montar cena do protótipo completo", priority = 5)]
-        public static void BuildPrototype() => Build("Teste_Prototipo", loot: true, zombies: true, HelpInventory + HelpLoot + HelpZombies + HelpSave + HelpDayNight + HelpTemperatureShort + HelpDiseasesShort + HelpBleedingShort + HelpShootingShort + HelpCraftingShort + HelpLevelsShort + HelpDurabilityShort + HelpGatheringShort + HelpBenchesShort + HelpBuildingShort, dayNight: true, nature: true, benches: true);
+        public static void BuildPrototype() => Build("Teste_Prototipo", loot: true, zombies: true, HelpInventory + HelpLoot + HelpZombies + HelpSave + HelpDayNight + HelpTemperatureShort + HelpDiseasesShort + HelpBleedingShort + HelpShootingShort + HelpCraftingShort + HelpLevelsShort + HelpDurabilityShort + HelpGatheringShort + HelpBenchesShort + HelpBuildingShort + HelpCookingShort, dayNight: true, nature: true, benches: true);
 
         /// <summary>Monta todas as cenas (usado na compilação automática).</summary>
         public static void BuildAll()
@@ -108,6 +112,7 @@ namespace ZombieSurvival.EditorTools
             BuildGathering();
             BuildBenches();
             BuildBase();
+            BuildCooking();
         }
 
         [MenuItem("Zombie Survival/Apagar todos os saves", priority = 20)]
@@ -182,6 +187,11 @@ namespace ZombieSurvival.EditorTools
             "Clique direito na planta: aprender\nCarpintaria (esquerda), metal (meio), armas (direita)\n";
         private const string HelpBenchesShort =
             "<b>BANCADAS</b>\n9 plantas e materiais  |  E usa a bancada (casas e base militar)\n";
+
+        private const string HelpCooking =
+            "<b>COZINHA</b>\nQ comida crua, panela, fogueira, luvas e calçados\nE na fogueira: cozinhar\nComida quente ajuda contra o frio\n";
+        private const string HelpCookingShort =
+            "<b>COZINHA</b>\nQ comida crua, panela, fogueira, luvas e calçados\n";
 
         private const string HelpBuilding =
             "<b>CONSTRUÇÃO</b>\n0 mochila, martelo, 20 madeiras, baú e cama\nMartelo na mão: roda do mouse troca a peça, clique constrói, R gira\n" +
@@ -319,6 +329,7 @@ namespace ZombieSurvival.EditorTools
                     SpawnPoint(benchRoot, "Bancada_Carpintaria", new Vector3(-4.5f, 0f, -19f), 180f);
                     SpawnPoint(benchRoot, "Bancada_Metal", new Vector3(0f, 0f, -19f), 180f);
                     SpawnPoint(benchRoot, "Bancada_Armas", new Vector3(4.5f, 0f, -19f), 180f);
+                    SpawnPoint(benchRoot, "Fogueira", new Vector3(8f, 0f, -21f), 180f);
                 }
             }
 

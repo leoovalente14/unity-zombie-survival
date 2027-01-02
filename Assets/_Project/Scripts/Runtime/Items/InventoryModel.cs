@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -164,6 +165,22 @@ namespace ZombieSurvival.Items
                 }
                 return total;
             }
+        }
+
+        /// <summary>Quanto as roupas vestidas poupam a ferramenta (1 = nada).</summary>
+        public float ToolWear => ClothingProduct(d => d.toolWear);
+        /// <summary>Quanto as roupas vestidas abafam os passos (1 = nada).</summary>
+        public float StepNoise => ClothingProduct(d => d.stepNoise);
+
+        private float ClothingProduct(Func<ItemDefinition, float> value)
+        {
+            float total = 1f;
+            foreach (ItemInstance c in _clothing)
+            {
+                if (c != null)
+                    total *= value(c.Definition);
+            }
+            return total;
         }
 
         private static bool IsValidSlot(ClothingSlot slot) => slot > ClothingSlot.Nenhum && (int)slot < ClothingArraySize;

@@ -60,12 +60,15 @@ namespace ZombieSurvival.Building
             return removed;
         }
 
+        /// <summary>Abre ou fecha. Ao abrir, a porta vai para longe de quem está em "user" (posição no mundo).</summary>
         [Server]
-        public void ServerToggleDoor(PieceKey key)
+        public void ServerToggleDoor(PieceKey key, Vector3? user = null)
         {
             if (!Model.TryGet(key, out Piece piece) || piece.Kind != PieceKind.Porta)
                 return;
             piece.Open = !piece.Open;
+            if (piece.Open && user.HasValue)
+                piece.Turn = BuildingModel.DoorTurnAwayFrom(key, transform.InverseTransformPoint(user.Value));
             ServerSet(key, piece);
         }
 
@@ -160,7 +163,7 @@ namespace ZombieSurvival.Building
         /// <summary>null = não se usa (parede, piso...).</summary>
         public string Prompt => Piece.Kind != PieceKind.Porta ? null : Piece.Open ? "Fechar porta" : "Abrir porta";
 
-        public void ServerInteract(GameObject player) => Building.ServerToggleDoor(Key);
+        public void ServerInteract(GameObject player) => Building.ServerToggleDoor(Key, player.transform.position);
 
         internal static PiecePart Create(Building building, BuildingSettings settings, PieceKey key, Piece piece)
         {
@@ -201,7 +204,7 @@ namespace ZombieSurvival.Building
                 r.sharedMaterial = material;
         }
 
-        private Quaternion TargetRotation => _closed * Quaternion.Euler(0f, Piece.Open ? OpenAngle : 0f, 0f);
+        private Quaternion TargetRotation => _closed * Quaternion.Euler(0f, !Piece.Open ? 0f : Piece.Turn == 1 ? -OpenAngle : OpenAngle, 0f);
 
         internal void SetState(Piece piece)
         {

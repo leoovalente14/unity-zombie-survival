@@ -176,7 +176,7 @@ namespace ZombieSurvival.Combat
             if (!hitSomething && !harvested)
                 return;
             if (weapon != null && weapon.Definition.IsMeleeWeapon)
-                _inventory.ServerWearHeld();
+                _inventory.ServerWearHeld(_inventory.ServerModel.ToolWear);
             if (hitSomething && Owner.IsValid)
                 TargetHit(Owner);
         }

@@ -39,5 +39,7 @@ namespace ZombieSurvival.Progression
         [Range(0f, 0.2f)] public float aimPerRank = 0.08f;
         [Tooltip("Artesanato: fração a menos de tempo para fabricar por ponto.")]
         [Range(0f, 0.2f)] public float craftPerRank = 0.1f;
+        [Tooltip("Cozinha: fração a mais de fome e sede que as refeições quentes matam, por ponto.")]
+        [Range(0f, 0.3f)] public float cookPerRank = 0.1f;
     }
 }

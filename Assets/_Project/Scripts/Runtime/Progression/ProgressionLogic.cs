@@ -10,6 +10,7 @@ namespace ZombieSurvival.Progression
         Forca,
         Mira,
         Artesanato,
+        Cozinha,
     }
 
     /// <summary>
@@ -18,7 +19,7 @@ namespace ZombieSurvival.Progression
     /// </summary>
     public static class ProgressionLogic
     {
-        public const int PerkCount = 5;
+        public const int PerkCount = 6;
         private const int BitsPerPerk = 4;
         private const int PerkMask = (1 << BitsPerPerk) - 1;
 

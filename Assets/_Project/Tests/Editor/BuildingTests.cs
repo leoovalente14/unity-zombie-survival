@@ -95,6 +95,17 @@ namespace ZombieSurvival.Tests
         }
 
         [Test]
+        public void PortaAbreParaLongeDeQuemUsa([Values(PieceSlot.PortaX, PieceSlot.PortaZ)] PieceSlot slot, [Values(-1f, 1f)] float side)
+        {
+            PieceKey door = new PieceKey(0, 0, 0, slot);
+            BuildingModel.LocalPose(door, 0, out Vector3 position, out Quaternion rotation);
+            Vector3 user = position + rotation * new Vector3(0f, 0f, side);
+            float angle = BuildingModel.DoorTurnAwayFrom(door, user) == 1 ? -90f : 90f;
+            Vector3 tip = Quaternion.Inverse(rotation) * (rotation * Quaternion.Euler(0f, angle, 0f) * Vector3.right);
+            Assert.Less(tip.z * side, 0f);
+        }
+
+        [Test]
         public void TirarAFundacaoDerrubaSoOQueElaSegurava()
         {
             Put(PieceKind.Fundacao, Floor(0, 0, 0));

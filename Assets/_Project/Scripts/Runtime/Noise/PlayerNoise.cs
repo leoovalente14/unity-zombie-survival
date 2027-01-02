@@ -1,5 +1,6 @@
 using FishNet.Object;
 using UnityEngine;
+using ZombieSurvival.Items;
 using ZombieSurvival.Player;
 using ZombieSurvival.Vitals;
 
@@ -24,6 +25,7 @@ namespace ZombieSurvival.Noise
 
         private PlayerMotor _motor;
         private PlayerVitals _vitals;
+        private PlayerInventory _inventory;
         private float _stepTimer;
         private bool _wasGrounded = true;
 
@@ -38,6 +40,7 @@ namespace ZombieSurvival.Noise
         {
             _motor = GetComponent<PlayerMotor>();
             _vitals = GetComponent<PlayerVitals>();
+            _inventory = GetComponent<PlayerInventory>();
         }
 
         private void Update()
@@ -57,6 +60,11 @@ namespace ZombieSurvival.Noise
                 CurrentRadius = runRadius;
             else
                 CurrentRadius = walkRadius;
+
+            // Calçado macio abafa os passos (o dono só usa para a HUD).
+            InventoryModel clothes = _inventory == null ? null : IsServerInitialized ? _inventory.ServerModel : _inventory.Model;
+            if (clothes != null)
+                CurrentRadius *= clothes.StepNoise;
 
             if (!IsServerInitialized)
                 return;

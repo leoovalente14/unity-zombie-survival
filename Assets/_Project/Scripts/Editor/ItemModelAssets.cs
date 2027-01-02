@@ -24,7 +24,7 @@ namespace ZombieSurvival.EditorTools
         private static readonly HashSet<string> LyingItems = new HashSet<string>
         {
             "taco", "machado", "faca", "rifle", "jaqueta", "casaco_inverno", "calca_jeans", "calca_termica",
-            "martelo", "lanca", "taco_pregos", "picareta", "machado_pedra", "picareta_pedra",
+            "martelo", "lanca", "taco_pregos", "picareta", "machado_pedra", "picareta_pedra", "luvas_la", "luvas_trabalho",
         };
 
         internal static Material PrepareMaterial()

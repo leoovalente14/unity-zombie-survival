@@ -10,6 +10,7 @@ using ZombieSurvival.Crafting;
 using ZombieSurvival.Diseases;
 using ZombieSurvival.Interaction;
 using ZombieSurvival.Progression;
+using ZombieSurvival.Temperature;
 using ZombieSurvival.Vitals;
 
 namespace ZombieSurvival.Items
@@ -164,8 +165,12 @@ namespace ZombieSurvival.Items
                 InventoryResult r = _server.TryConsume(uid, out _);
                 if (r == InventoryResult.Ok && _vitals != null)
                 {
-                    if (def.food > 0f) _vitals.Eat(def.food);
-                    if (def.water > 0f) _vitals.Drink(def.water);
+                    bool cooked = def.warmMinutes > 0f;
+                    float cooking = cooked && TryGetComponent(out PlayerProgression progression) ? progression.MealMultiplier : 1f;
+                    if (def.food > 0f) _vitals.Eat(def.food * cooking);
+                    if (def.water > 0f) _vitals.Drink(def.water * cooking);
+                    if (cooked && TryGetComponent(out PlayerTemperature temperature))
+                        temperature.ServerWarmMeal(def.warmMinutes);
                     if (def.heal > 0f) _vitals.Heal(def.heal);
                 }
                 if (r == InventoryResult.Ok && _disease != null)

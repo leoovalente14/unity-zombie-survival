@@ -176,6 +176,23 @@ namespace ZombieSurvival.EditorTools
                 d => { d.meleeDamage = 28f; d.meleeRange = 3.0f; d.meleeCooldown = 0.9f; d.durability = 60; });
             Item("taco_pregos", "Taco com pregos", "T. PREGOS", ItemCategory.Arma, 1, 3, 1.5f, 1, new Color(0.7f, 0.5f, 0.35f), "Taco reforçado na bancada.",
                 d => { d.meleeDamage = 38f; d.meleeRange = 2.0f; d.meleeCooldown = 0.65f; d.durability = 180; });
+            // Cozinha, luvas e calçados (Sistema 20).
+            Item("batata", "Batata", "BATATA", ItemCategory.Comida, 1, 1, 0.25f, 5, new Color(0.62f, 0.48f, 0.28f), "Crua pode fazer mal. Asse na fogueira.",
+                d => { d.food = 8f; d.poisonChance = 0.3f; d.poison = 20f; });
+            Item("batata_assada", "Batata assada", "B. ASSADA", ItemCategory.Comida, 1, 1, 0.25f, 5, new Color(0.7f, 0.5f, 0.25f), "Simples e quente.",
+                d => { d.food = 25f; d.warmMinutes = 3f; });
+            Item("feijao_quente", "Feijão quente", "F. QUENTE", ItemCategory.Comida, 1, 1, 0.4f, 1, new Color(0.7f, 0.35f, 0.18f), "Bem melhor do que frio na lata.",
+                d => { d.food = 45f; d.warmMinutes = 5f; });
+            Item("sopa", "Sopa de batata", "SOPA", ItemCategory.Comida, 1, 1, 0.6f, 1, new Color(0.75f, 0.55f, 0.3f), "Mata a fome e a sede.",
+                d => { d.food = 55f; d.water = 25f; d.warmMinutes = 8f; });
+            Item("panela", "Panela", "PANELA", ItemCategory.Ferramenta, 2, 1, 1.0f, 1, new Color(0.4f, 0.43f, 0.46f), "Para ferver água e fazer sopa na fogueira. Não se gasta.");
+            Clothing("luvas_la", "Luvas de lã", "LUVAS LÃ", ClothingSlot.Maos, 3f, 1, 1, 0.1f, new Color(0.7f, 0.25f, 0.25f), "Esquentam as mãos.");
+            Item("luvas_trabalho", "Luvas de trabalho", "LUVAS", ItemCategory.Roupa, 1, 1, 0.2f, 1, new Color(0.65f, 0.5f, 0.3f), "Couro grosso. Poupam a ferramenta.",
+                d => { d.clothingSlot = ClothingSlot.Maos; d.warmth = 1f; d.toolWear = 0.7f; });
+            Item("tenis", "Tênis", "TÊNIS", ItemCategory.Roupa, 2, 1, 0.6f, 1, new Color(0.3f, 0.45f, 0.65f), "Leves e silenciosos.",
+                d => { d.clothingSlot = ClothingSlot.Pes; d.warmth = 1f; d.stepNoise = 0.7f; });
+            Clothing("botas", "Botas", "BOTAS", ClothingSlot.Pes, 4f, 2, 2, 1.5f, new Color(0.4f, 0.28f, 0.18f), "Quentes, de couro.");
+
             void Blueprint(string id, string what) =>
                 Item("planta_" + id, "Planta: " + what, "PLANTA", ItemCategory.Diversos, 1, 1, 0.05f, 1, new Color(0.25f, 0.42f, 0.62f), "Use para aprender a receita.");
             Blueprint("municao", "munição 5.56");
@@ -260,6 +277,17 @@ namespace ZombieSurvival.EditorTools
                 EditorUtility.SetDirty(r.InventorySettings);
             }
 
+            if (r.InventorySettings.debugCookKit == null || r.InventorySettings.debugCookKit.Count == 0)
+            {
+                r.InventorySettings.debugCookKit = new List<InventorySettings.DebugKitEntry>
+                {
+                    Kit(items["mochila_media"], 1), Kit(items["fogueira"], 1), Kit(items["panela"], 1), Kit(items["batata"], 5), Kit(items["lata_feijao"], 1),
+                    Kit(items["garrafa_agua"], 1), Kit(items["agua_suja"], 1), Kit(items["madeira"], 2), Kit(items["tenis"], 1), Kit(items["botas"], 1),
+                    Kit(items["luvas_la"], 1), Kit(items["luvas_trabalho"], 1),
+                };
+                EditorUtility.SetDirty(r.InventorySettings);
+            }
+
             if (r.InventorySettings.debugBuildKit == null || r.InventorySettings.debugBuildKit.Count == 0)
             {
                 r.InventorySettings.debugBuildKit = new List<InventorySettings.DebugKitEntry>
@@ -302,11 +330,14 @@ namespace ZombieSurvival.EditorTools
                 Entry(items["carvao_ativado"], 0.8f, 1, 2), Entry(items["antibiotico"], 0.5f, 1, 1));
             AddMissing(r.LootCidade, Entry(items["bandagem_suja"], 2f, 1, 2));
             AddMissing(r.LootCidade, Entry(items["tecido"], 3f, 1, 3), Entry(items["produto_limpeza"], 1.5f, 1, 1), Entry(items["alcool"], 1f, 1, 1));
+            AddMissing(r.LootCidade, Entry(items["batata"], 4f, 1, 3), Entry(items["panela"], 1f, 1, 1), Entry(items["tenis"], 1.2f, 1, 1),
+                Entry(items["luvas_la"], 1f, 1, 1), Entry(items["luvas_trabalho"], 0.8f, 1, 1), Entry(items["botas"], 0.6f, 1, 1));
             r.LootRoupas = GetOrCreateLoot("Loot_Roupas", new[]
             {
                 Entry(items["gorro"], 2, 1, 1), Entry(items["jaqueta"], 2, 1, 1), Entry(items["casaco_inverno"], 1, 1, 1),
                 Entry(items["calca_jeans"], 2, 1, 1), Entry(items["calca_termica"], 1, 1, 1),
             });
+            AddMissing(r.LootRoupas, Entry(items["luvas_la"], 1f, 1, 1), Entry(items["tenis"], 1f, 1, 1), Entry(items["botas"], 1f, 1, 1));
             r.LootHospital = GetOrCreateLoot("Loot_Hospital", new[]
             {
                 Entry(items["bandagem"], 6, 2, 5), Entry(items["kit_medico"], 4, 1, 1), Entry(items["garrafa_agua"], 3, 1, 1),
@@ -320,7 +351,7 @@ namespace ZombieSurvival.EditorTools
                 Entry(items["mochila_militar"], 1.5f, 1, 1), Entry(items["kit_medico"], 2, 1, 1), Entry(items["lata_feijao"], 2, 1, 1),
             });
 
-            AddMissing(r.LootMilitar, Entry(items["antibiotico"], 1.5f, 1, 2), Entry(items["kit_arma"], 2f, 1, 1));
+            AddMissing(r.LootMilitar, Entry(items["antibiotico"], 1.5f, 1, 2), Entry(items["kit_arma"], 2f, 1, 1), Entry(items["botas"], 1.5f, 1, 1), Entry(items["luvas_trabalho"], 1.5f, 1, 1));
             AddMissing(r.LootCidade, Entry(items["kit_arma"], 0.8f, 1, 1));
             AddMissing(r.LootCidade, Entry(items["machado"], 0.8f, 1, 1), Entry(items["picareta"], 0.8f, 1, 1));
             AddMissing(r.LootMilitar, Entry(items["picareta"], 1.5f, 1, 1));
@@ -523,6 +554,19 @@ namespace ZombieSurvival.EditorTools
             }
             Recipe("martelo", "martelo", 1, 5f, null, ("madeira", 1), ("pedra", 1), ("tecido", 1));
             Recipe("fogueira", "fogueira", 1, 6f, null, ("madeira", 3), ("pedra", 5));
+            // Fogueira (Sistema 20).
+            At(BenchKind.Cozinha, Recipe("batata_assada", "batata_assada", 1, 4f, null, ("batata", 1)));
+            At(BenchKind.Cozinha, Recipe("feijao_quente", "feijao_quente", 1, 4f, null, ("lata_feijao", 1)));
+            At(BenchKind.Cozinha, Recipe("sopa", "sopa", 1, 8f, "panela", ("batata", 2), ("garrafa_agua", 1)));
+            RecipeDefinition boil = At(BenchKind.Cozinha, Recipe("ferver_agua", "garrafa_agua", 1, 6f, "panela", ("agua_suja", 1)));
+            if (string.IsNullOrEmpty(boil.displayName))
+            {
+                boil.displayName = "Ferver água suja";
+                EditorUtility.SetDirty(boil);
+            }
+            At(BenchKind.Cozinha, Recipe("carvao_ativado", "carvao_ativado", 1, 10f, null, ("madeira", 2)));
+            At(BenchKind.Metalurgia, Recipe("panela", "panela", 1, 8f, null, ("sucata_metal", 2)));
+            Recipe("luvas_la", "luvas_la", 1, 6f, "faca", ("tecido", 2));
             Recipe("bancada_carpintaria", "bancada_carpintaria", 1, 12f, "martelo", ("madeira", 10), ("pedra", 2));
             At(BenchKind.Carpintaria, Recipe("bau", "bau", 1, 10f, null, ("madeira", 8), ("sucata_metal", 1)));
             At(BenchKind.Carpintaria, Recipe("cama", "cama", 1, 10f, null, ("madeira", 6), ("tecido", 5)));

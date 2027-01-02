@@ -54,6 +54,10 @@ namespace ZombieSurvival.Temperature
         [Tooltip("Calor mínimo de fogueira (°C) para contar como 'perto do fogo'.")]
         [Min(0f)] public float nearFireHeat = 4f;
 
+        [Header("Refeição quente (Sistema 20)")]
+        [Tooltip("Quantos °C a mais contra o frio enquanto dura o efeito (como uma roupa). Os minutos ficam em cada comida.")]
+        [Min(0f)] public float mealWarmth = 6f;
+
         [Header("Corpo (°C)")]
         public float bodyNormal = 37f;
         [Tooltip("Quantos °C por minuto o corpo esfria para cada °C de sensação abaixo do conforto.")]

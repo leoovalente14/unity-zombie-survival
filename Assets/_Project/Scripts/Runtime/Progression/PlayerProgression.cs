@@ -50,6 +50,9 @@ namespace ZombieSurvival.Progression
         /// <summary>Multiplica o tempo de fabricar.</summary>
         public float CraftTimeMultiplier => settings != null ? Mathf.Max(0.1f, 1f - RankOf(Perk.Artesanato) * settings.craftPerRank) : 1f;
 
+        /// <summary>Multiplica a fome e a sede que uma refeição quente mata.</summary>
+        public float MealMultiplier => settings != null ? 1f + RankOf(Perk.Cozinha) * settings.cookPerRank : 1f;
+
         public int RankOf(Perk perk) => ProgressionLogic.RankOf(_spent.Value, perk);
 
         private void Awake() => _vitals = GetComponent<PlayerVitals>();

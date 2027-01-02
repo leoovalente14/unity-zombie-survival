@@ -18,7 +18,7 @@ namespace ZombieSurvival.UI
         private const float LeftW = InventoryView.PanelW - Pad * 2f;
         private const float RightX = InventoryView.LootX + Pad;
         private const float RightW = InventoryView.LootW - Pad * 2f;
-        private const float RowH = 112f;
+        private const float RowH = 108f;
         private const float ButtonSize = 56f;
 
         private static readonly Color Faded = new Color(0.62f, 0.66f, 0.65f);
@@ -161,6 +161,7 @@ namespace ZombieSurvival.UI
                 case Perk.Folego: return ("Fôlego", $"+{s.staminaPerRank:0.#} de stamina por ponto", $"+{s.staminaPerRank * rank:0.#}");
                 case Perk.Forca: return ("Força", $"+{s.carryPerRank:0.#} kg por ponto", $"+{s.carryPerRank * rank:0.#} kg");
                 case Perk.Mira: return ("Mira", $"-{s.aimPerRank * 100f:0}% de recuo e desvio por ponto", $"-{s.aimPerRank * rank * 100f:0}%");
+                case Perk.Cozinha: return ("Cozinha", $"refeições quentes rendem +{s.cookPerRank * 100f:0}% por ponto", $"+{s.cookPerRank * rank * 100f:0}%");
                 default: return ("Artesanato", $"-{s.craftPerRank * 100f:0}% do tempo de fabricar por ponto", $"-{s.craftPerRank * rank * 100f:0}%");
             }
         }

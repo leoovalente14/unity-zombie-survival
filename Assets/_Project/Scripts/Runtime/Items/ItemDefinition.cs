@@ -78,6 +78,9 @@ namespace ZombieSurvival.Items
         [Min(0f)] public float water;
         [Min(0f)] public float heal;
 
+        [Tooltip("Minutos que esta refeição quente ajuda contra o frio (Sistema 20). 0 = não é refeição quente. O quanto esquenta fica em TemperatureSettings.")]
+        [Min(0f)] public float warmMinutes;
+
         [Header("Doenças (Sistema 11)")]
         [Tooltip("Quanto de infecção (%) este remédio tira (antibiótico). Também segura a infecção por alguns minutos.")]
         [Min(0f)] public float cureInfection;
@@ -140,6 +143,11 @@ namespace ZombieSurvival.Items
         public ClothingSlot clothingSlot;
         [Tooltip("Quanto a roupa esquenta, em °C de sensação térmica no frio (Sistema 10).")]
         [Min(0f)] public float warmth;
+
+        [Tooltip("Multiplica o gasto de arma corpo a corpo e ferramenta enquanto vestida (luva de trabalho). 1 = normal.")]
+        [Range(0.1f, 1f)] public float toolWear = 1f;
+        [Tooltip("Multiplica o alcance do barulho dos passos enquanto vestida (tênis). 1 = normal.")]
+        [Range(0.1f, 1f)] public float stepNoise = 1f;
 
         [Header("Hotbar")]
         [Tooltip("Espaços a mais na hotbar enquanto a roupa ou a mochila está vestida (cinto, colete...).")]

@@ -81,7 +81,7 @@ namespace ZombieSurvival.Building
     {
         public PieceKind Kind;
         public PieceTier Tier;
-        /// <summary>Quartos de volta (só a escada usa).</summary>
+        /// <summary>Escada: quartos de volta. Porta: 1 = abre para o outro lado.</summary>
         public int Turn;
         /// <summary>Porta aberta.</summary>
         public bool Open;
@@ -107,6 +107,14 @@ namespace ZombieSurvival.Building
         private readonly Dictionary<PieceKey, Piece> _pieces = new Dictionary<PieceKey, Piece>();
 
         public IReadOnlyDictionary<PieceKey, Piece> Pieces => _pieces;
+
+        /// <summary>Para que lado a porta abre (Piece.Turn) para se afastar deste ponto (no espaço da construção).</summary>
+        public static int DoorTurnAwayFrom(PieceKey key, Vector3 localPoint)
+        {
+            LocalPose(key, 0, out Vector3 position, out Quaternion rotation);
+            return (Quaternion.Inverse(rotation) * (localPoint - position)).z > 0f ? 0 : 1;
+        }
+
         public bool IsEmpty => _pieces.Count == 0;
         public bool Has(PieceKey key) => _pieces.ContainsKey(key);
         public bool TryGet(PieceKey key, out Piece piece) => _pieces.TryGetValue(key, out piece);

@@ -51,6 +51,7 @@ namespace ZombieSurvival.Debugging
             GiveGatherKit,
             GiveBenchKit,
             GiveBuildKit,
+            GiveCookKit,
         }
 
         [SerializeField] private float testBiteInfection = 25f;
@@ -106,6 +107,7 @@ namespace ZombieSurvival.Debugging
                 if (kb.digit8Key.wasPressedThisFrame) ServerCommand(Command.GiveGatherKit);
                 if (kb.digit9Key.wasPressedThisFrame) ServerCommand(Command.GiveBenchKit);
                 if (kb.digit0Key.wasPressedThisFrame) ServerCommand(Command.GiveBuildKit);
+                if (kb.qKey.wasPressedThisFrame) ServerCommand(Command.GiveCookKit);
             }
         }
 
@@ -169,10 +171,12 @@ namespace ZombieSurvival.Debugging
                 case Command.GiveGatherKit:
                 case Command.GiveBenchKit:
                 case Command.GiveBuildKit:
+                case Command.GiveCookKit:
                     foreach (InventorySettings.DebugKitEntry e in command == Command.GiveGunKit ? s.debugGunKit
                         : command == Command.GiveCraftingKit ? s.debugCraftingKit
                         : command == Command.GiveGatherKit ? s.debugGatherKit
-                        : command == Command.GiveBenchKit ? s.debugBenchKit : s.debugBuildKit)
+                        : command == Command.GiveBenchKit ? s.debugBenchKit
+                        : command == Command.GiveBuildKit ? s.debugBuildKit : s.debugCookKit)
                     {
                         // A arma e a mochila só vêm uma vez; depois, só munição e materiais.
                         if (e.item != null && !((e.item.IsWeapon || e.item.IsBackpack) && _inventory.ServerModel.CountOf(e.item) > 0))
