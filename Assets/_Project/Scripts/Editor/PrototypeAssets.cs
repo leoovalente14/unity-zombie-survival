@@ -7,6 +7,7 @@ using UnityEngine;
 using UnityEngine.AI;
 using ZombieSurvival.Bleeding;
 using ZombieSurvival.Crafting;
+using ZombieSurvival.Gathering;
 using ZombieSurvival.Interaction;
 using ZombieSurvival.Items;
 using ZombieSurvival.Loot;
@@ -40,6 +41,7 @@ namespace ZombieSurvival.EditorTools
             public LootContainer ArmarioPrefab;
             public LootContainer ArmarioRemediosPrefab;
             public LootContainer CaixaPrefab;
+            public ResourceNode[] Resources;
             public LootTable LootCidade;
             public LootTable LootHospital;
             public LootTable LootMilitar;
@@ -147,6 +149,14 @@ namespace ZombieSurvival.EditorTools
             SetUpDurability(items["machado"], 200);
             SetUpDurability(items["faca"], 150);
             SetUpDurability(items["rifle"], 600);
+            // Coleta (Sistema 17).
+            Item("picareta", "Picareta", "PICARETA", ItemCategory.Arma, 2, 3, 3.0f, 1, new Color(0.55f, 0.45f, 0.35f), "Quebra pedra e desmonta carcaças.",
+                d => { d.meleeDamage = 35f; d.meleeRange = 2.2f; d.meleeCooldown = 1.1f; d.durability = 200; d.harvestStone = 2; d.harvestMetal = 1; });
+            Item("machado_pedra", "Machado de pedra", "MACH. PEDRA", ItemCategory.Arma, 1, 3, 1.8f, 1, new Color(0.5f, 0.45f, 0.38f), "Improvisado. Corta devagar e gasta logo.",
+                d => { d.meleeDamage = 22f; d.meleeRange = 2.0f; d.meleeCooldown = 1.0f; d.durability = 70; d.harvestWood = 1; });
+            Item("picareta_pedra", "Picareta de pedra", "PIC. PEDRA", ItemCategory.Arma, 2, 3, 2.0f, 1, new Color(0.5f, 0.45f, 0.38f), "Improvisada. Quebra devagar e gasta logo.",
+                d => { d.meleeDamage = 20f; d.meleeRange = 2.0f; d.meleeCooldown = 1.1f; d.durability = 70; d.harvestStone = 1; d.harvestMetal = 1; });
+            SetUpGathering(items);
             r.Recipes = PrepareRecipes(items);
             r.BleedingSettings = GetOrCreateAsset<BleedingSettings>(DataFolder + "/BleedingSettings.asset");
             r.Database = GetOrCreateAsset<ItemDatabase>(DataFolder + "/ItemDatabase.asset");
@@ -209,6 +219,13 @@ namespace ZombieSurvival.EditorTools
                 EditorUtility.SetDirty(r.InventorySettings);
             }
 
+            if (r.InventorySettings.debugGatherKit == null || r.InventorySettings.debugGatherKit.Count == 0)
+            {
+                r.InventorySettings.debugGatherKit = new List<InventorySettings.DebugKitEntry>
+                    { Kit(items["mochila_militar"], 1), Kit(items["machado"], 1), Kit(items["picareta"], 1) };
+                EditorUtility.SetDirty(r.InventorySettings);
+            }
+
             if (r.InventorySettings.debugCraftingKit == null || r.InventorySettings.debugCraftingKit.Count == 0)
             {
                 r.InventorySettings.debugCraftingKit = new List<InventorySettings.DebugKitEntry>
@@ -254,6 +271,9 @@ namespace ZombieSurvival.EditorTools
 
             AddMissing(r.LootMilitar, Entry(items["antibiotico"], 1.5f, 1, 2), Entry(items["kit_arma"], 2f, 1, 1));
             AddMissing(r.LootCidade, Entry(items["kit_arma"], 0.8f, 1, 1));
+            AddMissing(r.LootCidade, Entry(items["machado"], 0.8f, 1, 1), Entry(items["picareta"], 0.8f, 1, 1));
+            AddMissing(r.LootMilitar, Entry(items["picareta"], 1.5f, 1, 1));
+            GetOrCreateLoot("Loot_Floresta", new[] { Entry(items["madeira"], 1, 1, 2), Entry(items["pedra"], 1, 1, 2) });
             GetOrCreateLoot("Loot_Doencas", new[]
             {
                 Entry(items["comida_estragada"], 2, 1, 1), Entry(items["agua_suja"], 2, 1, 1),
@@ -324,6 +344,8 @@ namespace ZombieSurvival.EditorTools
             r.ZumbiCorredor = CreateZombiePrefab("Zumbi_Corredor", corredor, zombieMat, eyeMat, hasModel, model);
             r.ZumbiChefe = CreateZombiePrefab("Zumbi_Chefe", chefe, zombieMat, eyeMat, hasModel, model);
 
+            r.Resources = ResourceAssets.CreatePrefabs(items);
+
             r.NetworkPrefabs = new List<NetworkObject>
             {
                 r.WorldItemPrefab.GetComponent<NetworkObject>(),
@@ -334,6 +356,8 @@ namespace ZombieSurvival.EditorTools
                 r.ZumbiCorredor.GetComponent<NetworkObject>(),
                 r.ZumbiChefe.GetComponent<NetworkObject>(),
             };
+            foreach (ResourceNode node in r.Resources)
+                r.NetworkPrefabs.Add(node.GetComponent<NetworkObject>());
 
             AssetDatabase.SaveAssets();
             return r;
@@ -427,6 +451,8 @@ namespace ZombieSurvival.EditorTools
             Recipe("gorro", "gorro", 1, 6f, "faca", ("tecido", 3));
             Recipe("mochila_pequena", "mochila_pequena", 1, 10f, "faca", ("tecido", 6));
             Recipe("kit_arma", "kit_arma", 1, 8f, "faca", ("sucata_metal", 1), ("tecido", 2));
+            Recipe("machado_pedra", "machado_pedra", 1, 6f, null, ("madeira", 1), ("pedra", 2), ("tecido", 1));
+            Recipe("picareta_pedra", "picareta_pedra", 1, 6f, null, ("madeira", 1), ("pedra", 2), ("tecido", 1));
             Tear("gorro", "Rasgar gorro", 1);
             Tear("jaqueta", "Rasgar jaqueta", 4);
             Tear("casaco_inverno", "Rasgar casaco de inverno", 5);
@@ -466,6 +492,24 @@ namespace ZombieSurvival.EditorTools
                 return;
             weapon.durability = uses;
             EditorUtility.SetDirty(weapon);
+        }
+
+        /// <summary>Sistema 17: o machado passa a cortar árvore, e a sucata fica leve o bastante para carregar e construir.</summary>
+        private static void SetUpGathering(Dictionary<string, ItemDefinition> items)
+        {
+            ItemDefinition axe = items["machado"], scrap = items["sucata_metal"];
+            if (axe.harvestWood == 0)
+            {
+                axe.harvestWood = 2;
+                EditorUtility.SetDirty(axe);
+            }
+            if (Mathf.Approximately(scrap.weight, 6f))
+            {
+                scrap.weight = 2f;
+                scrap.maxStack = 10;
+                scrap.description = "Para fabricar e construir. Vem de carcaças de carro.";
+                EditorUtility.SetDirty(scrap);
+            }
         }
 
         private static LootTable GetOrCreateLoot(string name, LootTable.Entry[] entries)

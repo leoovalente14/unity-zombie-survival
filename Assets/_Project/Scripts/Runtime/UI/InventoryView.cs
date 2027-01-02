@@ -1653,6 +1653,9 @@ namespace ZombieSurvival.UI
                 if (d.bandage == BandageKind.Suja) effects += ", <color=#d0c060>pode causar infecção</color>";
                 if (d.closesWound) effects += " estanca sangramento";
                 if (d.IsMeleeWeapon) effects += $" dano {d.meleeDamage:0}";
+                if (d.harvestWood > 0) effects += $", corta madeira ({d.harvestWood} por golpe)";
+                if (d.harvestStone > 0) effects += $", quebra pedra ({d.harvestStone})";
+                if (d.harvestMetal > 0) effects += $", tira metal ({d.harvestMetal})";
                 if (d.IsRepairKit) effects += $" +{d.repairsWeapon * 100f:0}% no estado da arma";
                 if (d.IsBackpack) effects += $" espaço {d.backpackWidth}x{d.backpackHeight}";
                 if (d.warmth > 0f) effects += $" {InventoryText.SlotName(d.clothingSlot).ToLowerInvariant()}, +{d.warmth:0} °C no frio";

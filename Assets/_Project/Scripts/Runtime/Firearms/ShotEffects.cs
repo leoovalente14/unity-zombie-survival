@@ -18,6 +18,8 @@ namespace ZombieSurvival.Firearms
     public sealed class ShotEffects : MonoBehaviour
     {
         public enum Click : byte { Dry, Mode, Reload }
+        /// <summary>Golpe de ferramenta no cenário (muda o som).</summary>
+        public enum Impact : byte { Madeira, Pedra, Metal }
 
         private const float FlashSeconds = 0.045f;
         private const float TracerSpeed = 260f;
@@ -57,6 +59,7 @@ namespace ZombieSurvival.Firearms
         private Light _flashLight;
         private float _flashEnd;
         private AudioClip _shot, _dry, _mode, _reload;
+        private readonly AudioClip[] _impacts = new AudioClip[3];
 
         public static ShotEffects Instance
         {
@@ -90,6 +93,8 @@ namespace ZombieSurvival.Firearms
         {
             foreach (UnityEngine.Object o in new UnityEngine.Object[] { _material, _markMaterial, _flashMaterial, _flashTexture, _quad, _shot, _dry, _mode, _reload })
                 Destroy(o);
+            foreach (AudioClip clip in _impacts)
+                Destroy(clip);
         }
 
         // ------------------------------------------------------------------ Uso
@@ -129,6 +134,13 @@ namespace ZombieSurvival.Firearms
             m.Transform.SetPositionAndRotation(end + normal * 0.006f, Quaternion.LookRotation(-normal));
             m.Transform.gameObject.SetActive(true);
             m.EndsAt = Time.time + MarkSeconds;
+        }
+
+        /// <summary>Lascas e som de machado, picareta...</summary>
+        public void PlayImpact(Vector3 point, Vector3 normal, Color color, Impact impact)
+        {
+            Burst(point, normal, color, 12);
+            PlaySound(_impacts[(int)impact], point, 0.5f, UnityEngine.Random.Range(0.9f, 1.1f));
         }
 
         public void PlayClick(Vector3 position, Click click) =>
@@ -332,6 +344,9 @@ namespace ZombieSurvival.Firearms
                 t < at ? 0f : (Noise() * 0.5f + Mathf.Sin(2f * Mathf.PI * pitch * (t - at)) * 0.5f) * Mathf.Exp(-(t - at) * decay);
             _dry = Clip("Clique", 0.08f, t => Tick(t, 0f, 2100f, 90f) * 0.6f);
             _mode = Clip("Modo", 0.1f, t => Tick(t, 0f, 1500f, 110f) * 0.4f + Tick(t, 0.03f, 2300f, 120f) * 0.4f);
+            _impacts[0] = Clip("Machadada", 0.25f, t => (float)Math.Tanh(Tick(t, 0f, 190f, 28f) * 1.8f));
+            _impacts[1] = Clip("Picaretada", 0.2f, t => Tick(t, 0f, 1150f, 42f) * 0.8f + Tick(t, 0.01f, 420f, 50f) * 0.5f);
+            _impacts[2] = Clip("Lataria", 0.5f, t => Tick(t, 0f, 620f, 14f) * 0.5f + Mathf.Sin(2f * Mathf.PI * 1480f * t) * Mathf.Exp(-t * 11f) * 0.25f);
             // Tira o pente, encaixa o novo, puxa e solta o ferrolho.
             _reload = Clip("Recarga", 2.3f, t => Tick(t, 0.25f, 900f, 45f) * 0.6f + Tick(t, 1.25f, 600f, 40f) * 0.9f
                 + Tick(t, 1.8f, 1300f, 50f) * 0.6f + Tick(t, 2f, 800f, 45f) * 0.9f);

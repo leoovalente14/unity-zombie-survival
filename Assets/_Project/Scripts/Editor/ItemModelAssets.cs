@@ -24,6 +24,7 @@ namespace ZombieSurvival.EditorTools
         private static readonly HashSet<string> LyingItems = new HashSet<string>
         {
             "taco", "machado", "faca", "rifle", "jaqueta", "casaco_inverno", "calca_jeans", "calca_termica",
+            "picareta", "machado_pedra", "picareta_pedra",
         };
 
         internal static Material PrepareMaterial()
@@ -153,7 +154,8 @@ namespace ZombieSurvival.EditorTools
     {
         private void OnPreprocessModel()
         {
-            if (!assetPath.StartsWith(ItemModelAssets.ItemsFolder + "/") && !assetPath.StartsWith(ItemModelAssets.FurnitureFolder + "/"))
+            if (!assetPath.StartsWith(ItemModelAssets.ItemsFolder + "/") && !assetPath.StartsWith(ItemModelAssets.FurnitureFolder + "/")
+                && !assetPath.StartsWith(ResourceAssets.NatureFolder + "/"))
                 return;
 
             ModelImporter importer = (ModelImporter)assetImporter;

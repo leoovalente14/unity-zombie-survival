@@ -3,6 +3,7 @@ using UnityEngine.UI;
 using ZombieSurvival.Combat;
 using ZombieSurvival.Debugging;
 using ZombieSurvival.Firearms;
+using ZombieSurvival.Gathering;
 using ZombieSurvival.Interaction;
 using ZombieSurvival.Items;
 using ZombieSurvival.Persistence;
@@ -66,6 +67,7 @@ namespace ZombieSurvival.UI
             PlayerPersistence.Saved += OnSaved;
             PlayerProgression.XpGained += OnXpGained;
             PlayerProgression.LeveledUp += OnLeveledUp;
+            ResourceNode.Feedback += OnHarvest;
         }
 
         private void Start()
@@ -111,6 +113,7 @@ namespace ZombieSurvival.UI
             PlayerPersistence.Saved -= OnSaved;
             PlayerProgression.XpGained -= OnXpGained;
             PlayerProgression.LeveledUp -= OnLeveledUp;
+            ResourceNode.Feedback -= OnHarvest;
             BindInventory(null);
             BindWeapons(null);
         }
@@ -119,6 +122,8 @@ namespace ZombieSurvival.UI
 
         private static void OnLeveledUp(int level) =>
             NoticeHud.Show($"Você chegou ao nível {level}! Use seus pontos na estrela do Tab", NoticeHud.Good, 6f);
+
+        private static void OnHarvest(string message, bool good) => NoticeHud.Show(message, good ? HudRules.White : NoticeHud.Bad, 2f);
 
         private void OnSaved() => ShowToast("Jogo salvo");
 

@@ -146,6 +146,17 @@ Cada golpe que acerta (ou tiro) gasta a arma. Ela funciona como nova até a meta
 - As contas ficam em `DurabilityLogic`. Atalho de teste: **7** gasta 30% da arma na mão.
 - Cena `Teste_Durabilidade`.
 
+## Sistema 17: coleta de madeira, pedra e metal
+
+Bater com a ferramenta certa dá material direto no inventário: machado em árvores, picareta em rochas e carcaças de carro. Faz barulho (16 m) e gasta a ferramenta.
+
+- Quando acaba, a árvore cai e fica o toco; depois de um tempo (10 a 15 min) volta. Quem dá o último golpe ganha XP.
+- `harvestWood`, `harvestStone` e `harvestMetal` na ficha do item dizem quantas unidades saem por golpe.
+- Sem ferramenta: galhos e pedras soltos no chão bastam para fazer o machado e a picareta de pedra (na mão, mais fracos).
+- `ResourceNode` é a árvore/rocha/carcaça (prefabs em `Prefabs`, modelos em `Art/Models/Natureza`); a cena guarda só `ResourcePoint`.
+- Sem espaço ou peso, o golpe não tira nada e o material continua lá. Atalho de teste: **8** dá mochila, machado e picareta.
+- Cena `Teste_Coleta`.
+
 ### Cenas de teste (menu Zombie Survival)
 
 - **Montar cena de teste de inventário** → `Teste_Inventario`
@@ -163,9 +174,10 @@ Cada golpe que acerta (ou tiro) gasta a arma. Ela funciona como nova até a meta
 | K | kit de roupas (inclui o cinto de teste, que libera os espaços 4 a 6 da hotbar) |
 | G | rifle, 90 balas e kit de arma |
 | M / 7 | +100 de XP / gasta 30% da arma na mão |
+| 8 | mochila, machado e picareta |
 | O / P | tela de fabricar / mochila e materiais de fabricação |
 | Y | mordida de teste |
-| F6 / F7 / F8 / F9 | kit de itens / próxima mochila / sucata pesada / esvaziar |
+| F6 / F7 / F8 / F9 | kit de itens / próxima mochila / 3 sucatas (6 kg) / esvaziar |
 | E | pegar item na mira |
 | Clique esquerdo | golpe |
 | Z / X | zumbi comum / chefe na frente |

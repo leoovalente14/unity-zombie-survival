@@ -20,7 +20,7 @@ namespace ZombieSurvival.Debugging
     /// J kit de doenças e remédios | Y mordida de teste, +25% de infecção (Sistema 11)
     /// U kit de bandagens | L ferimento de teste, +30% de sangramento (Sistema 12)
     /// G rifle e 90 balas (Sistema 13) | P materiais de fabricação (Sistema 14)
-    /// M +100 de XP (Sistema 15) | 7 gasta 30% da arma na mão (Sistema 16)
+    /// M +100 de XP (Sistema 15) | 7 gasta 30% da arma na mão (Sistema 16) | 8 machado e picareta (Sistema 17)
     /// Desligue em InventorySettings.allowDebugCommands.
     /// </summary>
     public sealed class PrototypeDebugCommands : NetworkBehaviour
@@ -47,6 +47,7 @@ namespace ZombieSurvival.Debugging
             GiveCraftingKit,
             GiveXp,
             WearWeapon,
+            GiveGatherKit,
         }
 
         [SerializeField] private float testBiteInfection = 25f;
@@ -99,6 +100,7 @@ namespace ZombieSurvival.Debugging
                 if (kb.pKey.wasPressedThisFrame) ServerCommand(Command.GiveCraftingKit);
                 if (kb.mKey.wasPressedThisFrame) ServerCommand(Command.GiveXp);
                 if (kb.digit7Key.wasPressedThisFrame) ServerCommand(Command.WearWeapon);
+                if (kb.digit8Key.wasPressedThisFrame) ServerCommand(Command.GiveGatherKit);
             }
         }
 
@@ -127,7 +129,7 @@ namespace ZombieSurvival.Debugging
                     break;
                 case Command.GiveHeavy:
                     if (s.debugHeavyItem != null)
-                        Give(s.debugHeavyItem, 1);
+                        Give(s.debugHeavyItem, 3);
                     break;
                 case Command.GiveClothes:
                     foreach (ItemDefinition c in s.debugClothes)
@@ -159,7 +161,9 @@ namespace ZombieSurvival.Debugging
                     break;
                 case Command.GiveGunKit:
                 case Command.GiveCraftingKit:
-                    foreach (InventorySettings.DebugKitEntry e in command == Command.GiveGunKit ? s.debugGunKit : s.debugCraftingKit)
+                case Command.GiveGatherKit:
+                    foreach (InventorySettings.DebugKitEntry e in command == Command.GiveGunKit ? s.debugGunKit
+                        : command == Command.GiveCraftingKit ? s.debugCraftingKit : s.debugGatherKit)
                     {
                         // A arma e a mochila só vêm uma vez; depois, só munição e materiais.
                         if (e.item != null && !((e.item.IsWeapon || e.item.IsBackpack) && _inventory.ServerModel.CountOf(e.item) > 0))

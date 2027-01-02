@@ -1,5 +1,6 @@
 using UnityEngine;
 using ZombieSurvival.Firearms;
+using ZombieSurvival.Gathering;
 
 namespace ZombieSurvival.Items
 {
@@ -113,6 +114,11 @@ namespace ZombieSurvival.Items
         [Tooltip("Quanto do estado de uma arma este kit devolve (0,5 = metade). É gasto no uso. 0 = não conserta.")]
         [Range(0f, 1f)] public float repairsWeapon;
 
+        [Header("Coleta (Sistema 17): unidades por golpe, 0 = não serve")]
+        [Min(0)] public int harvestWood;
+        [Min(0)] public int harvestStone;
+        [Min(0)] public int harvestMetal;
+
         [Header("Mochila (0 = não é mochila)")]
         [Min(0)] public int backpackWidth;
         [Min(0)] public int backpackHeight;
@@ -133,6 +139,8 @@ namespace ZombieSurvival.Items
         public bool IsBackpack => backpackWidth > 0 && backpackHeight > 0;
         public bool IsMeleeWeapon => meleeDamage > 0f;
         public bool IsFirearm => ammo != null && firearm != null && firearm.magazineSize > 0;
+        public int HarvestPower(ResourceKind kind) =>
+            kind == ResourceKind.Madeira ? harvestWood : kind == ResourceKind.Pedra ? harvestStone : harvestMetal;
         public bool HasDurability => durability > 0;
         public bool IsRepairKit => repairsWeapon > 0f;
         /// <summary>Pode ir para a mão: armas brancas e de fogo.</summary>

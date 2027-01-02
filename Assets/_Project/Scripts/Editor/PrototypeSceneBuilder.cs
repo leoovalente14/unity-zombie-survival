@@ -32,6 +32,7 @@ namespace ZombieSurvival.EditorTools
     /// - Teste_Crafting (Sistema 14): só o jogador; materiais pelo atalho P e a tela de fabricar na tecla O.
     /// - Teste_Niveis (Sistema 15): zumbis na cidade; XP pelo atalho M e a tela de nível na estrela do Tab.
     /// - Teste_Durabilidade (Sistema 16): zumbis na cidade; armas e kit pelo G e F6, tecla 7 gasta a arma da mão.
+    /// - Teste_Coleta (Sistema 17): floresta à esquerda, rochas à direita e carcaças de carro; ferramentas pela tecla 8.
     /// </summary>
     public static class PrototypeSceneBuilder
     {
@@ -63,6 +64,9 @@ namespace ZombieSurvival.EditorTools
         [MenuItem("Zombie Survival/Montar cena de teste de durabilidade", priority = 13)]
         public static void BuildDurability() => Build("Teste_Durabilidade", loot: false, zombies: true, HelpDurability + HelpShootingShort + HelpCraftingShort + HelpZombies + HelpInventory);
 
+        [MenuItem("Zombie Survival/Montar cena de teste de coleta", priority = 14)]
+        public static void BuildGathering() => Build("Teste_Coleta", loot: false, zombies: false, HelpGathering + HelpDurabilityShort + HelpCraftingShort + HelpInventory, nature: true);
+
         [MenuItem("Zombie Survival/Montar cena de teste de loot", priority = 3)]
         public static void BuildLoot() => Build("Teste_Loot", loot: true, zombies: false, HelpInventory + HelpLoot);
 
@@ -70,7 +74,7 @@ namespace ZombieSurvival.EditorTools
         public static void BuildZombies() => Build("Teste_Zumbis", loot: false, zombies: true, HelpZombies + HelpInventory);
 
         [MenuItem("Zombie Survival/Montar cena do protótipo completo", priority = 5)]
-        public static void BuildPrototype() => Build("Teste_Prototipo", loot: true, zombies: true, HelpInventory + HelpLoot + HelpZombies + HelpSave + HelpDayNight + HelpTemperatureShort + HelpDiseasesShort + HelpBleedingShort + HelpShootingShort + HelpCraftingShort + HelpLevelsShort + HelpDurabilityShort, dayNight: true);
+        public static void BuildPrototype() => Build("Teste_Prototipo", loot: true, zombies: true, HelpInventory + HelpLoot + HelpZombies + HelpSave + HelpDayNight + HelpTemperatureShort + HelpDiseasesShort + HelpBleedingShort + HelpShootingShort + HelpCraftingShort + HelpLevelsShort + HelpDurabilityShort + HelpGatheringShort, dayNight: true, nature: true);
 
         /// <summary>Monta todas as cenas (usado na compilação automática).</summary>
         public static void BuildAll()
@@ -90,6 +94,7 @@ namespace ZombieSurvival.EditorTools
             BuildCrafting();
             BuildLevels();
             BuildDurability();
+            BuildGathering();
         }
 
         [MenuItem("Zombie Survival/Apagar todos os saves", priority = 20)]
@@ -100,7 +105,7 @@ namespace ZombieSurvival.EditorTools
         }
 
         private const string HelpInventory =
-            "<b>INVENTÁRIO</b>\nTab/I abrir  |  F6 kit de itens  |  F7 mochila\nF8 sucata pesada (6 kg)  |  F9 esvaziar\n";
+            "<b>INVENTÁRIO</b>\nTab/I abrir  |  F6 kit de itens  |  F7 mochila\nF8 3 sucatas (6 kg)  |  F9 esvaziar\n";
         private const string HelpLoot =
             "<b>LOOT</b>\nE pegar item na mira  |  E no armário: abrir\nArmário: itens são identificados aos poucos\nTab: aba Chão (itens no chão e mesas)\nCinza = cidade, branco = hospital, verde = militar\n";
         private const string HelpZombies =
@@ -153,11 +158,17 @@ namespace ZombieSurvival.EditorTools
         private const string HelpDurabilityShort =
             "<b>DURABILIDADE</b>\n7 gasta 30% da arma na mão  |  G dá kit de arma\n";
 
+        private const string HelpGathering =
+            "<b>COLETA</b>\n8 mochila, machado e picareta  |  clique = golpe\n" +
+            "Machado: árvores (esquerda)  |  picareta: rochas e carros\nSem nada: pegue galhos e pedras do chão e faça as de pedra (O)\n";
+        private const string HelpGatheringShort =
+            "<b>COLETA</b>\n8 machado e picareta  |  golpeie árvores, rochas e carros\n";
+
         private const string DayNightSettingsPath = DataFolder + "/DayNightSettings.asset";
         private const string SkyboxPath = MaterialsFolder + "/M_Ceu.mat";
 
         private static void Build(string sceneName, bool loot, bool zombies, string help, bool dayNight = false, float startHour = -1f, bool temperatureArea = false,
-            bool diseaseArea = false, bool shootingRange = false)
+            bool diseaseArea = false, bool shootingRange = false, bool nature = false)
         {
             if (!EnsureNewInputSystemEnabled())
                 return;
@@ -169,7 +180,7 @@ namespace ZombieSurvival.EditorTools
             {
                 PlayerAssets player = PreparePlayerAssets();
                 EditorUtility.DisplayProgressBar("Zombie Survival", "Montando a cena...", 0.8f);
-                CreateScene(scenePath, player, loot, zombies, help, dayNight, startHour, temperatureArea, diseaseArea, shootingRange);
+                CreateScene(scenePath, player, loot, zombies, help, dayNight, startHour, temperatureArea, diseaseArea, shootingRange, nature);
             }
             finally
             {
@@ -185,7 +196,7 @@ namespace ZombieSurvival.EditorTools
         }
 
         private static void CreateScene(string scenePath, PlayerAssets player, bool loot, bool zombies, string help, bool dayNight, float startHour, bool temperatureArea,
-            bool diseaseArea, bool shootingRange)
+            bool diseaseArea, bool shootingRange, bool nature)
         {
             EnsureFolder(ScenesFolder);
             Scene scene = EditorSceneManager.NewScene(NewSceneSetup.DefaultGameObjects, NewSceneMode.Single);
@@ -268,6 +279,9 @@ namespace ZombieSurvival.EditorTools
                     ContainerPoint(lootRoot, "Caixa militar", new Vector3(-44f, 0f, 3f), 0f, caixa, lootMilitar, 6, 4, 2, 3, 180f);
                 }
             }
+
+            if (nature)
+                BuildNature(LoadPrefab<WorldItem>("ItemNoChao"));
 
             if (temperatureArea)
                 BuildTemperatureArea(level, LoadLoot("Loot_Roupas"), LoadPrefab<WorldItem>("ItemNoChao"), wall, table);
@@ -455,6 +469,42 @@ namespace ZombieSurvival.EditorTools
                 Table(level, lootRoot, new Vector3(-4f, 0f, -22f), tableMat, clothes, worldItem, 2);
                 Table(level, lootRoot, new Vector3(4f, 0f, -22f), tableMat, clothes, worldItem, 2);
             }
+        }
+
+        /// <summary>
+        /// Sistema 17: floresta à esquerda do nascimento (0, 0, -25), rochas à direita, três carcaças de carro e galhos e pedras soltos.
+        /// O sorteio é sempre o mesmo, para a cena não mudar a cada montagem.
+        /// </summary>
+        private static void BuildNature(WorldItem worldItem)
+        {
+            GameObject root = new GameObject("Natureza");
+            System.Random rng = new System.Random(17);
+            float Range(float min, float max) => min + (float)rng.NextDouble() * (max - min);
+            List<Vector3> used = new List<Vector3>();
+            Vector3 Free(float x0, float x1, float z0, float z1, float gap)
+            {
+                Vector3 p = Vector3.zero;
+                for (int tries = 0; tries < 60; tries++)
+                {
+                    p = new Vector3(Range(x0, x1), 0f, Range(z0, z1));
+                    if (!used.Exists(u => Vector3.Distance(u, p) < gap))
+                        break;
+                }
+                used.Add(p);
+                return p;
+            }
+
+            for (int i = 0; i < 26; i++)
+                ResourceAssets.Point(root, i % 3 == 2 ? "Arvore_Carvalho" : "Arvore_Pinheiro", Free(-38f, -9f, -48f, -12f, 4f), Range(0f, 360f), Range(0.85f, 1.2f));
+            for (int i = 0; i < 8; i++)
+                ResourceAssets.Point(root, "Rocha", Free(10f, 32f, -46f, -26f, 4.5f), Range(0f, 360f), Range(0.8f, 1.25f));
+            ResourceAssets.Point(root, "Carcaca_Carro", new Vector3(11f, 0f, -13f), 25f, 1f);
+            ResourceAssets.Point(root, "Carcaca_Carro", new Vector3(28f, 0f, 14f), 80f, 1f);
+            ResourceAssets.Point(root, "Carcaca_Carro", new Vector3(-26f, 0f, 16f), 190f, 1f);
+
+            LootTable loose = LoadLoot("Loot_Floresta");
+            for (int i = 0; i < 10; i++)
+                LootPoint(root, Free(-30f, 20f, -40f, -16f, 3f), loose, worldItem, 90f);
         }
 
         private static void Zone(string name, GameObject parent, Vector3 center, Vector3 size, TemperatureZone.Kind kind, float offset)

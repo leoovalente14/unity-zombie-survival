@@ -3,6 +3,7 @@ using FishNet.Object;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using ZombieSurvival.Firearms;
+using ZombieSurvival.Gathering;
 using ZombieSurvival.Items;
 using ZombieSurvival.Noise;
 using ZombieSurvival.Player;
@@ -28,6 +29,8 @@ namespace ZombieSurvival.Combat
         [Tooltip("Barulho de um golpe que acerta (metros).")]
         [SerializeField] private float hitNoiseRadius = 8f;
         [SerializeField] private float swingNoiseRadius = 3f;
+        [Tooltip("Barulho de cortar árvore, quebrar pedra e desmontar carro (metros).")]
+        [SerializeField] private float harvestNoiseRadius = 16f;
 
         [Header("Arma na mão (1ª pessoa)")]
         [Tooltip("Modelos 3D dos itens. Arma sem modelo aparece como um bloco colorido.")]
@@ -90,9 +93,15 @@ namespace ZombieSurvival.Combat
 
             Mouse mouse = Mouse.current;
             bool canAttack = mouse != null && Cursor.lockState == CursorLockMode.Locked && (_vitals == null || !_vitals.IsDead);
-            if (!canAttack || !mouse.leftButton.wasPressedThisFrame || Time.time < _nextLocalSwing)
-                return;
+            if (canAttack && mouse.leftButton.wasPressedThisFrame)
+                TrySwing();
+        }
 
+        /// <summary>(Dono) golpeia para onde está olhando, se já passou o tempo do golpe anterior.</summary>
+        public void TrySwing()
+        {
+            if (Time.time < _nextLocalSwing)
+                return;
             ItemDefinition weapon = LocalHeldWeapon;
             if (weapon != null && weapon.IsFirearm)
                 return; // quem cuida do clique é o PlayerFirearm
@@ -131,7 +140,7 @@ namespace ZombieSurvival.Combat
             Vector3 eye = transform.position + Vector3.up * (_motor != null ? _motor.EyeHeight : 1.6f);
             Vector3 dir = Quaternion.Euler(Mathf.Clamp(pitch, -89f, 89f), yaw, 0f) * Vector3.forward;
 
-            bool hitSomething = false;
+            bool hitSomething = false, harvested = false;
             RaycastHit[] hits = Physics.SphereCastAll(eye, hitRadius, dir, range, ~0, QueryTriggerInteraction.Ignore);
             System.Array.Sort(hits, (a, b) => a.distance.CompareTo(b.distance));
             foreach (RaycastHit hit in hits)
@@ -145,16 +154,22 @@ namespace ZombieSurvival.Combat
                     target.ServerTakeDamage(damage, transform.position, this);
                     hitSomething = true;
                 }
+                else if (hit.collider.GetComponentInParent<IHarvestable>() is IHarvestable resource)
+                {
+                    // Encostado no objeto, a Unity não diz o ponto do acerto: usa um logo à frente.
+                    Vector3 point = hit.distance > 0f ? hit.point : eye + dir * 0.5f;
+                    harvested = resource.ServerHarvest(_inventory, point, hit.distance > 0f ? hit.normal : -dir);
+                }
                 break; // só o primeiro objeto (parede também bloqueia)
             }
 
             ObserversSwung(weapon != null);
-            NoiseSystem.Emit(transform.position, hitSomething ? hitNoiseRadius : swingNoiseRadius);
-            if (!hitSomething)
+            NoiseSystem.Emit(transform.position, harvested ? harvestNoiseRadius : hitSomething ? hitNoiseRadius : swingNoiseRadius);
+            if (!hitSomething && !harvested)
                 return;
             if (weapon != null && weapon.Definition.IsMeleeWeapon)
                 _inventory.ServerWearHeld();
-            if (Owner.IsValid)
+            if (hitSomething && Owner.IsValid)
                 TargetHit(Owner);
         }
 
