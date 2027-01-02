@@ -98,6 +98,7 @@ namespace ZombieSurvival.UI
             public ClickArea Button;
             public Image Icon;
             public string Title;
+            public float OpenWidth; // com o nome aparecendo
         }
 
         /// <summary>Barra de peso (uma em cada tela).</summary>
@@ -348,7 +349,7 @@ namespace ZombieSurvival.UI
                 SetTab(tab.Button, active);
                 tab.Icon.color = tab.Button.Label.color;
                 tab.Button.Label.text = active ? tab.Title : string.Empty;
-                float width = active ? 80f + tab.Button.Label.preferredWidth : 68f;
+                float width = active ? tab.OpenWidth : 68f;
                 tab.Button.Area = new Rect(x, Top - NavH, width, NavH);
                 tab.Button.Image.rectTransform.anchoredPosition = new Vector2(x, NavH - Top);
                 tab.Button.Image.rectTransform.sizeDelta = new Vector2(width, NavH + 4f); // a ponta fica atrás do painel
@@ -437,8 +438,8 @@ namespace ZombieSurvival.UI
             _window.anchoredPosition = new Vector2(-WindowSize.x * 0.5f, WindowSize.y * 0.5f + 42f);
 
             _buildParent = _window;
-            _nav[0] = BuildNavTab("INVENTÁRIO", "mochila", false);
-            _nav[1] = BuildNavTab("FABRICAR", "martelo", true);
+            _nav[0] = BuildNavTab("INVENTÁRIO", "mochila", 210f, false);
+            _nav[1] = BuildNavTab("FABRICAR", "martelo", 190f, true);
 
             _page = UiFactory.Rect("Tela_Inventario", _window, Vector2.zero, WindowSize);
             _buildParent = _page;
@@ -506,11 +507,12 @@ namespace ZombieSurvival.UI
             UiShapes.Outline(panelName + "_Contorno", parent, pos, size, BorderColor, 9);
         }
 
-        private NavTab BuildNavTab(string title, string icon, bool crafting)
+        private NavTab BuildNavTab(string title, string icon, float openWidth, bool crafting)
         {
             NavTab tab = new NavTab
             {
                 Title = title,
+                OpenWidth = openWidth,
                 Button = AddButton(string.Empty, new Rect(0f, Top - NavH, 68f, NavH), Accent, DarkText, () => ShowPage(crafting)),
             };
             tab.Button.Image.name = "Tela_" + title;
