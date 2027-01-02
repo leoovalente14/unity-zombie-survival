@@ -386,6 +386,7 @@ MonoBehaviour:
   testBiteInfection: 25
   testWoundBleeding: 30
   testXp: 100
+  testWear: 0.3
   loudNoiseRadius: 35
 --- !u!114 &8704979857871724568
 MonoBehaviour:

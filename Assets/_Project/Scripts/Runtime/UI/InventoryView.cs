@@ -660,8 +660,8 @@ namespace ZombieSurvival.UI
             }
         }
 
-        private static void DrawHotbarNumber(Transform parent, int slot) =>
-            UiFactory.Text("Tecla", parent, new Vector2(6f, 3f), new Vector2(20f, 18f), 13, TextAnchor.UpperLeft).text = (slot + 1).ToString();
+        private static void DrawHotbarNumber(Transform parent, int slot, float inset = 0f) =>
+            UiFactory.Text("Tecla", parent, new Vector2(6f - inset, 3f - inset), new Vector2(20f, 18f), 13, TextAnchor.UpperLeft).text = (slot + 1).ToString();
 
         private void BuildLootPanel()
         {
@@ -792,7 +792,7 @@ namespace ZombieSurvival.UI
                 ItemInstance item = model.GetHotbarItem(i);
                 Rect area = BoxRect(_hotbarBoxes[i]);
                 Image img = DrawBox(def, model.CountOf(def), area, false, item != null ? item.Wear : 0f);
-                DrawHotbarNumber(img.transform, i);
+                DrawHotbarNumber(img.transform, i, 3f); // o item fica 3 px para dentro da caixa: assim os dois números coincidem
                 if (item == null)
                     img.gameObject.AddComponent<CanvasGroup>().alpha = HotbarHud.EmptyAlpha;
                 _views.Add(new ItemView { Uid = item != null ? item.Uid : 0, Area = area, Hotbar = i + 1 });

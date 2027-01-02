@@ -47,4 +47,7 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/_Project/Scenes/Teste_Niveis.unity
     guid: f0c8a80d624f0594bbbe45e2c88ce5ab
+  - enabled: 1
+    path: Assets/_Project/Scenes/Teste_Durabilidade.unity
+    guid: 96174c3c6415569458843a691148e52b
   m_configObjects: {}

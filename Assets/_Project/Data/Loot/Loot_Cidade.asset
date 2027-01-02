@@ -101,3 +101,7 @@ MonoBehaviour:
     chance: 1
     minCount: 1
     maxCount: 1
+  - item: {fileID: 11400000, guid: b3b98077dfea64a469bb45bc9026459d, type: 2}
+    chance: 0.8
+    minCount: 1
+    maxCount: 1

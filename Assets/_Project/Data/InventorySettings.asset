@@ -66,6 +66,8 @@ MonoBehaviour:
     count: 1
   - item: {fileID: 11400000, guid: c789ec3cbf42a9d419bc0dec713d4f1f, type: 2}
     count: 90
+  - item: {fileID: 11400000, guid: b3b98077dfea64a469bb45bc9026459d, type: 2}
+    count: 1
   debugCraftingKit:
   - item: {fileID: 11400000, guid: 5dc1cee8a35761f4cac495e1a6c67473, type: 2}
     count: 1

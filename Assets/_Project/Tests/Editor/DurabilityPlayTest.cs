@@ -133,6 +133,8 @@ namespace ZombieSurvival.Tests
             yield return Until(() => rifle.Wear < 1f, 5f);
             Assert.AreEqual(0.5f, rifle.Wear, 0.0001f);
             Assert.AreEqual(1, inv.ServerModel.CountOf(inv.Database.Get("kit_arma")));
+            yield return Until(() => inv.Model.HeldItem.Wear < 1f, 5f); // a tela recebe depois do servidor
+            yield return Wait(0.3f);
             yield return Photo("consertado");
 
             // Largar e pegar de novo não renova.

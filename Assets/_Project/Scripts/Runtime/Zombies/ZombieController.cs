@@ -123,6 +123,9 @@ namespace ZombieSurvival.Zombies
             NoiseSystem.NoiseMade -= OnNoise;
         }
 
+        /// <summary>Sair do Play nem sempre chama OnStopServer, e o evento estático continua vivo na próxima partida do Editor.</summary>
+        private void OnDestroy() => NoiseSystem.NoiseMade -= OnNoise;
+
         public override void OnStartClient()
         {
             base.OnStartClient();
