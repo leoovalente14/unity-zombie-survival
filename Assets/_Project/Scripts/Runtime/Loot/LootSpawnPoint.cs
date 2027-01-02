@@ -1,6 +1,7 @@
 using FishNet;
 using UnityEngine;
 using ZombieSurvival.Interaction;
+using ZombieSurvival.Items;
 
 namespace ZombieSurvival.Loot
 {
@@ -39,7 +40,7 @@ namespace ZombieSurvival.Loot
                 return;
 
             _current = WorldItem.ServerSpawn(prefab, InstanceFinder.NetworkManager,
-                new[] { new ItemStackData { ItemId = item.id, Count = count } }, false, transform.position);
+                new[] { new ItemStackData { ItemId = item.id, Count = count, Wear = DurabilityLogic.LootWear(item, Random.value) } }, false, transform.position);
             _current.ServerEmptied += OnEmptied;
         }
 

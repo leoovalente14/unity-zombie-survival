@@ -51,6 +51,8 @@ namespace ZombieSurvival.Items
         NaoVaiNaHotbar,
         /// <summary>Item de limpeza sem nada sujo guardado.</summary>
         NadaParaLimpar,
+        /// <summary>Kit de arma sem arma gasta por perto.</summary>
+        NadaParaConsertar,
     }
 
     /// <summary>Um item na "foto" do inventário que o servidor envia ao dono.</summary>
@@ -62,6 +64,9 @@ namespace ZombieSurvival.Items
         public int Count;
         /// <summary>Balas no pente (0 em saves antigos).</summary>
         public int Loaded;
+        /// <summary>Desgaste da arma, de 0 a 1 (0 em saves antigos = nova).</summary>
+        public float Wear;
+        public bool Jammed;
         public ContainerId Container;
         public byte X;
         public byte Y;
@@ -418,8 +423,9 @@ namespace ZombieSurvival.Items
         /// Uma arma sem espaço nas grades vai para a mão, se estiver livre.
         /// </summary>
         /// <param name="maxWeight">Peso máximo total (0 = sem limite).</param>
+        /// <param name="wear">Desgaste com que a arma chega (0 = nova).</param>
         /// <returns>Quantas unidades entraram (pode ser menos que o pedido, por espaço ou peso).</returns>
-        public int TryAdd(ItemDefinition def, int count, float maxWeight = 0f)
+        public int TryAdd(ItemDefinition def, int count, float maxWeight = 0f, float wear = 0f)
         {
             if (def == null || count <= 0)
                 return 0;
@@ -454,7 +460,7 @@ namespace ZombieSurvival.Items
             while (remaining > 0)
             {
                 int amount = Mathf.Min(remaining, def.maxStack);
-                ItemInstance item = new ItemInstance(_nextUid, def, amount);
+                ItemInstance item = new ItemInstance(_nextUid, def, amount) { Wear = wear };
 
                 bool placed;
                 if (def.IsBackpack && Backpack == null)
@@ -492,7 +498,7 @@ namespace ZombieSurvival.Items
         /// se o destino for o espaço da mochila. Respeita o peso máximo (pode entrar só parte da pilha).
         /// </summary>
         /// <returns>Quantas unidades entraram.</returns>
-        public int TryAddAt(ItemDefinition def, int count, ContainerId target, int x, int y, bool rotated, float maxWeight, out InventoryResult result)
+        public int TryAddAt(ItemDefinition def, int count, ContainerId target, int x, int y, bool rotated, float maxWeight, out InventoryResult result, float wear = 0f)
         {
             result = InventoryResult.DestinoInvalido;
             if (def == null || count <= 0)
@@ -505,7 +511,7 @@ namespace ZombieSurvival.Items
                 return 0;
             }
 
-            ItemInstance item = new ItemInstance(_nextUid, def, amount);
+            ItemInstance item = new ItemInstance(_nextUid, def, amount) { Wear = wear };
             if (target == ContainerId.BackpackSlot)
             {
                 if (!def.IsBackpack)
@@ -555,7 +561,7 @@ namespace ZombieSurvival.Items
         }
 
         /// <summary>Põe na mão uma arma NOVA (vinda de fora). A que estava na mão vai para a mochila ou os bolsos.</summary>
-        public InventoryResult TryAddToHand(ItemDefinition def, float maxWeight)
+        public InventoryResult TryAddToHand(ItemDefinition def, float maxWeight, float wear = 0f)
         {
             if (def == null || !def.IsWeapon)
                 return InventoryResult.NaoEArma;
@@ -563,7 +569,7 @@ namespace ZombieSurvival.Items
                 return InventoryResult.PesadoDemais;
             if (HeldItem != null && !TryStore(HeldItem))
                 return InventoryResult.SemEspacoParaArma;
-            HeldItem = new ItemInstance(_nextUid++, def, 1);
+            HeldItem = new ItemInstance(_nextUid++, def, 1) { Wear = wear };
             return InventoryResult.Ok;
         }
 
@@ -710,6 +716,8 @@ namespace ZombieSurvival.Items
                 return InventoryResult.ItemNaoEncontrado;
             if (CanWash(source.Definition, target.Definition))
                 return TryWash(source.Uid, target.Uid);
+            if (CanRepair(source.Definition, target.Definition))
+                return TryRepair(source.Uid, target.Uid);
             if (source.Definition != target.Definition || !source.Definition.IsStackable)
                 return InventoryResult.NaoEmpilha;
 
@@ -757,6 +765,31 @@ namespace ZombieSurvival.Items
             return TryTakeCount(washer.Uid, 1);
         }
 
+        /// <summary>Este kit conserta esta arma?</summary>
+        public static bool CanRepair(ItemDefinition kit, ItemDefinition weapon) =>
+            kit != null && weapon != null && kit.IsRepairKit && weapon.HasDurability;
+
+        /// <summary>Gasta 1 kit e devolve parte do estado da arma. Sem weaponUid: a da mão ou, se ela está nova, a mais gasta.</summary>
+        public InventoryResult TryRepair(int kitUid, int weaponUid = 0)
+        {
+            ItemInstance kit = Find(kitUid);
+            if (kit == null)
+                return InventoryResult.ItemNaoEncontrado;
+            ItemInstance weapon = weaponUid != 0 ? Find(weaponUid) : HeldItem;
+            if (weaponUid == 0 && (weapon == null || weapon.Wear <= 0f))
+            {
+                foreach (ItemInstance item in AllItems())
+                {
+                    if (weapon == null || item.Wear > weapon.Wear)
+                        weapon = item;
+                }
+            }
+            if (weapon == null || weapon.Wear <= 0f || !CanRepair(kit.Definition, weapon.Definition))
+                return InventoryResult.NadaParaConsertar;
+            weapon.Wear = Mathf.Max(0f, weapon.Wear - kit.Definition.repairsWeapon);
+            return TryTakeCount(kitUid, 1);
+        }
+
         /// <summary>Gasta 1 unidade de um consumível. Quem chama aplica o efeito (comer/beber/curar).</summary>
         public InventoryResult TryConsume(int uid, out ItemDefinition consumed)
         {
@@ -774,11 +807,16 @@ namespace ZombieSurvival.Items
             return InventoryResult.Ok;
         }
 
-        /// <summary>Enche o pente da arma na mão com a munição guardada. Devolve quantas balas entraram.</summary>
+        /// <summary>Enche o pente da arma na mão com a munição guardada (ou só destrava, se travou). Devolve quantas balas entraram.</summary>
         public int ReloadHeld()
         {
             if (HeldItem == null || !HeldItem.Definition.IsFirearm)
                 return 0;
+            if (HeldItem.Jammed)
+            {
+                HeldItem.Jammed = false;
+                return 0;
+            }
 
             ItemDefinition ammo = HeldItem.Definition.ammo;
             List<ItemInstance> stacks = AllItems().FindAll(i => i.Definition == ammo);
@@ -939,7 +977,7 @@ namespace ZombieSurvival.Items
                         continue;
                     }
 
-                    ItemInstance item = new ItemInstance(d.Uid, def, d.Count) { Loaded = def.IsFirearm ? Mathf.Clamp(d.Loaded, 0, def.firearm.magazineSize) : 0 };
+                    ItemInstance item = new ItemInstance(d.Uid, def, d.Count) { Loaded = def.IsFirearm ? Mathf.Clamp(d.Loaded, 0, def.firearm.magazineSize) : 0, Wear = def.HasDurability ? Mathf.Clamp01(d.Wear) : 0f, Jammed = d.Jammed };
                     maxUid = Mathf.Max(maxUid, d.Uid);
                     if (d.Container == ContainerId.BackpackSlot)
                         Backpack = item;
@@ -1071,6 +1109,8 @@ namespace ZombieSurvival.Items
                 ItemId = item.Definition.id,
                 Count = item.Count,
                 Loaded = item.Loaded,
+                Wear = item.Wear,
+                Jammed = item.Jammed,
                 Container = container,
                 X = (byte)x,
                 Y = (byte)y,

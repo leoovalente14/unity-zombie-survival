@@ -78,7 +78,8 @@ namespace ZombieSurvival.Combat
         }
 
         /// <summary>Arma que o dono está segurando (pela cópia local do inventário). Null = soco.</summary>
-        public ItemDefinition LocalHeldWeapon => _inventory != null && _inventory.Model != null ? _inventory.Model.HeldItem?.Definition : null;
+        public ItemDefinition LocalHeldWeapon => LocalHeldItem?.Definition;
+        private ItemInstance LocalHeldItem => _inventory != null ? _inventory.Model?.HeldItem : null;
 
         private void Update()
         {
@@ -95,7 +96,7 @@ namespace ZombieSurvival.Combat
             ItemDefinition weapon = LocalHeldWeapon;
             if (weapon != null && weapon.IsFirearm)
                 return; // quem cuida do clique é o PlayerFirearm
-            _nextLocalSwing = Time.time + StrikeOf(weapon).cooldown;
+            _nextLocalSwing = Time.time + StrikeOf(LocalHeldItem).cooldown;
             _swingAnim = 1f;
             Swung?.Invoke(weapon != null);
 
@@ -104,11 +105,15 @@ namespace ZombieSurvival.Combat
             ServerSwing(pitch, yaw);
         }
 
-        /// <summary>Dano, alcance e tempo do golpe. Qualquer outra coisa na mão bate com a força do soco.</summary>
-        private (float damage, float range, float cooldown) StrikeOf(ItemDefinition weapon) =>
-            weapon != null && weapon.IsMeleeWeapon
-                ? (weapon.meleeDamage, weapon.meleeRange, weapon.meleeCooldown)
-                : (fistDamage, fistRange, fistCooldown);
+        /// <summary>Dano, alcance e tempo do golpe. Arma quebrada, ou qualquer outra coisa na mão, bate com a força do soco.</summary>
+        private (float damage, float range, float cooldown) StrikeOf(ItemInstance held)
+        {
+            if (held == null || !held.Definition.IsMeleeWeapon || DurabilityLogic.IsBroken(held))
+                return (fistDamage, fistRange, fistCooldown);
+            ItemDefinition weapon = held.Definition;
+            float damage = weapon.meleeDamage * DurabilityLogic.DamageMultiplier(DurabilityLogic.Condition(held));
+            return (Mathf.Max(fistDamage, damage), weapon.meleeRange, weapon.meleeCooldown);
+        }
 
         [ServerRpc]
         private void ServerSwing(float pitch, float yaw)
@@ -116,7 +121,7 @@ namespace ZombieSurvival.Combat
             if (_vitals != null && _vitals.IsDead)
                 return;
 
-            ItemDefinition weapon = _inventory != null ? _inventory.ServerHeldWeapon : null;
+            ItemInstance weapon = _inventory != null ? _inventory.ServerModel.HeldItem : null;
             (float damage, float range, float cooldown) = StrikeOf(weapon);
             // Pequena folga para atraso de rede.
             if (Time.time < _nextServerSwing - 0.1f)
@@ -145,7 +150,11 @@ namespace ZombieSurvival.Combat
 
             ObserversSwung(weapon != null);
             NoiseSystem.Emit(transform.position, hitSomething ? hitNoiseRadius : swingNoiseRadius);
-            if (hitSomething && Owner.IsValid)
+            if (!hitSomething)
+                return;
+            if (weapon != null && weapon.Definition.IsMeleeWeapon)
+                _inventory.ServerWearHeld();
+            if (Owner.IsValid)
                 TargetHit(Owner);
         }
 

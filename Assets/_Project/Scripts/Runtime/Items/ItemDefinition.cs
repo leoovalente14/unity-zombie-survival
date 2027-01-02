@@ -107,6 +107,12 @@ namespace ZombieSurvival.Items
         public ItemDefinition ammo;
         public FirearmStats firearm = new FirearmStats();
 
+        [Header("Durabilidade (Sistema 16)")]
+        [Tooltip("Golpes que acertam (ou tiros) até quebrar. 0 = não gasta.")]
+        [Min(0)] public int durability;
+        [Tooltip("Quanto do estado de uma arma este kit devolve (0,5 = metade). É gasto no uso. 0 = não conserta.")]
+        [Range(0f, 1f)] public float repairsWeapon;
+
         [Header("Mochila (0 = não é mochila)")]
         [Min(0)] public int backpackWidth;
         [Min(0)] public int backpackHeight;
@@ -127,6 +133,8 @@ namespace ZombieSurvival.Items
         public bool IsBackpack => backpackWidth > 0 && backpackHeight > 0;
         public bool IsMeleeWeapon => meleeDamage > 0f;
         public bool IsFirearm => ammo != null && firearm != null && firearm.magazineSize > 0;
+        public bool HasDurability => durability > 0;
+        public bool IsRepairKit => repairsWeapon > 0f;
         /// <summary>Pode ir para a mão: armas brancas e de fogo.</summary>
         public bool IsWeapon => IsMeleeWeapon || category == ItemCategory.Arma;
         /// <summary>Pode ir na hotbar: tudo que se usa ou se segura.</summary>

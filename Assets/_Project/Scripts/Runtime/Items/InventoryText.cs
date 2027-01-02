@@ -28,6 +28,7 @@ namespace ZombieSurvival.Items
                 case InventoryResult.SemEspacoParaArma: return "Sem espaço para guardar a arma da mão";
                 case InventoryResult.NaoVaiNaHotbar: return "Só armas, comida, bebida e remédios vão na hotbar";
                 case InventoryResult.NadaParaLimpar: return "Nada sujo para limpar";
+                case InventoryResult.NadaParaConsertar: return "Nenhuma arma precisa de conserto";
                 default: return result.ToString();
             }
         }

@@ -83,6 +83,7 @@ namespace ZombieSurvival.UI
             public bool Hidden;
             public string ItemId;
             public int Count;
+            public float Wear;
             public bool Rotated;
             /// <summary>Espaço da hotbar, de 1 a 6 (0 = não é da hotbar). Nele, Uid 0 = o item acabou.</summary>
             public int Hotbar;
@@ -790,7 +791,7 @@ namespace ZombieSurvival.UI
                     continue;
                 ItemInstance item = model.GetHotbarItem(i);
                 Rect area = BoxRect(_hotbarBoxes[i]);
-                Image img = DrawBox(def, model.CountOf(def), area, false);
+                Image img = DrawBox(def, model.CountOf(def), area, false, item != null ? item.Wear : 0f);
                 DrawHotbarNumber(img.transform, i);
                 if (item == null)
                     img.gameObject.AddComponent<CanvasGroup>().alpha = HotbarHud.EmptyAlpha;
@@ -860,10 +861,10 @@ namespace ZombieSurvival.UI
         private Image DrawItem(ItemInstance item, ContainerId container, Rect area, bool rotated)
         {
             _views.Add(new ItemView { Uid = item.Uid, Container = container, Area = area });
-            return DrawBox(item.Definition, item.Count, area, rotated);
+            return DrawBox(item.Definition, item.Count, area, rotated, item.Wear);
         }
 
-        private Image DrawBox(ItemDefinition def, int count, Rect area, bool rotated)
+        private Image DrawBox(ItemDefinition def, int count, Rect area, bool rotated, float wear = 0f)
         {
             Color fill = Color.Lerp(def.color, new Color(0.08f, 0.09f, 0.1f), 0.5f);
             fill.a = 0.82f;
@@ -890,6 +891,8 @@ namespace ZombieSurvival.UI
                 qty.fontStyle = FontStyle.Bold;
                 qty.text = "x" + count;
             }
+            if (def.HasDurability)
+                new WearBar(img.transform, new Vector2(6f, size.y - 9f), new Vector2(size.x - 12f, 4f)).Set(def, wear);
             return img;
         }
 
@@ -945,11 +948,11 @@ namespace ZombieSurvival.UI
                     ItemDefinition def = db != null ? db.Get(d.ItemId) : null;
                     if (def == null)
                         continue;
-                    DrawBox(def, d.Count, area, d.Rotated);
+                    DrawBox(def, d.Count, area, d.Rotated, d.Wear);
                 }
                 _views.Add(new ItemView
                 {
-                    Uid = d.Uid, Area = area, Loot = true, Hidden = d.Hidden, ItemId = d.ItemId, Count = d.Count, Rotated = d.Rotated,
+                    Uid = d.Uid, Area = area, Loot = true, Hidden = d.Hidden, ItemId = d.ItemId, Count = d.Count, Wear = d.Wear, Rotated = d.Rotated,
                 });
             }
 
@@ -1416,6 +1419,12 @@ namespace ZombieSurvival.UI
 
             if (_screen == Screen.Inventario && BoxRect(_handBox).Contains(p))
             {
+                // Kit de arma solto na arma da mão: conserta (o servidor trata como "juntar").
+                if (dragged != null && InventoryModel.CanRepair(_dragDef, model.HeldItem?.Definition))
+                {
+                    mergeUid = model.HeldUid;
+                    return DropKind.Merge;
+                }
                 _dropBox = _handBox;
                 if (!_dragFromLoot && _dragUid == model.HeldUid)
                     return DropKind.None;
@@ -1461,9 +1470,9 @@ namespace ZombieSurvival.UI
                 int cx = Mathf.FloorToInt((p.x - area.Origin.x) / cellSize);
                 int cy = Mathf.FloorToInt((p.y - area.Origin.y) / cellSize);
                 ItemInstance under = grid.ItemAt(cx, cy);
-                // Em cima de um item de limpeza, a bandagem suja é limpa (o servidor trata como "juntar").
-                bool wash = dragged != null && InventoryModel.CanWash(_dragDef, under?.Definition);
-                if (wash || (under != null && under != dragged && under.Definition == _dragDef && _dragDef.IsStackable))
+                // Em cima de um item de limpeza, a bandagem suja é limpa; o kit de arma conserta a arma (o servidor trata como "juntar").
+                bool special = dragged != null && (InventoryModel.CanWash(_dragDef, under?.Definition) || InventoryModel.CanRepair(_dragDef, under?.Definition));
+                if (special || (under != null && under != dragged && under.Definition == _dragDef && _dragDef.IsStackable))
                 {
                     mergeUid = under.Uid;
                     return DropKind.Merge;
@@ -1569,6 +1578,9 @@ namespace ZombieSurvival.UI
 
         // ------------------------------------------------------------------ Dica do item
 
+        private static string ConditionText(float condition) =>
+            $"Estado: <color=#{ColorUtility.ToHtmlStringRGB(HudRules.FillColor(condition))}>{Mathf.CeilToInt(Mathf.Clamp01(condition) * 100f)}% ({DurabilityLogic.Describe(condition)})</color>\n";
+
         private void UpdateTooltip(ItemView? hover, Vector2 screen)
         {
             _tooltipBox.gameObject.SetActive(hover.HasValue);
@@ -1594,7 +1606,7 @@ namespace ZombieSurvival.UI
             {
                 ItemDefinition d;
                 int count;
-                float weight;
+                float weight, wear;
                 string use;
                 if (h.Loot)
                 {
@@ -1602,6 +1614,7 @@ namespace ZombieSurvival.UI
                     if (d == null)
                         return;
                     count = h.Count;
+                    wear = h.Wear;
                     weight = d.weight * count;
                     use = "Clique direito ou Ctrl+clique: pegar";
                 }
@@ -1613,9 +1626,11 @@ namespace ZombieSurvival.UI
                     d = item.Definition;
                     count = item.Count;
                     weight = item.TotalWeight;
+                    wear = item.Wear;
                     bool bleeding = PlayerBleeding.Local != null && PlayerBleeding.Local.Bleeding > 0f;
                     use = d.washedItem != null ? (bleeding ? "Clique direito: usar suja mesmo" : "Clique direito: limpar")
                         : d.IsConsumable ? "Clique direito: usar"
+                        : d.IsRepairKit ? "Clique direito: consertar a arma da mão\nArrastar numa arma: consertar essa"
                         : d.IsWeapon ? (item.Uid == _inventory.Model.HeldUid ? "Clique direito: guardar arma" : "Clique direito: segurar")
                         : d.IsBackpack && h.Container != ContainerId.BackpackSlot ? "Clique direito: vestir"
                         : d.IsClothing ? (h.Container == ContainerId.Clothing ? "Clique direito: tirar" : "Clique direito: vestir")
@@ -1638,12 +1653,14 @@ namespace ZombieSurvival.UI
                 if (d.bandage == BandageKind.Suja) effects += ", <color=#d0c060>pode causar infecção</color>";
                 if (d.closesWound) effects += " estanca sangramento";
                 if (d.IsMeleeWeapon) effects += $" dano {d.meleeDamage:0}";
+                if (d.IsRepairKit) effects += $" +{d.repairsWeapon * 100f:0}% no estado da arma";
                 if (d.IsBackpack) effects += $" espaço {d.backpackWidth}x{d.backpackHeight}";
                 if (d.warmth > 0f) effects += $" {InventoryText.SlotName(d.clothingSlot).ToLowerInvariant()}, +{d.warmth:0} °C no frio";
                 if (d.extraHotbarSlots > 0) effects += $" +{d.extraHotbarSlots} espaços na hotbar";
 
                 _tooltip.text = $"<size=18><b>{d.displayName}</b>{(count > 1 ? " x" + count : "")}</size>\n" +
                                 $"{d.width}x{d.height}  |  {weight:0.00} kg\n" +
+                                (d.HasDurability ? ConditionText(1f - wear) : "") +
                                 (effects.Length > 0 ? $"<color=#9be29b>{effects.Trim()}</color>\n" : "") +
                                 (string.IsNullOrEmpty(d.description) ? "" : $"<color=#bbbbbb>{d.description}</color>\n") +
                                 $"<color=#f2b632>{use}</color>";

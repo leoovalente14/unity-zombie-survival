@@ -31,6 +31,7 @@ namespace ZombieSurvival.UI
         private Material _silhouette;
         private Text _name;
         private Text _ammo;
+        private WearBar _wear;
 
         private PlayerVitals _vitals;
         private PlayerInventory _inventory;
@@ -50,6 +51,7 @@ namespace ZombieSurvival.UI
             _name = UiFactory.Text("Nome", transform, new Vector2(0f, 8f), new Vector2(TextWidth, 24f), 18, TextAnchor.MiddleRight, HudRules.White);
             _ammo = UiFactory.Text("Municao", transform, new Vector2(0f, 30f), new Vector2(TextWidth, 36f), 18, TextAnchor.MiddleRight);
             _icon = UiFactory.Image("Icone", transform, Vector2.zero, IconBox, HudRules.White);
+            _wear = new WearBar(transform, new Vector2(TextWidth + Gap, IconBox.y + 4f), new Vector2(IconBox.x, 4f));
             // O shader de texto usa só o recorte da imagem: o desenho colorido vira silhueta branca, como os ícones da esquerda.
             _silhouette = new Material(UiFactory.Font.material.shader) { hideFlags = HideFlags.HideAndDontSave };
             _icon.material = _silhouette;
@@ -76,6 +78,7 @@ namespace ZombieSurvival.UI
                 return;
 
             ShowIcon(held);
+            _wear.Set(held, model.HeldItem.Wear);
             _name.text = held.displayName;
             ShowAmmo(held, model);
             // Sem a linha da munição, o nome fica no meio da altura do desenho.

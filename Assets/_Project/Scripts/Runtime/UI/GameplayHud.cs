@@ -39,6 +39,8 @@ namespace ZombieSurvival.UI
         private PlayerFirearm _firearm;
         private float _lastHealth = -1f;
         private float _hitTimer;
+        private bool _weaponBad;
+        private int _weaponUid;
         private InventoryView _inventoryView;
 
         private void Awake()
@@ -143,6 +145,7 @@ namespace ZombieSurvival.UI
             {
                 _firearm.HitConfirmed -= ShowHit;
                 _firearm.DryFired -= OnDryFired;
+                _firearm.Blocked -= ShowWeaponProblem;
             }
             _combat = player != null ? player.GetComponent<PlayerCombat>() : null;
             _firearm = player != null ? player.GetComponent<PlayerFirearm>() : null;
@@ -152,7 +155,25 @@ namespace ZombieSurvival.UI
             {
                 _firearm.HitConfirmed += ShowHit;
                 _firearm.DryFired += OnDryFired;
+                _firearm.Blocked += ShowWeaponProblem;
             }
+        }
+
+        /// <summary>A arma da mão travou ou quebrou agora? (Troca de arma não conta.)</summary>
+        private void WatchWeapon()
+        {
+            ItemInstance held = _inventory != null ? _inventory.Model?.HeldItem : null;
+            bool bad = held != null && (held.Jammed || DurabilityLogic.IsBroken(held));
+            if (bad && !_weaponBad && held.Uid == _weaponUid)
+                ShowWeaponProblem();
+            _weaponBad = bad;
+            _weaponUid = held != null ? held.Uid : 0;
+        }
+
+        private void ShowWeaponProblem()
+        {
+            bool broken = DurabilityLogic.IsBroken(_inventory.Model?.HeldItem);
+            NoticeHud.Show(broken ? "Sua arma quebrou: conserte com um kit de arma" : "A arma travou: R destrava", NoticeHud.Bad, 3f);
         }
 
         private void OnInventoryFailed(InventoryResult r)
@@ -193,6 +214,8 @@ namespace ZombieSurvival.UI
 
             string prompt = _interactor != null && !menu ? _interactor.CurrentPrompt : null;
             _prompt.Show("E", prompt);
+
+            WatchWeapon();
 
             // Marcador de acerto.
             _hitTimer -= Time.deltaTime;

@@ -140,6 +140,13 @@ namespace ZombieSurvival.EditorTools
                 items["bandagem_suja"].description = DirtyBandageDescription;
                 EditorUtility.SetDirty(items["bandagem_suja"]);
             }
+            // Durabilidade (Sistema 16): golpes que acertam, ou tiros, até quebrar.
+            Item("kit_arma", "Kit de arma", "KIT ARMA", ItemCategory.Ferramenta, 2, 1, 0.8f, 1, new Color(0.45f, 0.42f, 0.3f),
+                "Óleo, escova e chaves. Conserta metade do estado de uma arma.", d => d.repairsWeapon = 0.5f);
+            SetUpDurability(items["taco"], 150);
+            SetUpDurability(items["machado"], 200);
+            SetUpDurability(items["faca"], 150);
+            SetUpDurability(items["rifle"], 600);
             r.Recipes = PrepareRecipes(items);
             r.BleedingSettings = GetOrCreateAsset<BleedingSettings>(DataFolder + "/BleedingSettings.asset");
             r.Database = GetOrCreateAsset<ItemDatabase>(DataFolder + "/ItemDatabase.asset");
@@ -196,6 +203,12 @@ namespace ZombieSurvival.EditorTools
                 EditorUtility.SetDirty(r.InventorySettings);
             }
 
+            if (!r.InventorySettings.debugGunKit.Exists(k => k.item == items["kit_arma"]))
+            {
+                r.InventorySettings.debugGunKit.Add(Kit(items["kit_arma"], 1));
+                EditorUtility.SetDirty(r.InventorySettings);
+            }
+
             if (r.InventorySettings.debugCraftingKit == null || r.InventorySettings.debugCraftingKit.Count == 0)
             {
                 r.InventorySettings.debugCraftingKit = new List<InventorySettings.DebugKitEntry>
@@ -239,7 +252,8 @@ namespace ZombieSurvival.EditorTools
                 Entry(items["mochila_militar"], 1.5f, 1, 1), Entry(items["kit_medico"], 2, 1, 1), Entry(items["lata_feijao"], 2, 1, 1),
             });
 
-            AddMissing(r.LootMilitar, Entry(items["antibiotico"], 1.5f, 1, 2));
+            AddMissing(r.LootMilitar, Entry(items["antibiotico"], 1.5f, 1, 2), Entry(items["kit_arma"], 2f, 1, 1));
+            AddMissing(r.LootCidade, Entry(items["kit_arma"], 0.8f, 1, 1));
             GetOrCreateLoot("Loot_Doencas", new[]
             {
                 Entry(items["comida_estragada"], 2, 1, 1), Entry(items["agua_suja"], 2, 1, 1),
@@ -412,6 +426,7 @@ namespace ZombieSurvival.EditorTools
             Recipe("taco", "taco", 1, 8f, "faca", ("madeira", 2));
             Recipe("gorro", "gorro", 1, 6f, "faca", ("tecido", 3));
             Recipe("mochila_pequena", "mochila_pequena", 1, 10f, "faca", ("tecido", 6));
+            Recipe("kit_arma", "kit_arma", 1, 8f, "faca", ("sucata_metal", 1), ("tecido", 2));
             Tear("gorro", "Rasgar gorro", 1);
             Tear("jaqueta", "Rasgar jaqueta", 4);
             Tear("casaco_inverno", "Rasgar casaco de inverno", 5);
@@ -442,6 +457,15 @@ namespace ZombieSurvival.EditorTools
             ammo.description = AmmoDescription;
             EditorUtility.SetDirty(rifle);
             EditorUtility.SetDirty(ammo);
+        }
+
+        /// <summary>Liga a durabilidade também nas armas que já existiam. Só mexe se nunca foi configurada.</summary>
+        private static void SetUpDurability(ItemDefinition weapon, int uses)
+        {
+            if (weapon.durability > 0)
+                return;
+            weapon.durability = uses;
+            EditorUtility.SetDirty(weapon);
         }
 
         private static LootTable GetOrCreateLoot(string name, LootTable.Entry[] entries)

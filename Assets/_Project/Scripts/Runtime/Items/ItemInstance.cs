@@ -3,7 +3,7 @@ namespace ZombieSurvival.Items
     /// <summary>
     /// Um item que existe no jogo (ex.: "esta lata de feijão nos meus bolsos").
     /// Aponta para a ficha (ItemDefinition) e guarda o que muda: quantidade e, se for mochila, o que tem dentro.
-    /// No futuro: durabilidade, acessórios...
+    /// Nas armas, também o desgaste. No futuro: acessórios...
     /// </summary>
     public sealed class ItemInstance
     {
@@ -13,6 +13,10 @@ namespace ZombieSurvival.Items
         public int Count { get; set; }
         /// <summary>Balas no pente (só armas de fogo).</summary>
         public int Loaded { get; set; }
+        /// <summary>Desgaste da arma: 0 = nova, 1 = quebrada (DurabilityLogic).</summary>
+        public float Wear { get; set; }
+        /// <summary>Arma de fogo travada: não atira até destravar (R). Guardar num armário ou largar destrava.</summary>
+        public bool Jammed { get; set; }
         /// <summary>Grade interna (só mochilas; null nos outros itens).</summary>
         public InventoryGrid Contents { get; }
 

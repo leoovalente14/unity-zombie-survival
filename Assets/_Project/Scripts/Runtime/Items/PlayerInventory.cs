@@ -173,6 +173,10 @@ namespace ZombieSurvival.Items
                     _bleeding.ServerCloseWound();
                 Finish(r);
             }
+            else if (def.IsRepairKit)
+            {
+                Finish(_server.TryRepair(uid));
+            }
             else if (def.IsWeapon)
             {
                 Finish(_server.ToggleHold(uid));
@@ -248,11 +252,11 @@ namespace ZombieSurvival.Items
 
         /// <summary>Tenta guardar itens. Devolve quantos entraram (respeitando espaço e peso máximo).</summary>
         [Server]
-        public int ServerAdd(ItemDefinition def, int count)
+        public int ServerAdd(ItemDefinition def, int count, float wear = 0f)
         {
             if (IsDead)
                 return 0;
-            int added = _server.TryAdd(def, count, MaxWeight);
+            int added = _server.TryAdd(def, count, MaxWeight, wear);
             if (added > 0)
                 Finish(InventoryResult.Ok);
             return added;
@@ -260,23 +264,23 @@ namespace ZombieSurvival.Items
 
         /// <summary>Põe na mão uma arma vinda de fora (armário/chão). Devolve quantas entraram (0 ou 1).</summary>
         [Server]
-        public int ServerAddAndHold(ItemDefinition def)
+        public int ServerAddAndHold(ItemDefinition def, float wear = 0f)
         {
-            InventoryResult r = IsDead ? InventoryResult.Morto : _server.TryAddToHand(def, MaxWeight);
+            InventoryResult r = IsDead ? InventoryResult.Morto : _server.TryAddToHand(def, MaxWeight, wear);
             Finish(r);
             return r == InventoryResult.Ok ? 1 : 0;
         }
 
         /// <summary>Guarda itens vindos de fora (armário/chão) numa posição exata. Devolve quantos entraram.</summary>
         [Server]
-        public int ServerAddAt(ItemDefinition def, int count, ContainerId target, int x, int y, bool rotated)
+        public int ServerAddAt(ItemDefinition def, int count, ContainerId target, int x, int y, bool rotated, float wear = 0f)
         {
             if (IsDead)
             {
                 Finish(InventoryResult.Morto);
                 return 0;
             }
-            int added = _server.TryAddAt(def, count, target, x, y, rotated, MaxWeight, out InventoryResult result);
+            int added = _server.TryAddAt(def, count, target, x, y, rotated, MaxWeight, out InventoryResult result, wear);
             if (added > 0)
                 Finish(InventoryResult.Ok);
             if (result != InventoryResult.Ok)
@@ -324,22 +328,22 @@ namespace ZombieSurvival.Items
 
         /// <summary>Devolve unidades ao inventário quando a transferência falhou do outro lado (não deveria acontecer).</summary>
         [Server]
-        public void ServerGiveBack(ItemDefinition def, int count)
+        public void ServerGiveBack(ItemDefinition def, int count, float wear = 0f)
         {
-            StoreOrDrop(def, count);
+            StoreOrDrop(def, count, wear);
             Finish(InventoryResult.Ok);
         }
 
         /// <summary>Guarda onde couber; o que não couber cai no chão.</summary>
-        private void StoreOrDrop(ItemDefinition def, int count)
+        private void StoreOrDrop(ItemDefinition def, int count, float wear = 0f)
         {
-            int added = _server.TryAdd(def, count);
+            int added = _server.TryAdd(def, count, wear: wear);
             if (added < count)
-                Drop(def, count - added);
+                Drop(def, count - added, wear);
         }
 
-        private void Drop(ItemDefinition def, int count) =>
-            SpawnWorldItem(new List<ItemStackData> { new ItemStackData { ItemId = def.id, Count = count } }, false, DropPosition());
+        private void Drop(ItemDefinition def, int count, float wear = 0f) =>
+            SpawnWorldItem(new List<ItemStackData> { new ItemStackData { ItemId = def.id, Count = count, Wear = wear } }, false, DropPosition());
 
         /// <summary>(Servidor) quanto as roupas vestidas esquentam, em °C.</summary>
         public float ServerClothingWarmth => _server != null ? _server.ClothingWarmth : 0f;
@@ -382,8 +386,15 @@ namespace ZombieSurvival.Items
             Finish(InventoryResult.Ok);
         }
 
-        /// <summary>Arma na mão (servidor). Null = soco.</summary>
-        public ItemDefinition ServerHeldWeapon => _server.HeldItem?.Definition;
+        /// <summary>Gasta a arma na mão (golpes que acertaram) e avisa o dono.</summary>
+        [Server]
+        public void ServerWearHeld(float uses = 1f)
+        {
+            if (_server.HeldItem == null || !_server.HeldItem.Definition.HasDurability)
+                return;
+            DurabilityLogic.Use(_server.HeldItem, uses);
+            Finish(InventoryResult.Ok);
+        }
 
         /// <summary>Gasta os materiais e guarda o resultado de uma receita. O que não couber cai no chão.</summary>
         [Server]
@@ -449,7 +460,7 @@ namespace ZombieSurvival.Items
 
         private static void AddStacks(ItemInstance item, List<ItemStackData> stacks, bool includeContents = true)
         {
-            stacks.Add(new ItemStackData { ItemId = item.Definition.id, Count = item.Count });
+            stacks.Add(new ItemStackData { ItemId = item.Definition.id, Count = item.Count, Wear = item.Wear });
             if (item.Loaded > 0)
                 stacks.Add(new ItemStackData { ItemId = item.Definition.ammo.id, Count = item.Loaded }); // as balas do pente vão junto
             if (includeContents && item.Contents != null)

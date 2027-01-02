@@ -136,6 +136,16 @@ O XP vem do tempo vivo, de matar zumbis (quem dá o último golpe) e de fabricar
 - `ProgressionLogic` é C# puro; `PlayerProgression` liga à rede e é onde os outros sistemas perguntam os bônus. Atalho de teste: **M** dá 100 de XP.
 - Cena `Teste_Niveis`.
 
+## Sistema 16: durabilidade e conserto de armas
+
+Cada golpe que acerta (ou tiro) gasta a arma. Ela funciona como nova até a metade; abaixo disso bate mais fraco, erra mais e pode travar (**R** destrava). Em zero, para de funcionar.
+
+- `durability` na ficha do item é quantos usos ela aguenta. Armas achadas já vêm usadas; as fabricadas, novas.
+- **Kit de arma** (achado ou fabricado) devolve metade do estado: clique direito conserta a da mão, arrastar em cima conserta aquela.
+- O item guarda o desgaste (`ItemInstance.Wear`, 0 = nova), que vai junto para o chão, armários, sacola e save.
+- As contas ficam em `DurabilityLogic`. Atalho de teste: **7** gasta 30% da arma na mão.
+- Cena `Teste_Durabilidade`.
+
 ### Cenas de teste (menu Zombie Survival)
 
 - **Montar cena de teste de inventário** → `Teste_Inventario`
@@ -151,7 +161,8 @@ O XP vem do tempo vivo, de matar zumbis (quem dá o último golpe) e de fabricar
 | Tab / I | abrir/fechar inventário |
 | 1 a 6 | usar o item da hotbar; no inventário, com o mouse num item, põe ele naquele espaço |
 | K | kit de roupas (inclui o cinto de teste, que libera os espaços 4 a 6 da hotbar) |
-| G | rifle e 90 balas |
+| G | rifle, 90 balas e kit de arma |
+| M / 7 | +100 de XP / gasta 30% da arma na mão |
 | O / P | tela de fabricar / mochila e materiais de fabricação |
 | Y | mordida de teste |
 | F6 / F7 / F8 / F9 | kit de itens / próxima mochila / sucata pesada / esvaziar |
@@ -162,5 +173,5 @@ O XP vem do tempo vivo, de matar zumbis (quem dá o último golpe) e de fabricar
 | R | renascer (quando morto) |
 | F11 / F12 | salvar agora / apagar save |
 
-**Para polir depois:** ícones e modelos de verdade, animações, sons, gasto de stamina e durabilidade das armas,
+**Para polir depois:** ícones e modelos de verdade, animações, sons, gasto de stamina nos golpes,
 dividir pilhas, NavMesh pré-calculado no mapa real, XP por tempo vivo, salvar o mundo (loot e sacolas).

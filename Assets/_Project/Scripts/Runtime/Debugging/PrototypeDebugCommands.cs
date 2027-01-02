@@ -20,7 +20,7 @@ namespace ZombieSurvival.Debugging
     /// J kit de doenças e remédios | Y mordida de teste, +25% de infecção (Sistema 11)
     /// U kit de bandagens | L ferimento de teste, +30% de sangramento (Sistema 12)
     /// G rifle e 90 balas (Sistema 13) | P materiais de fabricação (Sistema 14)
-    /// M +100 de XP (Sistema 15)
+    /// M +100 de XP (Sistema 15) | 7 gasta 30% da arma na mão (Sistema 16)
     /// Desligue em InventorySettings.allowDebugCommands.
     /// </summary>
     public sealed class PrototypeDebugCommands : NetworkBehaviour
@@ -46,12 +46,14 @@ namespace ZombieSurvival.Debugging
             GiveGunKit,
             GiveCraftingKit,
             GiveXp,
+            WearWeapon,
         }
 
         [SerializeField] private float testBiteInfection = 25f;
         [SerializeField] private float testWoundBleeding = 30f;
 
         [SerializeField] private float testXp = 100f;
+        [SerializeField] private float testWear = 0.3f;
         [SerializeField] private float loudNoiseRadius = 35f;
 
         /// <summary>(Dono) mensagem curta para a HUD ("Jogo salvo", "Save apagado"...).</summary>
@@ -96,6 +98,7 @@ namespace ZombieSurvival.Debugging
                 if (kb.gKey.wasPressedThisFrame) ServerCommand(Command.GiveGunKit);
                 if (kb.pKey.wasPressedThisFrame) ServerCommand(Command.GiveCraftingKit);
                 if (kb.mKey.wasPressedThisFrame) ServerCommand(Command.GiveXp);
+                if (kb.digit7Key.wasPressedThisFrame) ServerCommand(Command.WearWeapon);
             }
         }
 
@@ -173,6 +176,13 @@ namespace ZombieSurvival.Debugging
                 case Command.GiveXp:
                     if (TryGetComponent(out PlayerProgression progression))
                         progression.ServerReward(testXp);
+                    break;
+                case Command.WearWeapon:
+                    ItemInstance held = _inventory.ServerModel.HeldItem;
+                    if (held == null || !held.Definition.HasDurability)
+                        TargetFeedback(Owner, "Segure uma arma para gastar");
+                    else
+                        _inventory.ServerWearHeld(held.Definition.durability * testWear);
                     break;
                 case Command.ClearInventory:
                     _inventory.ServerClear();

@@ -4,6 +4,7 @@ using FishNet.Object;
 using FishNet.Object.Synchronizing;
 using UnityEngine;
 using ZombieSurvival.Interaction;
+using ZombieSurvival.Items;
 
 namespace ZombieSurvival.Loot
 {
@@ -142,7 +143,7 @@ namespace ZombieSurvival.Loot
                 for (int i = 0; i < rolls; i++)
                 {
                     if (table.Roll(out var item, out int count))
-                        _model.AddAuto(item, count, hidden: true);
+                        _model.AddAuto(item, count, hidden: true, DurabilityLogic.LootWear(item, UnityEngine.Random.value));
                 }
             }
             NotifyChanged();

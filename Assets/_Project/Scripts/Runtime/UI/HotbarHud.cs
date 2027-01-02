@@ -35,6 +35,7 @@ namespace ZombieSurvival.UI
             public Text Name;
             public Text Number;
             public Text Count;
+            public WearBar Wear;
             public float FlashUntil;
         }
 
@@ -83,6 +84,7 @@ namespace ZombieSurvival.UI
                 s.Number = UiFactory.Text("Tecla", s.Root, new Vector2(6f, 3f), new Vector2(20f, 20f), 15, TextAnchor.UpperLeft);
                 s.Number.text = (i + 1).ToString();
                 s.Count = UiFactory.Text("Qtd", s.Root, new Vector2(0f, SlotSize - 23f), new Vector2(SlotSize - 6f, 20f), 16, TextAnchor.LowerRight);
+                s.Wear = new WearBar(s.Root, new Vector2(8f, SlotSize - 8f), new Vector2(SlotSize - 16f, 4f));
                 _slots[i] = s;
             }
         }
@@ -170,6 +172,7 @@ namespace ZombieSurvival.UI
                 s.Icon.sprite = def != null ? def.icon : null;
                 s.Icon.color = new Color(1f, 1f, 1f, alpha);
                 s.Name.text = def != null && def.icon == null ? def.Label : string.Empty;
+                s.Wear.Set(def, item != null ? item.Wear : 0f);
                 s.Name.color = new Color(1f, 1f, 1f, alpha);
                 s.Number.color = new Color(1f, 1f, 1f, def != null ? 0.9f : 0.45f);
                 // Soma todas as pilhas: é quanto ainda dá para usar por esta tecla.
