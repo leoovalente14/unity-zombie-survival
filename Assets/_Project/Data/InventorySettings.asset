@@ -94,3 +94,24 @@ MonoBehaviour:
     count: 1
   - item: {fileID: 11400000, guid: c4431896477568845bf789ef023c27d4, type: 2}
     count: 1
+  debugBenchKit:
+  - item: {fileID: 11400000, guid: baa645d4ec94c64439d1e769b77097d3, type: 2}
+    count: 1
+  - item: {fileID: 11400000, guid: 31d9646af9717a04aa106b45eae694cf, type: 2}
+    count: 10
+  - item: {fileID: 11400000, guid: 3d64f5e9a560f72428ffab40a19aae5d, type: 2}
+    count: 6
+  - item: {fileID: 11400000, guid: b0eda9ca423696743b1407d0ce1d8f0f, type: 2}
+    count: 5
+  - item: {fileID: 11400000, guid: 4afb6febb9b7d7946b99004029a56467, type: 2}
+    count: 2
+  - item: {fileID: 11400000, guid: 2b43eb7c4dbd34944ac4d50c7e00d769, type: 2}
+    count: 1
+  - item: {fileID: 11400000, guid: d97c3f55e39ffcc4dbfd1941fd596223, type: 2}
+    count: 1
+  - item: {fileID: 11400000, guid: 5c827ed03ca9d8b4096aa2bd67d0c229, type: 2}
+    count: 1
+  - item: {fileID: 11400000, guid: 81ae456ab19ed2945840ee9c76c44765, type: 2}
+    count: 1
+  - item: {fileID: 11400000, guid: 45a0df98d895242419f51eef9afa870f, type: 2}
+    count: 1

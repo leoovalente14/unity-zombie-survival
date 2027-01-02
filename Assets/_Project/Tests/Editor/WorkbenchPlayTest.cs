@@ -29,6 +29,7 @@ namespace ZombieSurvival.Tests
         public IEnumerator AprenderFabricarEConsertar()
         {
             LogAssert.ignoreFailingMessages = true;
+            DeleteTempSaves(); // sobra de uma rodada que falhou faria o jogador nascer em outro lugar
             AssetDatabase.CopyAsset("Assets/_Project/Scenes/Teste_Bancadas.unity", TempScene); // cópia: não toca no save de verdade
             EditorSceneManager.OpenScene(TempScene);
             yield return new EnterPlayMode();
@@ -42,6 +43,11 @@ namespace ZombieSurvival.Tests
         {
             if (!EditorApplication.isPlaying)
                 AssetDatabase.DeleteAsset(TempScene);
+            DeleteTempSaves();
+        }
+
+        private static void DeleteTempSaves()
+        {
             if (!Directory.Exists(SaveSystem.Folder))
                 return;
             foreach (string file in Directory.GetFiles(SaveSystem.Folder, Path.GetFileNameWithoutExtension(TempScene) + "*"))
@@ -95,7 +101,9 @@ namespace ZombieSurvival.Tests
             }
             Workbench bench = Object.FindObjectsByType<Workbench>(FindObjectsSortMode.None).First(b => b.Kind == BenchKind.Armas);
             yield return GoTo(inv, bench);
-            Assert.AreEqual("Usar bancada de armas", inv.GetComponent<PlayerInteractor>().CurrentPrompt);
+            // Sem janela (batchmode) o Unity não prende o mouse, então CurrentPrompt fica vazio: pergunta direto à mira.
+            Assert.AreSame(bench.gameObject, inv.GetComponent<PlayerInteractor>().AimTarget(cam, out string prompt)?.gameObject);
+            Assert.AreEqual("Usar bancada de armas", prompt);
 
             // E abre o Fabricar nas receitas da bancada.
             bench.ServerInteract(inv.gameObject);

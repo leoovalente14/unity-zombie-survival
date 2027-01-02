@@ -52,6 +52,14 @@ namespace ZombieSurvival.Interaction
             if (blocked)
                 return;
 
+            _target = AimTarget(cam, out string prompt);
+            CurrentPrompt = prompt;
+        }
+
+        /// <summary>O que dá para usar na mira desta câmera (null = nada) e o texto dele.</summary>
+        public NetworkObject AimTarget(Camera cam, out string prompt)
+        {
+            prompt = null;
             Vector3 eye = transform.position + Vector3.up * (_motor != null ? _motor.EyeHeight : 1.6f);
             // Raio a partir da câmera (funciona em 1ª e 3ª pessoa); depois confere a distância a partir dos olhos.
             float camToEye = Vector3.Distance(cam.transform.position, eye);
@@ -69,17 +77,18 @@ namespace ZombieSurvival.Interaction
                 {
                     // Bateu numa parede (sólida) antes de achar algo: para.
                     if (!hit.collider.isTrigger)
-                        return;
+                        return null;
                     continue;
                 }
 
                 if (Vector3.Distance(eye, hit.point) > reach)
-                    return;
+                    return null;
 
-                _target = hit.collider.GetComponentInParent<NetworkObject>();
-                CurrentPrompt = _target != null ? interactable.Prompt : null;
-                return;
+                NetworkObject target = hit.collider.GetComponentInParent<NetworkObject>();
+                prompt = target != null ? interactable.Prompt : null;
+                return target;
             }
+            return null;
         }
 
         [ServerRpc]

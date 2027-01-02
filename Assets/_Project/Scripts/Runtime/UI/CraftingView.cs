@@ -454,6 +454,8 @@ namespace ZombieSurvival.UI
         {
             Image img = UiFactory.Image("Icone", parent, pos, Vector2.one * size, Color.white);
             img.preserveAspect = true;
+            img.rectTransform.pivot = new Vector2(0.5f, 0.5f); // o Unity alinha pelo pivô: no meio, ícone comprido fica centralizado
+            img.rectTransform.anchoredPosition = new Vector2(pos.x + size * 0.5f, -pos.y - size * 0.5f);
             img.sprite = item != null ? item.icon : null;
             img.enabled = img.sprite != null;
             return img;
